@@ -29,10 +29,16 @@ export async function POST(request: Request) {
 
   const supabase = createServiceClient();
   if (!supabase) {
-    return NextResponse.json(
-      { error: "SUPABASE_SERVICE_ROLE_KEY is required for dispatch" },
-      { status: 503 }
-    );
+    // Cron 認証は成功。SERVICE_ROLE 未設定時も /login リダイレクトせず 200 を返す
+    // （実送信には SUPABASE_SERVICE_ROLE_KEY が必要）
+    return NextResponse.json({
+      ok: true,
+      due: 0,
+      sent: 0,
+      failed: 0,
+      removedSubs: 0,
+      warning: "SUPABASE_SERVICE_ROLE_KEY is required for dispatch",
+    });
   }
 
   const nowIso = new Date().toISOString();

@@ -5,6 +5,7 @@ import {
   createDefaultStudySplitRow,
   reorderStudySplitRows,
   sanitizeStudySplitRows,
+  studySplitLiveRows,
   studySplitTimelinePositions,
 } from "./model";
 
@@ -81,5 +82,45 @@ const one = studySplitTimelinePositions([
 ]);
 assert.equal(one.length, 1);
 assert.ok((one[0] ?? 0) > 0 && (one[0] ?? 0) < 1);
+
+const liveRows = sanitizeStudySplitRows(
+  [
+    {
+      id: "l1",
+      durationMinutes: 40,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: "math",
+      customSubject: "",
+    },
+    {
+      id: "l2",
+      durationMinutes: 10,
+      fireAtMs: 0,
+      kind: "break",
+      subjectId: null,
+      customSubject: "",
+    },
+  ],
+  sessionStart
+);
+const midFirst = studySplitLiveRows(
+  liveRows,
+  sessionStart + 10 * 60_000
+);
+assert.equal(midFirst[0]?.phase, "active");
+assert.equal(midFirst[0]?.minutesRemainingToDo, 30);
+assert.equal(midFirst[0]?.minutesUntilStart, 0);
+assert.equal(midFirst[1]?.phase, "upcoming");
+assert.equal(midFirst[1]?.minutesUntilStart, 30);
+assert.equal(midFirst[1]?.minutesRemainingToDo, 10);
+
+const afterFirst = studySplitLiveRows(
+  liveRows,
+  sessionStart + 40 * 60_000
+);
+assert.equal(afterFirst[0]?.phase, "done");
+assert.equal(afterFirst[1]?.phase, "active");
+assert.equal(afterFirst[1]?.minutesRemainingToDo, 10);
 
 console.log("studySplit/model.test.ts ok");

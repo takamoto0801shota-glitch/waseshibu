@@ -218,7 +218,6 @@ export function StudySplitCustomizeModal({
               {t("studySplit.eyebrow")}
             </p>
             <h2 className="study-split-modal__title">{t("studySplit.title")}</h2>
-            <p className="study-split-modal__hint">{t("studySplit.hint")}</p>
           </header>
 
           <div

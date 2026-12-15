@@ -1598,13 +1598,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   color: #f3f7ff;
 }
 
-.study-split-modal__hint {
-  margin: 0.35rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: rgba(180, 205, 235, 0.68);
-}
-
 .study-split-modal__timeline {
   position: relative;
   flex: 1 1 auto;

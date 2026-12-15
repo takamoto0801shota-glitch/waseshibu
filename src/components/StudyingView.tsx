@@ -44,6 +44,7 @@ import {
   cancelStudySplitLocalNotifications,
   syncStudySplitLocalNotifications,
 } from "@/lib/studySplit/notifications";
+import { buildStudySplitNotifyCopy } from "@/lib/studySplit/notifyCopy";
 import {
   loadStudySplitState,
   saveStudySplitState,
@@ -287,16 +288,7 @@ export function StudyingView({
           "",
           t("break.afterTasksOther")
         ),
-
-      copy: {
-        title: t("studySplit.notifyTitle"),
-        bodyForSubject: (subject) =>
-          t("studySplit.notifyBodySubject", { subject }),
-        bodyGeneric: t("studySplit.notifyBodyGeneric"),
-        untitledSubject: t("studySplit.subjectPlaceholder"),
-        titleBreak: t("studySplit.notifyTitleBreak"),
-        bodyBreak: t("studySplit.notifyBodyBreak"),
-      },
+      copy: buildStudySplitNotifyCopy(t),
     });
   }, [
     focusRunning,

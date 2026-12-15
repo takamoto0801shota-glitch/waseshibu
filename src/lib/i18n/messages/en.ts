@@ -867,11 +867,22 @@ export const en: MessageTree = {
     removeRow: "Remove this split",
     clear: "Clear",
     save: "Save & schedule",
+    /** @deprecated Prefer studyEnded* / breakEnded* since AR-19 */
     notifyTitle: "Study split",
     notifyBodySubject: "Time for “{subject}”",
     notifyBodyGeneric: "It's a split — switch to your next subject",
     notifyTitleBreak: "Break time",
     notifyBodyBreak: "Take a short break, then come back",
+    studyEndedTitle: "{n} min of “{subject}” done",
+    studyEndedTitleGeneric: "{n} min of study done",
+    studyEndedBodyWithBreak: "Nice work — time for a {n}-min break",
+    studyEndedBodyNoBreak:
+      "Nice work! Keep going, or take a break? You can set either.",
+    breakEndedTitle: "{n}-min break is over",
+    breakEndedBodyWithStudy:
+      "Next up: “{subject}”. Ease back in for {n} min.",
+    breakEndedBodyStudyGeneric: "Break done — next study block is {n} min",
+    breakEndedBodyNoNext: "Break done. Keep going, or tweak your schedule.",
     liveRailAria: "Upcoming study blocks",
     liveRailEyebrow: "Up next",
     liveNow: "Now",

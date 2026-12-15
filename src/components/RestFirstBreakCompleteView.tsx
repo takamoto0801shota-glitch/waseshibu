@@ -68,21 +68,6 @@ export function RestFirstBreakCompleteView({
         <button
           type="button"
           onClick={() => {
-            emitTapFeedback("reward");
-            onExtend();
-          }}
-          className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
-        >
-          {t("freeTimeComplete.restMore")}
-        </button>
-        {showAfterTasksHint ? (
-          <p className="text-center text-[0.7rem] font-medium leading-snug text-muted/70">
-            {t("study.afterTasksStartHint")}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => {
             if (!hasCompleteAfterTaskRow()) {
               setShowAfterTasksHint(true);
               emitTapFeedback("light");
@@ -92,9 +77,24 @@ export function RestFirstBreakCompleteView({
             emitTapFeedback("study");
             onProceedToStudy();
           }}
-          className="v4-btn-tap sketch-border w-full py-3.5 text-sm font-semibold text-muted bg-white/10 rounded-full"
+          className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
         >
           {t("freeTimeComplete.continueStudy")}
+        </button>
+        {showAfterTasksHint ? (
+          <p className="text-center text-[0.7rem] font-medium leading-snug text-muted/70">
+            {t("study.afterTasksStartHint")}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => {
+            emitTapFeedback("reward");
+            onExtend();
+          }}
+          className="v4-btn-tap sketch-border w-full py-3.5 text-sm font-semibold text-muted bg-white/10 rounded-full"
+        >
+          {t("freeTimeComplete.restMore")}
         </button>
       </div>
     </div>

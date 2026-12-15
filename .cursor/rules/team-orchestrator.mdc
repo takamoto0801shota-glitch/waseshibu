@@ -1,0 +1,35 @@
+---
+description: 複数ドメインにまたがる依頼はドメイン別に Worker を並列起動する
+alwaysApply: true
+---
+
+# Team Orchestrator — ドメイン別 Worker 分割
+
+ユーザー依頼が次のドメインのうち **2つ以上** にまたがるとき、1つの Worker にまとめない。ドメインごとに Worker を分け、**並列**で起動する。
+
+このルールはオーケストレーション専用。既存の常時適用ルール（`i18n.mdc` / `push-delivery-lock.mdc` / `push-no-spam.mdc`）の内容・禁止事項を上書きしない。各 Worker もそれらを守る。
+
+## ドメイン → ルール対応
+
+| ドメインの目安 | 読むルール |
+| --- | --- |
+| 画面・配色・ja/en コピー | `.cursor/rules/ui-designer.mdc` |
+| Capacitor / iOS / Xcode / ローカル通知 | `.cursor/rules/mobile-engineer.mdc` |
+| API / Supabase / Railway / auth | `.cursor/rules/backend-railway.mdc` |
+| 差分検査・バグチェック | `.cursor/rules/qa-reviewer.mdc` |
+
+## 分割するとき
+
+- UI/copy・iOS/Capacitor・API/Railway・QA の **2つ以上** が同じ依頼に含まれる → Worker をドメイン単位で分ける
+- 各 Worker には対応する role ルールを読ませ、他ドメインのファイル・責務には踏み込ませない
+- 可能な限り同時起動（直列待ちにしない）
+
+## 分割しないとき
+
+- 単一ドメインの小さな確認・修正
+- ワンショットのコマンド実行や調査だけ
+- 無駄な分割でオーバーヘッドだけ増えるケース
+
+## 最終報告
+
+完了報告は **Worker / ドメインごとの短い見出し** に分ける。横断の長文1本にまとめない。各セクションは結果・変更点・未確認事項を簡潔に書く。

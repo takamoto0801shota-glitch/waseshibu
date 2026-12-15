@@ -225,6 +225,8 @@ export const ja: MessageTree = {
     openScheduleAria: "お迎え時間を設定",
     dayGroupAria: "今日か明日を選ぶ",
     tasksButton: "勉強内容",
+    customButton: "カスタム",
+    openCustomAria: "このあとの予定表をカスタマイズ",
     setupButton: "勉強内容を決める",
     openContentAria: "勉強内容を決める",
     memoryTasksCta: "前回の内容を入れる",

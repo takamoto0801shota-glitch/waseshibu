@@ -19,10 +19,20 @@ export type StudySplitRow = {
   customSubject: string;
 };
 
+/**
+ * カスタム予定表の永続化。
+ * 寿命は勉強内容（studyPickupTasks）と同じ:
+ * - セッション非依存（ホームでも保存できる）
+ * - 明示ホーム戻りでクリア（予約待ち中は残す）
+ * - 時間ベース TTL なし
+ */
 export type StudySplitSessionState = {
   userId: string;
-  /** 紐づく勉強セッション開始時刻（studyingStartedAt） */
-  sessionStartedAt: number;
+  /**
+   * 最後に fireAt／ローカル通知を当てた勉強セッション開始時刻。
+   * ホームでプランだけ保存したときは null。
+   */
+  sessionStartedAt: number | null;
   rows: StudySplitRow[];
   updatedAt: number;
 };

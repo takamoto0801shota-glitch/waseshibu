@@ -332,7 +332,7 @@ export default function BreakPage() {
       router.replace("/session");
       return;
     }
-    // 「時間を測る」→ 経過時間モードを即スタート
+    // 「勉強へ進む」→ 経過時間モードを即スタート
     setRestFirstPath(false);
     startStudying({
       timingMode: "elapsed",

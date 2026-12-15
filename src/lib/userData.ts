@@ -1,5 +1,4 @@
 import { SupabaseClient, User } from "@supabase/supabase-js";
-import { DESIRE_PRESETS } from "@/lib/desires";
 import { filterSubjects } from "@/lib/exclusions";
 import {
   hasSetupInfo,
@@ -7,32 +6,49 @@ import {
   isCloudSetupLocked,
   mergeLockedProfile,
 } from "@/lib/onboardingGate";
+import { normalizeAge } from "@/lib/age";
 import { normalizeGrade } from "@/lib/grades";
-import { normalizeMode } from "@/lib/rhythmCoach";
+import { resolveSubjectId } from "@/lib/i18n/catalog";
+import { isCanonicalSubjectId } from "@/lib/subjectCatalog";
+import { normalizeCosmosProgress } from "@/lib/cosmos/progress";
+import { normalizeStudyCompletionReward } from "@/lib/cosmos/studyCompletionReward";
+import { defaultCosmosProgress } from "@/lib/cosmos/types";
+import {
+  mergeCosmosProgressPreferMax,
+  mergeDailyRecordsPreferMax,
+} from "@/lib/progressPersist";
+import { emptyAfterTaskRows } from "@/lib/breakAfterTasks";
+import {
+  normalizeStudyPickupReservation,
+  normalizeStudyPickupTasks,
+} from "@/lib/studyPickup";
+import {
+  mergeSessionReflectionsPreferNewest,
+  normalizeSessionReflections,
+} from "@/lib/sessionReflection";
+import {
+  mergeStudyBookingMemoryPreferNewest,
+  normalizeStudyBookingMemory,
+} from "@/lib/studyBookingMemory";
+import { normalizeOpenEndedPlan } from "@/lib/openEndedPlan";
+import { normalizeDailyPlan } from "@/lib/planGenerator";
+import { normalizeMode, optimizeRhythmForBudget } from "@/lib/rhythmCoach";
 import { sanitizeSubjects } from "@/lib/subjectUtils";
+import { applyStudyTensionToPlan } from "@/lib/studyTension";
 import {
   AuthUser,
   CloudAppState,
-  DEFAULT_REWARD_MINUTES,
-  DEFAULT_STUDY_MINUTES,
-  defaultRewardMinutesFromStudy,
+  StudyTension,
   SubjectConfig,
-  UserDesire,
   UserProfile,
 } from "@/lib/types";
 
-function defaultDesires(): UserDesire[] {
-  return DESIRE_PRESETS.slice(0, 3).map((d) => ({
-    id: d.id,
-    label: d.label,
-  }));
-}
-
 export function defaultProfile(): UserProfile {
   return {
+    age: null,
     grade: "",
     courseTrack: "arts",
-    desires: defaultDesires(),
+    desires: [],
     subjects: [],
     testDate: "",
     mode: "self_study",
@@ -44,16 +60,21 @@ export function defaultCloudState(): CloudAppState {
   return {
     setupLockedAt: null,
     profile: defaultProfile(),
-    todayMinutes: DEFAULT_STUDY_MINUTES,
-    todayRewardMinutes: DEFAULT_REWARD_MINUTES,
-    todayRewardDesires: [],
+    todayMinutes: 0,
+    userSelectedTodayTotalMinutes: 0,
+    todayRewardMinutes: 0,
+    todayStudyTension: null,
     todaySubjectIds: [],
     plan: null,
     dailyRecords: [],
+    sessionReflections: [],
+    studyBookingMemory: null,
     currentBlock: null,
     sessionPhase: null,
     remainingSeconds: 0,
     isRunning: false,
+    timerEndsAt: null,
+    cosmos: defaultCosmosProgress(),
   };
 }
 
@@ -80,23 +101,39 @@ export function enforceSetupLock(state: CloudAppState): CloudAppState {
   };
 }
 
+function normalizeSubjectConfig(item: SubjectConfig): SubjectConfig {
+  const resolved = resolveSubjectId(item.name);
+  const name = isCanonicalSubjectId(resolved) ? resolved : item.name.trim();
+  const id =
+    isCanonicalSubjectId(resolved) && !item.id.startsWith("legacy-")
+      ? `cat-${resolved}`
+      : item.id;
+  return { ...item, id, name };
+}
+
 function normalizeSubjects(rawSubjects: unknown): SubjectConfig[] {
   if (!Array.isArray(rawSubjects)) return [];
-  return rawSubjects.map((item) => {
-    if (typeof item === "string") {
-      const name = item.trim();
-      return {
-        id: `legacy-${name}`,
-        name,
-        units: [],
-        strength: "normal" as const,
-      };
-    }
-    if (item && typeof item === "object" && "name" in item) {
-      return item as SubjectConfig;
-    }
-    return null;
-  }).filter((s): s is SubjectConfig => !!s && s.name.trim() !== "");
+  return rawSubjects
+    .map((item) => {
+      if (typeof item === "string") {
+        const name = item.trim();
+        const resolved = resolveSubjectId(name);
+        const canonical = isCanonicalSubjectId(resolved) ? resolved : name;
+        return {
+          id: isCanonicalSubjectId(resolved)
+            ? `cat-${resolved}`
+            : `legacy-${name}`,
+          name: canonical,
+          units: [],
+          strength: "normal" as const,
+        };
+      }
+      if (item && typeof item === "object" && "name" in item) {
+        return normalizeSubjectConfig(item as SubjectConfig);
+      }
+      return null;
+    })
+    .filter((s): s is SubjectConfig => !!s && s.name.trim() !== "");
 }
 
 export function normalizeCloudState(raw: CloudAppState): CloudAppState {
@@ -106,9 +143,10 @@ export function normalizeCloudState(raw: CloudAppState): CloudAppState {
     subjects: normalizeSubjects(raw.profile?.subjects),
   };
   profile.grade = normalizeGrade(profile.grade);
+  profile.age = normalizeAge(profile.age);
   profile.mode = normalizeMode(profile.mode);
   if (!profile.courseTrack) profile.courseTrack = "arts";
-  if (!profile.desires?.length) profile.desires = defaultDesires();
+  profile.desires = profile.desires ?? [];
   profile.subjects = filterSubjects(sanitizeSubjects(profile.subjects ?? []));
   if (raw.setupLockedAt || inferOnboardingComplete(profile)) {
     profile.onboardingComplete = true;
@@ -122,23 +160,126 @@ export function normalizeCloudState(raw: CloudAppState): CloudAppState {
   let plan = raw.plan ?? null;
   if (plan && "blocks" in (plan as object)) plan = null;
 
+  const todayStudyTension =
+    (raw as CloudAppState & { todayStudyTension?: StudyTension | null })
+      .todayStudyTension ?? null;
+
+  if (plan && todayStudyTension) {
+    plan = applyStudyTensionToPlan(plan, todayStudyTension);
+    if (plan.openEnded) {
+      if (plan.studyTension == null) {
+        plan = { ...plan, studyTension: todayStudyTension };
+      }
+      plan = normalizeOpenEndedPlan(plan);
+    }
+  }
+  const inSession =
+    !!raw.currentBlock ||
+    !!raw.isStudying ||
+    !!raw.freeTimeAwaitingContinue ||
+    (plan?.log?.length ?? 0) > 0 ||
+    (plan?.studyDoneMinutes ?? 0) > 0 ||
+    (plan?.rewardDoneMinutes ?? 0) > 0;
+
+  if (plan) {
+    if (inSession) {
+      const mode = normalizeMode(plan.mode);
+      plan = {
+        ...plan,
+        mode,
+        rhythm:
+          plan.rhythm ??
+          optimizeRhythmForBudget(
+            mode,
+            plan.targetStudyMinutes,
+            plan.targetRewardMinutes
+          ),
+      };
+    } else {
+      plan = normalizeDailyPlan(plan);
+    }
+  }
+
+  const resolvedSubjectIds =
+    plan?.todaySubjectIds?.length ? plan.todaySubjectIds : todaySubjectIds;
+
   return {
     setupLockedAt: raw.setupLockedAt ?? null,
     profile,
-    todayMinutes: raw.todayMinutes ?? DEFAULT_STUDY_MINUTES,
-    todayRewardMinutes: (() => {
-      if (raw.todayRewardMinutes != null) return raw.todayRewardMinutes;
-      const study = raw.todayMinutes ?? DEFAULT_STUDY_MINUTES;
-      return defaultRewardMinutesFromStudy(study);
+    todayMinutes: (() => {
+      const legacy = raw as CloudAppState & { todayTotalMinutes?: number };
+      const userSelected =
+        raw.userSelectedTodayTotalMinutes ??
+        raw.plan?.userSelectedTotalMinutes;
+      if (userSelected != null && userSelected > 0) return userSelected;
+      if (legacy.todayTotalMinutes != null) return legacy.todayTotalMinutes;
+      const study = raw.todayMinutes ?? 0;
+      if (raw.todayRewardMinutes != null && raw.todayRewardMinutes > 0) {
+        return study + raw.todayRewardMinutes;
+      }
+      return study;
     })(),
-    todayRewardDesires: raw.todayRewardDesires ?? [],
-    todaySubjectIds,
-    plan,
+    userSelectedTodayTotalMinutes: (() => {
+      const userSelected =
+        raw.userSelectedTodayTotalMinutes ??
+        raw.plan?.userSelectedTotalMinutes;
+      if (userSelected != null && userSelected > 0) return userSelected;
+      const legacy = raw as CloudAppState & { todayTotalMinutes?: number };
+      if (legacy.todayTotalMinutes != null) return legacy.todayTotalMinutes;
+      const study = raw.todayMinutes ?? 0;
+      if (raw.todayRewardMinutes != null && raw.todayRewardMinutes > 0) {
+        return study + raw.todayRewardMinutes;
+      }
+      return study;
+    })(),
+    todayRewardMinutes: 0,
+    todayStudyTension,
+    todaySubjectIds: resolvedSubjectIds,
+    subjectsDeferred: raw.subjectsDeferred ?? plan?.subjectsDeferred ?? false,
+    plan: plan
+      ? {
+          ...plan,
+          todaySubjectIds: resolvedSubjectIds,
+          subjectsDeferred:
+            raw.subjectsDeferred ?? plan.subjectsDeferred ?? false,
+        }
+      : null,
     dailyRecords: raw.dailyRecords ?? [],
+    sessionReflections: normalizeSessionReflections(raw.sessionReflections),
+    studyBookingMemory: normalizeStudyBookingMemory(raw.studyBookingMemory),
     currentBlock: raw.currentBlock ?? null,
     sessionPhase: raw.sessionPhase ?? null,
     remainingSeconds: raw.remainingSeconds ?? 0,
     isRunning: raw.isRunning ?? false,
+    timerEndsAt: raw.timerEndsAt ?? null,
+    routeExtensionSession: raw.routeExtensionSession ?? false,
+    isStudying: raw.isStudying ?? false,
+    studyingStartedAt: raw.studyingStartedAt ?? null,
+    studyingElapsedSeconds: raw.studyingElapsedSeconds ?? 0,
+    studyTimingMode: raw.studyTimingMode ?? null,
+    studyTimerDurationMinutes: raw.studyTimerDurationMinutes ?? null,
+    studyTimerRemainingSeconds: raw.studyTimerRemainingSeconds ?? null,
+    studyTimerEndsAt: raw.studyTimerEndsAt ?? null,
+    studyTimerEnded: raw.studyTimerEnded ?? false,
+    restFirstPath: raw.restFirstPath ?? false,
+    restFirstSpecialFreeTimeOnly: raw.restFirstSpecialFreeTimeOnly ?? false,
+    freeTimeAwaitingContinue: raw.freeTimeAwaitingContinue ?? false,
+    freeTimeCompletedMinutes: raw.freeTimeCompletedMinutes ?? 0,
+    freeTimeContinueMode: raw.freeTimeContinueMode ?? null,
+    restFirstExtensionActive: raw.restFirstExtensionActive ?? false,
+    freeTimeExtensionCount: raw.freeTimeExtensionCount ?? 0,
+    cosmos: normalizeCosmosProgress(
+      (raw as CloudAppState & { cosmos?: unknown }).cosmos
+    ),
+    pendingStudyCompletionReward: normalizeStudyCompletionReward(
+      raw.pendingStudyCompletionReward
+    ),
+    studyPickup: normalizeStudyPickupReservation(raw.studyPickup),
+    studyPickupTasks: normalizeStudyPickupTasks(
+      raw.studyPickupTasks ?? emptyAfterTaskRows()
+    ),
+    studyPickupAwaitingContinue: raw.studyPickupAwaitingContinue ?? false,
+    sessionSavedAt: raw.sessionSavedAt,
   };
 }
 
@@ -224,7 +365,15 @@ export async function saveUserData(
 
   let toSave = enforceSetupLock(normalizeCloudState(state));
 
-  if (!options?.allowOnboardingReset && prevLocked) {
+  if (options?.allowOnboardingReset) {
+    toSave = {
+      ...defaultCloudState(),
+      todayMinutes: toSave.todayMinutes,
+      dailyRecords: toSave.dailyRecords,
+      profile: defaultProfile(),
+      setupLockedAt: null,
+    };
+  } else if (prevLocked) {
     toSave = enforceSetupLock({
       ...toSave,
       setupLockedAt: prev?.setupLockedAt ?? toSave.setupLockedAt,
@@ -232,12 +381,24 @@ export async function saveUserData(
     });
   }
 
-  if (options?.allowOnboardingReset) {
-    toSave = {
+  // 浅いクライアント状態で既存の宇宙・記録を消さない（LWW 上書き対策）
+  if (!options?.allowOnboardingReset && prev) {
+    toSave = enforceSetupLock({
       ...toSave,
-      setupLockedAt: null,
-      profile: { ...toSave.profile, onboardingComplete: false },
-    };
+      cosmos: mergeCosmosProgressPreferMax(prev.cosmos, toSave.cosmos),
+      dailyRecords: mergeDailyRecordsPreferMax(
+        prev.dailyRecords,
+        toSave.dailyRecords
+      ),
+      sessionReflections: mergeSessionReflectionsPreferNewest(
+        prev.sessionReflections,
+        toSave.sessionReflections
+      ),
+      studyBookingMemory: mergeStudyBookingMemoryPreferNewest(
+        prev.studyBookingMemory,
+        toSave.studyBookingMemory
+      ),
+    });
   }
 
   const row = {

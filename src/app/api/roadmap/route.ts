@@ -1,14 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
 import { buildRoadmap } from "@/lib/roadmapGenerator";
+import { sanitizeRoadmapSteps } from "@/lib/roadmapPlanner";
 import { requireUser, unauthorized } from "@/lib/supabase/api-auth";
-import { DailyPlan, ScheduleBlock, SessionPhase, UserProfile } from "@/lib/types";
+import {
+  DailyPlan,
+  RoadmapStep,
+  ScheduleBlock,
+  UserProfile,
+} from "@/lib/types";
 
 interface RoadmapRequest {
   profile: UserProfile;
   plan: DailyPlan;
   todaySubjectIds: string[];
   currentBlock?: ScheduleBlock | null;
-  sessionPhase?: SessionPhase | null;
+}
+
+function mergeStudyStepsWithAI(
+  fallback: RoadmapStep[],
+  aiSteps: Array<{ id: string; label?: string; minutes?: number }>
+): RoadmapStep[] {
+  const stripLabelSuffix = (label: string) =>
+    label.replace(/\s*[（(][^）)]*[）)]\s*$/, "").trim();
+
+  const map = new Map(aiSteps.map((step) => [step.id, step]));
+  const merged = fallback.map((step) => {
+    if (step.status !== "upcoming" || step.type !== "study") return step;
+    const patch = map.get(step.id);
+    if (!patch) return step;
+    const rawLabel = patch.label ?? step.label;
+    return {
+      ...step,
+      label: stripLabelSuffix(rawLabel),
+      minutes: patch.minutes ?? step.minutes,
+    };
+  });
+
+  const studyTotalBefore = fallback
+    .filter((s) => s.status === "upcoming" && s.type === "study")
+    .reduce((sum, s) => sum + (s.minutes ?? 0), 0);
+  const studyTotalAfter = merged
+    .filter((s) => s.status === "upcoming" && s.type === "study")
+    .reduce((sum, s) => sum + (s.minutes ?? 0), 0);
+
+  if (studyTotalBefore !== studyTotalAfter) return fallback;
+  return merged;
 }
 
 async function refineWithOpenAI(
@@ -18,27 +54,25 @@ async function refineWithOpenAI(
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return fallback;
 
-  const upcoming = fallback
-    .filter((s) => s.status === "upcoming")
-    .map((s) => `${s.type}:${s.label}`)
+  const upcomingStudy = fallback
+    .filter((s) => s.status === "upcoming" && s.type === "study")
+    .map((s) => `${s.id}:${s.label}:${s.minutes}分`)
     .join("、");
 
-  const prompt = `欲望OSのロードマップを微調整してください。固定プランではなく現在のリズムからの投影です。
+  const prompt = `欲望OSのロードマップで、勉強ブロックの内容だけを決めてください。
 
 【モード】${body.plan.mode}
-【リズム】勉強${body.plan.rhythm.studyMinutes}分→自由${body.plan.rhythm.rewardMinutes}分
-【残り勉強】${body.plan.targetStudyMinutes - body.plan.studyDoneMinutes}分
-【残り自由】${(body.plan.targetRewardMinutes ?? 0) - body.plan.rewardDoneMinutes}分
-【投影ステップ】${upcoming || "なし"}
+【残り勉強時間】${body.plan.targetStudyMinutes - body.plan.studyDoneMinutes}分
+【勉強ブロック（分数は変えない）】${upcomingStudy || "なし"}
 
 ルール:
-- 報酬は「フリータイム」と表記（TikTok等は使わない）
-- 勉強は「科目名+分数」形式
-- 順序は study→reward の交互を維持
-- 完了したステップは変更しない
+- study のみ返す（reward は触らない）
+- 勉強は「科目名+分数」形式（例: 数学35分）。括弧・単元名・演習などの付記は禁止
+- 各ブロックの minutes の合計は変えない
+- 各ブロックは15分以上（最後の詰め込みは除く）
+- 同科目の分割可
 
-出力JSON: {"steps":[{"id":"...","type":"study|reward","label":"...","status":"upcoming","minutes":30}]}
-status=upcoming のみ返す。idはそのまま。`;
+出力JSON: {"steps":[{"id":"...","type":"study","label":"数学35分","status":"upcoming","minutes":35}]}`;
 
   try {
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -65,19 +99,10 @@ status=upcoming のみ返す。idはそのまま。`;
     const aiSteps = parsed.steps ?? [];
     if (aiSteps.length === 0) return fallback;
 
-    const map = new Map(aiSteps.map((s: { id: string }) => [s.id, s]));
-    return fallback.map((step) => {
-      if (step.status !== "upcoming") return step;
-      const patch = map.get(step.id) as
-        | { label?: string; minutes?: number }
-        | undefined;
-      if (!patch) return step;
-      return {
-        ...step,
-        label: patch.label ?? step.label,
-        minutes: patch.minutes ?? step.minutes,
-      };
-    });
+    return sanitizeRoadmapSteps(
+      mergeStudyStepsWithAI(fallback, aiSteps),
+      body.plan.mode
+    );
   } catch {
     return fallback;
   }
@@ -90,7 +115,6 @@ export async function POST(request: NextRequest) {
     const base = buildRoadmap(body.profile, body.plan, {
       todaySubjectIds: body.todaySubjectIds,
       currentBlock: body.currentBlock,
-      sessionPhase: body.sessionPhase,
     });
     const steps = await refineWithOpenAI(body, base);
     return NextResponse.json({ steps });

@@ -13,23 +13,29 @@ export function getSupabaseConfig() {
   return { url, anonKey };
 }
 
+export type SupabaseConfigErrorKey =
+  | "login.configEnvMissing"
+  | "login.configUrlPlaceholder"
+  | "login.configKeyPlaceholder"
+  | "login.configKeyInvalid";
+
 export function validateSupabaseConfig(
   url: string,
   anonKey: string
-): string | null {
+): SupabaseConfigErrorKey | null {
   if (!url || !anonKey) {
-    return "Supabase の環境変数が未設定です。Railway に SUPABASE_URL と SUPABASE_ANON_KEY を設定してください";
+    return "login.configEnvMissing";
   }
   if (url.includes("xxxxx") || url.includes("placeholder")) {
-    return "SUPABASE_URL がプレースホルダーのままです。Supabase Dashboard の実際の URL に置き換えてください";
+    return "login.configUrlPlaceholder";
   }
   if (anonKey.includes("...") || anonKey.length < 20) {
-    return "SUPABASE_ANON_KEY がプレースホルダーまたは短すぎます。Supabase Dashboard → API の key をそのままコピーしてください";
+    return "login.configKeyPlaceholder";
   }
   const validKey =
     anonKey.startsWith("eyJ") || anonKey.startsWith("sb_publishable_");
   if (!validKey) {
-    return "SUPABASE_ANON_KEY の形式が不正です（eyJ... または sb_publishable_... を設定してください）";
+    return "login.configKeyInvalid";
   }
   return null;
 }

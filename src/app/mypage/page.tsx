@@ -1,64 +1,59 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { BottomNav } from "@/components/BottomNav";
-import { DesirePicker } from "@/components/DesirePicker";
-import { ModeDropdown } from "@/components/ModeDropdown";
+import { useAppRouter } from "@/hooks/useAppRouter";
+import { EnablePushCard } from "@/components/EnablePushCard";
+import { LocaleToggleButton } from "@/components/LocaleToggleButton";
+import { useTranslation } from "@/components/LocaleProvider";
 import { SubjectSelector } from "@/components/SubjectSelector";
 import { TestDatePicker } from "@/components/TestDatePicker";
+import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
+import {
+  formatAge,
+  translateGrade,
+  translateSubject,
+} from "@/lib/i18n/catalog";
 import { getDaysUntilTest } from "@/lib/planGenerator";
-import { MODE_HINTS } from "@/lib/types";
-import { CourseTrack, SubjectConfig, UserDesire } from "@/lib/types";
+import { SubjectConfig } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { clearSetupLock, ONBOARDING_PATH } from "@/lib/onboardingGate";
-import { defaultProfile } from "@/lib/userData";
 import { useAppStore } from "@/store/useAppStore";
 
 export default function MyPage() {
-  const router = useRouter();
-  const { user, signOut, saveCloudState } = useAuth();
+  const router = useAppRouter();
+  const { t, locale } = useTranslation();
+  const { user, isGuest, signOut, saveCloudState } = useAuth();
   const uid = user?.uid;
   const profile = useAppStore((s) => s.profile);
-  const dailyRecords = useAppStore((s) => s.dailyRecords);
-  const setMode = useAppStore((s) => s.setMode);
   const setTestDate = useAppStore((s) => s.setTestDate);
-  const setDesires = useAppStore((s) => s.setDesires);
   const setSubjects = useAppStore((s) => s.setSubjects);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<SubjectConfig[]>(profile.subjects);
-  const [draftTrack, setDraftTrack] = useState<CourseTrack>(
-    profile.courseTrack ?? "arts"
-  );
-  const [draftDesires, setDraftDesires] = useState<UserDesire[]>(
-    profile.desires
-  );
-  const [editingDesires, setEditingDesires] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState("");
 
   const daysLeft = getDaysUntilTest(profile.testDate);
-  const totalUnlocked = dailyRecords.reduce(
-    (s, r) => s + r.unlockedMinutes,
-    0
-  );
-  const totalStudy = dailyRecords.reduce((s, r) => s + r.studyMinutes, 0);
 
   const handleReset = async () => {
+    if (!uid) {
+      setResetError(t("common.loginRequired"));
+      return;
+    }
+
     setResetting(true);
+    setResetError("");
     try {
-      if (uid) clearSetupLock(uid);
-      useAppStore.setState({
-        setupLockedAt: null,
-        profile: { ...defaultProfile(), desires: profile.desires },
-        plan: null,
-        currentBlock: null,
-        sessionPhase: null,
-        remainingSeconds: 0,
-        isRunning: false,
-      });
+      const { dailyRecords, todayMinutes } = useAppStore.getState();
+      clearSetupLock(uid);
+      useAppStore.getState().resetAll();
+      useAppStore.setState({ dailyRecords, todayMinutes });
       await saveCloudState({ allowOnboardingReset: true });
-      router.push(`${ONBOARDING_PATH}?force=1`);
+      router.replace(`${ONBOARDING_PATH}?force=1`);
+    } catch (e) {
+      const message =
+        e instanceof Error ? e.message : t("common.resetFailed");
+      setResetError(message);
     } finally {
       setResetting(false);
     }
@@ -66,223 +61,194 @@ export default function MyPage() {
 
   const startEdit = () => {
     setDraft(profile.subjects.map((s) => ({ ...s, units: [...s.units] })));
-    setDraftTrack(profile.courseTrack ?? "arts");
     setEditing(true);
   };
 
-  const saveSubjects = () => {
+  const saveSubjects = async () => {
     setSubjects(draft);
-    useAppStore.setState((s) => ({
-      profile: { ...s.profile, courseTrack: draftTrack },
-    }));
     setEditing(false);
+    if (uid) {
+      try {
+        await saveCloudState();
+      } catch {
+        /* local persistence handled by AuthProvider */
+      }
+    }
   };
 
-  const saveDesires = () => {
-    setDesires(draftDesires);
-    setEditingDesires(false);
-  };
+  const profileAgeLabel =
+    profile.age != null
+      ? formatAge(profile.age, locale)
+      : profile.grade
+        ? translateGrade(profile.grade, locale)
+        : "";
 
   return (
-    <div className="min-h-dvh bg-bg pb-24">
-      <main className="max-w-md mx-auto px-5 pt-8">
-        <h1 className="text-xl font-bold mb-4 pl-12">マイページ</h1>
+    <div className="page-shell-scroll cosmos-navy-bg">
+      <main className="page-shell-scroll__main max-w-md mx-auto px-5 pt-[max(4.75rem,calc(env(safe-area-inset-top)+3.75rem))] pb-6">
+        <header className="mb-6">
+          <p className="text-xs font-bold tracking-[0.14em] text-muted mb-1">
+            MY PAGE
+          </p>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold min-w-0">
+              <span className="v4-title-gradient">{t("mypage.title")}</span>
+            </h1>
+            <LocaleToggleButton />
+          </div>
+        </header>
 
-        {user && (
-          <div className="sketch-border bg-card p-4 mb-5 flex items-center gap-3">
-            {user.photoURL ? (
-              <img
-                src={user.photoURL}
-                alt=""
-                className="w-10 h-10 rounded-full"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-border flex items-center justify-center text-sm font-bold">
-                {(user.displayName || "U").charAt(0)}
-              </div>
-            )}
+        {isGuest ? (
+          <div className="v4-hero-card px-4 py-5 mb-5 text-center">
+            <p className="text-sm font-bold mb-2">{t("mypage.guestTitle")}</p>
+            <p className="text-xs text-muted leading-relaxed mb-4 whitespace-pre-line">
+              {t("mypage.guestDesc")}
+            </p>
+            <button
+              type="button"
+              onClick={() => router.push("/login")}
+              className="v4-btn-gradient-study v4-btn-tap w-full py-3 text-sm font-bold"
+            >
+              {t("login.signInWithGoogle")}
+            </button>
+          </div>
+        ) : user ? (
+          <div className="v4-hero-card px-4 py-4 mb-5 flex items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full v4-home-choice-icon--study text-lg font-bold text-primary">
+              {(user.displayName || "U").charAt(0)}
+            </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold truncate">{user.displayName}</p>
               <p className="text-xs text-muted truncate">{user.email}</p>
             </div>
           </div>
-        )}
+        ) : null}
 
-        <div className="reward-card p-5 mb-5 text-center">
-          <p className="text-3xl font-bold">{totalUnlocked}分</p>
-          <p className="text-sm text-muted mt-1">累計解放時間</p>
-          <p className="text-xs text-muted mt-2">
-            通貨 {Math.floor(totalStudy / 60)}時間
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-bold">やりたいこと</p>
-          {!editingDesires && (
-            <button
-              onClick={() => {
-                setDraftDesires(profile.desires);
-                setEditingDesires(true);
-              }}
-              className="text-xs text-reward font-semibold"
-            >
-              編集
-            </button>
-          )}
-        </div>
-
-        {editingDesires ? (
-          <div className="mb-5">
-            <DesirePicker
-              multiple
-              allowCustom
-              selected={draftDesires}
-              onChange={setDraftDesires}
-            />
-            <div className="flex gap-3 mt-4">
-              <button
-                onClick={() => setEditingDesires(false)}
-                className="sketch-btn flex-1 py-3 text-sm"
-              >
-                キャンセル
-              </button>
-              <button
-                onClick={saveDesires}
-                disabled={draftDesires.length === 0}
-                className="sketch-btn sketch-btn-primary flex-1 py-3 text-sm disabled:opacity-50"
-              >
-                保存
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="sketch-border bg-card p-4 mb-5">
-            <div className="flex flex-wrap gap-2">
-              {profile.desires.map((d) => (
-                <span
-                  key={d.id}
-                  className="px-3 py-1 text-xs rounded-full border border-reward/30 bg-reward/5 text-reward font-bold"
-                >
-                  {d.label}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {profile.grade && (
-          <div className="sketch-border bg-card p-4 mb-5">
-            <p className="text-sm font-bold">
-              {profile.grade}
-              {(profile.grade === "高校2年" || profile.grade === "高校3年") &&
-                ` · ${profile.courseTrack === "science" ? "理系" : "文系"}`}
+        {!isGuest && profileAgeLabel ? (
+          <div className="v4-hero-card px-4 py-4 mb-5">
+            <p className="text-[0.65rem] font-bold text-muted tracking-[0.12em] mb-1">
+              {profile.age != null ? t("common.age") : t("common.grade")}
             </p>
+            <p className="text-sm font-bold">{profileAgeLabel}</p>
           </div>
-        )}
+        ) : null}
 
-        <p className="text-sm font-bold mb-3">設定</p>
-        <div className="sketch-border bg-card px-3 py-3 mb-5 space-y-4">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-bold">テスト日</p>
-              {profile.testDate && daysLeft !== null ? (
-                <p className="text-[10px] text-primary font-semibold">
-                  あと {daysLeft}日
-                </p>
-              ) : (
-                <p className="text-[10px] text-muted">未設定</p>
-              )}
+        {!isGuest ? (
+          <>
+            <EnablePushCard />
+
+            <p className="text-sm font-bold mb-3 px-0.5">{t("common.settings")}</p>
+            <div className="v4-hero-card px-4 py-4 mb-5 space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs font-bold text-muted tracking-[0.1em]">
+                    {t("mypage.testDate")}
+                  </p>
+                  {profile.testDate && daysLeft !== null ? (
+                    <span className="v4-chip text-[0.65rem] py-0.5">
+                      {t("common.daysLeft", { n: daysLeft })}
+                    </span>
+                  ) : (
+                    <p className="text-[10px] text-muted">{t("common.notSet")}</p>
+                  )}
+                </div>
+                <TestDatePicker
+                  compact
+                  value={profile.testDate}
+                  onChange={setTestDate}
+                  onSkip={() => setTestDate("")}
+                />
+              </div>
             </div>
-            <TestDatePicker
-              compact
-              value={profile.testDate}
-              onChange={setTestDate}
-              onSkip={() => setTestDate("")}
-            />
-          </div>
-          <div>
-            <p className="text-xs font-bold mb-2">勉強サイクル（モード）</p>
-            <ModeDropdown value={profile.mode} onChange={setMode} />
-            <p className="text-[10px] text-muted mt-1">
-              {MODE_HINTS[profile.mode]}
-            </p>
-          </div>
-        </div>
 
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-bold">通貨科目</p>
-          {!editing && (
-            <button
-              onClick={startEdit}
-              className="text-xs text-primary font-semibold"
-            >
-              編集
-            </button>
-          )}
-        </div>
-
-        {editing ? (
-          <div className="mb-5">
-            <SubjectSelector
-              grade={profile.grade}
-              courseTrack={draftTrack}
-              onCourseTrackChange={(track) => {
-                setDraftTrack(track);
-                setDraft([]);
-              }}
-              subjects={draft}
-              onChange={setDraft}
-            />
-            <div className="flex gap-3 mt-4">
-              <button
-                onClick={() => setEditing(false)}
-                className="sketch-btn flex-1 py-3 text-sm"
-              >
-                キャンセル
-              </button>
-              <button
-                onClick={saveSubjects}
-                disabled={draft.length === 0}
-                className="sketch-btn sketch-btn-primary flex-1 py-3 text-sm disabled:opacity-50"
-              >
-                保存
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="sketch-border bg-card p-5 mb-5">
-            <div className="flex flex-wrap gap-2">
-              {profile.subjects.map((s) => (
-                <span
-                  key={s.id}
-                  className="px-2 py-0.5 text-xs rounded-full border border-border bg-bg"
+            <div className="flex items-center justify-between mb-3 px-0.5">
+              <p className="text-sm font-bold">{t("mypage.registeredSubjects")}</p>
+              {!editing ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    emitTapFeedback("light");
+                    startEdit();
+                  }}
+                  className="text-xs font-bold v4-timer-gradient"
                 >
-                  {s.name}
-                </span>
-              ))}
+                  {t("common.edit")}
+                </button>
+              ) : null}
             </div>
-          </div>
-        )}
 
-        <button
-          onClick={handleReset}
-          disabled={resetting}
-          className="sketch-btn w-full py-3 text-sm mb-3 disabled:opacity-50"
-        >
-          {resetting ? "リセット中..." : "初回設定をやり直す"}
-        </button>
+            {editing ? (
+              <div className="v4-hero-card px-3 py-4 mb-5">
+                <SubjectSelector subjects={draft} onChange={setDraft} />
+                <div className="flex gap-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitTapFeedback("light");
+                      setEditing(false);
+                    }}
+                    className="v4-btn-tap sketch-border flex-1 py-3 text-sm font-semibold text-muted bg-white/10 rounded-full"
+                  >
+                    {t("common.cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitTapFeedback("study");
+                      saveSubjects();
+                    }}
+                    disabled={draft.length === 0}
+                    className="v4-btn-gradient-study v4-btn-tap flex-1 py-3 text-sm font-bold disabled:opacity-50"
+                  >
+                    {t("common.save")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="v4-hero-card px-4 py-5 mb-5">
+                <div className="flex flex-wrap gap-2">
+                  {profile.subjects.map((s) => (
+                    <span key={s.id} className="v4-chip text-xs">
+                      {translateSubject(s.name, locale)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
-        <button
-          onClick={async () => {
-            await signOut();
-            router.replace("/login");
-          }}
-          className="sketch-btn w-full py-3 text-sm text-muted"
-        >
-          Googleアカウントからログアウト
-        </button>
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  emitTapFeedback("light");
+                  handleReset();
+                }}
+                disabled={resetting}
+                className="v4-btn-tap sketch-border w-full py-3.5 text-sm font-semibold text-muted bg-white/10 rounded-full disabled:opacity-50"
+              >
+                {resetting ? t("common.resetting") : t("mypage.redoSetup")}
+              </button>
+              {resetError ? (
+                <p className="text-xs text-red-600 px-1">{resetError}</p>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+
+        <div className="flex flex-col gap-3 mt-3">
+          <button
+            type="button"
+            onClick={async () => {
+              emitTapFeedback("light");
+              await signOut();
+              router.replace("/login");
+            }}
+            className="v4-btn-tap w-full py-3.5 text-sm font-semibold text-muted"
+          >
+            {isGuest ? t("mypage.backToLogin") : t("mypage.signOut")}
+          </button>
+        </div>
       </main>
-      <BottomNav />
     </div>
   );
 }

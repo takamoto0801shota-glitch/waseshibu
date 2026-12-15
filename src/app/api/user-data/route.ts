@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hasSetupInfo } from "@/lib/onboardingGate";
 import {
   authUserFromSupabase,
+  ensureUserRow,
   loadUserData,
   saveUserData,
   type SaveUserDataOptions,
@@ -11,11 +12,12 @@ import { createClient } from "@/lib/supabase/server";
 
 function setupSummary(state: CloudAppState | null) {
   if (!state) {
-    return { hasSetup: false, grade: "", subjectCount: 0 };
+    return { hasSetup: false, grade: "", age: null as number | null, subjectCount: 0 };
   }
   return {
     hasSetup: hasSetupInfo(state.profile),
     grade: state.profile.grade,
+    age: state.profile.age,
     subjectCount: state.profile.subjects.length,
   };
 }
@@ -32,6 +34,8 @@ export async function GET() {
       return NextResponse.json({ error: "認証が必要です" }, { status: 401 });
     }
 
+    // ensureUserRow と初回 GET を統合（起動時の POST /api/auth/setup を省略可能に）
+    await ensureUserRow(supabase, user);
     const state = await loadUserData(supabase, user.id);
     return NextResponse.json({
       state,

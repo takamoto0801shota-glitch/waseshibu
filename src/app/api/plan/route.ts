@@ -1,22 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import { filterSubjects } from "@/lib/exclusions";
 import { createDailyPlan } from "@/lib/planGenerator";
-import { rhythmHint } from "@/lib/rhythmCoach";
 import { requireUser, unauthorized } from "@/lib/supabase/api-auth";
+import { applyStudyTensionToPlan } from "@/lib/studyTension";
+import { splitTotalMinutesByMode } from "@/lib/todayTimeSplit";
 import {
-  DEFAULT_STUDY_MINUTES,
-  defaultRewardMinutesFromStudy,
-  MODE_HINTS,
-  MODE_LABELS,
+  DEFAULT_TOTAL_MINUTES,
+  StudyTension,
   UserProfile,
 } from "@/lib/types";
 
 interface PlanRequest {
   profile: UserProfile;
+  todayTotalMinutes?: number;
+  todayStudyTension?: StudyTension | null;
+  /** @deprecated */
   todayStudyMinutes?: number;
+  /** @deprecated */
   todayRewardMinutes?: number;
   /** @deprecated */
   todayMinutes?: number;
+}
+
+function resolveTotalMinutes(body: PlanRequest): number {
+  if (body.todayTotalMinutes != null) return body.todayTotalMinutes;
+  if (body.todayStudyMinutes != null && body.todayRewardMinutes != null) {
+    return body.todayStudyMinutes + body.todayRewardMinutes;
+  }
+  if (body.todayStudyMinutes != null) {
+    return body.todayStudyMinutes + (body.todayRewardMinutes ?? 0);
+  }
+  if (body.todayMinutes != null && body.todayRewardMinutes != null) {
+    return body.todayMinutes + body.todayRewardMinutes;
+  }
+  return body.todayMinutes ?? DEFAULT_TOTAL_MINUTES;
 }
 
 export async function POST(request: NextRequest) {
@@ -27,16 +44,15 @@ export async function POST(request: NextRequest) {
       ...body.profile,
       subjects: filterSubjects(body.profile.subjects),
     };
-    const studyMinutes =
-      body.todayStudyMinutes ?? body.todayMinutes ?? DEFAULT_STUDY_MINUTES;
-    const rewardMinutes =
-      body.todayRewardMinutes ?? defaultRewardMinutesFromStudy(studyMinutes);
-    const plan = createDailyPlan(profile, studyMinutes, rewardMinutes);
+    const totalMinutes = resolveTotalMinutes(body);
+    const split = splitTotalMinutesByMode(profile.mode, totalMinutes);
+    const plan = applyStudyTensionToPlan(
+      createDailyPlan(profile, split.studyMinutes, split.rewardMinutes),
+      body.todayStudyTension ?? null,
+      { resetRoadmap: true }
+    );
 
-    return NextResponse.json({
-      ...plan,
-      coachMessage: `${MODE_LABELS[plan.mode]}（${MODE_HINTS[plan.mode]}）。勉強${studyMinutes}分・自由${rewardMinutes}分を${rhythmHint(plan.rhythm)}の交互で進めます。`,
-    });
+    return NextResponse.json(plan);
   } catch {
     return NextResponse.json({ error: "生成失敗" }, { status: 500 });
   }

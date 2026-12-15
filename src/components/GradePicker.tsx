@@ -1,5 +1,8 @@
 "use client";
 
+import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
+import { useLocale } from "@/components/LocaleProvider";
+import { translateGrade } from "@/lib/i18n/catalog";
 import { GRADE_OPTIONS } from "@/lib/grades";
 
 interface GradePickerProps {
@@ -8,22 +11,25 @@ interface GradePickerProps {
 }
 
 export function GradePicker({ value, onChange }: GradePickerProps) {
+  const { locale } = useLocale();
+
   return (
-    <div className="grid grid-cols-2 gap-2.5">
+    <div className="grid grid-cols-2 gap-3">
       {GRADE_OPTIONS.map((grade) => {
         const selected = value === grade;
         return (
           <button
             key={grade}
             type="button"
-            onClick={() => onChange(grade)}
-            className={`py-4 rounded-xl border-2 text-sm font-bold transition-colors ${
-              selected
-                ? "border-primary bg-primary text-white"
-                : "border-border bg-card hover:border-primary/40"
+            onClick={() => {
+              emitTapFeedback("light");
+              onChange(grade);
+            }}
+            className={`v4-btn-tap v4-grade-btn ${
+              selected ? "v4-grade-btn-active" : ""
             }`}
           >
-            {grade}
+            {translateGrade(grade, locale)}
           </button>
         );
       })}

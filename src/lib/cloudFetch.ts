@@ -3,7 +3,7 @@ import { CloudAppState } from "@/lib/types";
 
 /** クラウド読込を数回リトライ（ログイン直後の遅延対策） */
 export async function fetchCloudWithRetry(
-  maxAttempts = 3,
+  maxAttempts = 5,
   delayMs = 400
 ): Promise<CloudAppState | null> {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {

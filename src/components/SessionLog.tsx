@@ -1,8 +1,10 @@
 "use client";
 
+import { useTranslation } from "@/components/LocaleProvider";
 import {
   getTargetTotalMinutes,
   getTotalDoneMinutes,
+  normalizeDailyPlan,
 } from "@/lib/planGenerator";
 import { rhythmHint } from "@/lib/rhythmCoach";
 import { DailyPlan } from "@/lib/types";
@@ -12,25 +14,36 @@ interface SessionLogProps {
 }
 
 export function SessionLog({ plan }: SessionLogProps) {
+  const { t } = useTranslation();
+  const targets = normalizeDailyPlan(plan);
   const done = getTotalDoneMinutes(plan);
   const target = getTargetTotalMinutes(plan);
-  const progress = Math.min(100, Math.round((done / target) * 100));
+  const progress = Math.min(
+    100,
+    target > 0 ? Math.round((done / target) * 100) : 0
+  );
 
   return (
     <div className="space-y-4">
       <div className="sketch-border bg-card p-4">
         <div className="flex justify-between text-sm mb-2">
-          <span className="text-muted">今日の消化</span>
+          <span className="text-muted">{t("digest.todayDigest")}</span>
           <span className="font-bold">
-            {done}/{target}分
+            {t("digest.studySlash", { done, target })}
           </span>
         </div>
         <div className="flex justify-between text-xs text-muted mb-2">
           <span>
-            勉強 {plan.studyDoneMinutes}/{plan.targetStudyMinutes}分
+            {t("digest.studySlashDetail", {
+              done: plan.studyDoneMinutes,
+              target: targets.targetStudyMinutes,
+            })}
           </span>
           <span>
-            自由 {plan.rewardDoneMinutes}/{plan.targetRewardMinutes}分
+            {t("digest.freeSlashDetail", {
+              done: plan.rewardDoneMinutes,
+              target: targets.targetRewardMinutes,
+            })}
           </span>
         </div>
         <div className="h-2 bg-bg rounded-full overflow-hidden border border-border">
@@ -40,7 +53,7 @@ export function SessionLog({ plan }: SessionLogProps) {
           />
         </div>
         <p className="text-xs text-muted mt-3">
-          現在のリズム: {rhythmHint(plan.rhythm)}
+          {t("digest.currentRhythm", { rhythm: rhythmHint(plan.rhythm) })}
         </p>
         {plan.coachMessage && (
           <p className="text-xs text-primary mt-1">{plan.coachMessage}</p>
@@ -49,7 +62,7 @@ export function SessionLog({ plan }: SessionLogProps) {
 
       {plan.log.length > 0 && (
         <div className="sketch-border bg-card p-4 space-y-2">
-          <p className="text-xs font-bold text-muted mb-2">これまで</p>
+          <p className="text-xs font-bold text-muted mb-2">{t("digest.soFar")}</p>
           {plan.log.map((entry) => (
             <div
               key={entry.id}

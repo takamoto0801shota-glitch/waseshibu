@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { DESIRE_PRESETS, customDesireId } from "@/lib/desires";
+import { useTranslation } from "@/components/LocaleProvider";
+import { DESIRE_PRESETS, customDesireId, getDesireLabel } from "@/lib/desires";
 import { UserDesire } from "@/lib/types";
 
 interface DesirePickerProps {
@@ -19,6 +20,7 @@ export function DesirePicker({
   candidates,
   allowCustom = false,
 }: DesirePickerProps) {
+  const { t } = useTranslation();
   const [customText, setCustomText] = useState("");
   const selectedIds = new Set(selected.map((d) => d.id));
   const options =
@@ -67,7 +69,7 @@ export function DesirePicker({
                   : "border-border bg-card hover:border-reward/40"
               }`}
             >
-              {option.label}
+              {getDesireLabel(option.id, option.label)}
             </button>
           );
         })}
@@ -87,7 +89,7 @@ export function DesirePicker({
                       : "border-border bg-card hover:border-reward/40"
                   }`}
                 >
-                  {d.label}
+                  {getDesireLabel(d.id, d.label)}
                 </button>
               );
             })}
@@ -98,7 +100,7 @@ export function DesirePicker({
           <textarea
             value={customText}
             onChange={(e) => setCustomText(e.target.value)}
-            placeholder="例）スポーツ・漫画・ショート動画"
+            placeholder={t("desires.customPlaceholder")}
             rows={3}
             className="w-full bg-transparent outline-none text-sm resize-none placeholder:text-muted text-text"
           />
@@ -108,7 +110,7 @@ export function DesirePicker({
             disabled={!customText.trim()}
             className="sketch-btn w-full py-2.5 text-sm mt-3 disabled:opacity-50"
           >
-            追加
+            {t("common.add")}
           </button>
         </div>
       )}

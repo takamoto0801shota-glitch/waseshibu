@@ -1,13 +1,8 @@
 "use client";
 
+import { useTranslation } from "@/components/LocaleProvider";
 import { SubjectConfig } from "@/lib/types";
 import { createEmptySubject, parseUnits } from "@/lib/subjectUtils";
-
-const STRENGTH_OPTIONS = [
-  { value: "weak" as const, label: "苦手" },
-  { value: "normal" as const, label: "普通" },
-  { value: "strong" as const, label: "得意" },
-];
 
 interface SubjectEditorProps {
   subjects: SubjectConfig[];
@@ -20,6 +15,14 @@ export function SubjectEditor({
   onChange,
   minCount = 1,
 }: SubjectEditorProps) {
+  const { t } = useTranslation();
+
+  const strengthOptions = [
+    { value: "weak" as const, label: t("common.weak") },
+    { value: "normal" as const, label: t("common.normal") },
+    { value: "strong" as const, label: t("common.strong") },
+  ];
+
   const update = (index: number, patch: Partial<SubjectConfig>) => {
     onChange(subjects.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   };
@@ -39,7 +42,7 @@ export function SubjectEditor({
         <div key={s.id} className="sketch-border bg-card p-4">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs text-muted font-medium">
-              科目 {i + 1}
+              {t("subjectEditor.subjectN", { n: i + 1 })}
             </span>
             {subjects.length > minCount && (
               <button
@@ -47,20 +50,20 @@ export function SubjectEditor({
                 onClick={() => remove(i)}
                 className="text-xs text-muted hover:text-red-500"
               >
-                削除
+                {t("common.delete")}
               </button>
             )}
           </div>
 
           <input
-            placeholder="科目名を入力（例: 数学、英語、物理）"
+            placeholder={t("subjectEditor.namePlaceholder")}
             value={s.name}
             onChange={(e) => update(i, { name: e.target.value })}
             className="w-full font-bold bg-transparent outline-none mb-3 border-b border-border pb-2"
           />
 
           <input
-            placeholder="単元（任意・例: 二次関数、三角比）"
+            placeholder={t("subjectEditor.unitsPlaceholder")}
             value={s.units.join("、")}
             onChange={(e) =>
               update(i, { units: parseUnits(e.target.value) })
@@ -69,7 +72,7 @@ export function SubjectEditor({
           />
 
           <div className="flex gap-2">
-            {STRENGTH_OPTIONS.map((opt) => (
+            {strengthOptions.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -92,7 +95,7 @@ export function SubjectEditor({
         onClick={add}
         className="sketch-btn w-full py-3 text-sm"
       >
-        ＋ 科目を追加
+        {t("subjectEditor.addSubject")}
       </button>
     </div>
   );

@@ -1,7 +1,8 @@
 export function getVapidConfig() {
+  // サーバーは実行時 env を優先（NEXT_PUBLIC_ はビルド時埋め込みで欠けることがある）
   const publicKey =
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ??
     process.env.VAPID_PUBLIC_KEY ??
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ??
     "";
   const privateKey = process.env.VAPID_PRIVATE_KEY ?? "";
   const subject =

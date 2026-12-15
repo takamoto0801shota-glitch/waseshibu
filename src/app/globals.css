@@ -1872,6 +1872,9 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   padding: 0.35rem 0.35rem;
   font-size: 0.8rem;
   font-weight: 650;
+  /* 休憩バッジ同様、バー本体ドラッグを阻害しない */
+  touch-action: none;
+  cursor: inherit;
 }
 
 .study-split-modal__subject-btn--selected {

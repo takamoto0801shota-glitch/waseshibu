@@ -1,10 +1,9 @@
 /**
- * Slice 2: retention tone / streak helpers smoke.
+ * Slice 2: retention tone helpers smoke.
  * Run: npx tsx scripts/test-retention-tone.mjs
  */
 import assert from "node:assert/strict";
 import {
-  computeStreakDays,
   countStudyDaysInLastWeek,
   daysSinceLastStudy,
   resolveRetentionTone,
@@ -50,18 +49,6 @@ assert.equal(
   "returning"
 );
 
-assert.equal(
-  computeStreakDays([
-    { date: today, studyMinutes: 10, unlockedMinutes: 0, desireLabel: "x" },
-    {
-      date: ymdOffset(-1),
-      studyMinutes: 10,
-      unlockedMinutes: 0,
-      desireLabel: "x",
-    },
-  ]),
-  2
-);
 assert.equal(
   daysSinceLastStudy([
     {

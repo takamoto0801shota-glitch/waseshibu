@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslation } from "@/components/LocaleProvider";
-import { computeStreakDays } from "@/lib/streak";
 import { resolveStudyingElapsedSeconds } from "@/lib/v4Session";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -17,12 +16,10 @@ export function TodayProgressCard({
 }: TodayProgressCardProps) {
   const { t } = useTranslation();
   const plan = useAppStore((s) => s.plan);
-  const dailyRecords = useAppStore((s) => s.dailyRecords);
   const studyingElapsedSeconds = useAppStore((s) => s.studyingElapsedSeconds);
   const studyingStartedAt = useAppStore((s) => s.studyingStartedAt);
 
   const rewardMinutes = plan?.rewardDoneMinutes ?? 0;
-  const streakDays = computeStreakDays(dailyRecords);
 
   const studyMinutes =
     liveStudySeconds !== undefined
@@ -36,18 +33,13 @@ export function TodayProgressCard({
           )
         : (plan?.studyDoneMinutes ?? 0);
 
-  if (compact && studyMinutes === 0 && rewardMinutes === 0 && streakDays === 0) {
+  if (compact && studyMinutes === 0 && rewardMinutes === 0) {
     return null;
   }
 
   if (compact) {
     return (
       <div className="v4-progress-summary flex items-center justify-center gap-2 flex-wrap text-xs font-bold">
-        {streakDays > 0 ? (
-          <span className="v4-chip">
-            🔥 {t("common.dayStreak", { n: streakDays })}
-          </span>
-        ) : null}
         {studyMinutes > 0 ? (
           <span className="text-primary">
             {t("common.studyProgress", { n: studyMinutes })}
@@ -68,11 +60,6 @@ export function TodayProgressCard({
         <p className="text-xs font-bold text-muted tracking-[0.12em]">
           {t("common.todayProgress")}
         </p>
-        {streakDays > 0 ? (
-          <span className="v4-chip text-[0.7rem]">
-            🔥 {t("common.dayStreak", { n: streakDays })}
-          </span>
-        ) : null}
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-center">

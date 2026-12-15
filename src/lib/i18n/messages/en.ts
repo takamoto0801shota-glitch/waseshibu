@@ -192,7 +192,7 @@ export const en: MessageTree = {
   },
   sessionResult: {
     aria: "This session’s result",
-    title: "Proof you showed up",
+    title: "Today's record",
     studyMinsLabel: "min done",
     streakLabel: "day streak",
     streakNone: "Today is day one",
@@ -290,9 +290,9 @@ export const en: MessageTree = {
     restMore: "Rest a little longer",
   },
   sessionProofReveal: {
-    chip: "Proof you showed up",
+    chip: "Today's record",
     title: "It counted",
-    aria: "Daily streak and study time results",
+    aria: "Today's record and study time results",
     next: "Next",
   },
   sessionReflection: {
@@ -587,11 +587,7 @@ export const en: MessageTree = {
     planetGrew: "{name} grew",
     planetGrewPercent: "+{n}%",
     planetStageUp: "{from} → {to}",
-    weekStreakTitle: "Daily orbit",
     weekStreakAria: "Seven days from your first use",
-    weekStreakHint: "{n} days to complete the orbit",
-    weekStreakComplete: "Orbit complete",
-    weekStreakTodayLit: "Today's orbit connected",
     celebrationSub: "Your cosmos grew a little today",
     weekdays: {
       mon: "Mon",

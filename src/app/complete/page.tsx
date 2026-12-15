@@ -10,6 +10,7 @@ import {
   withStageGradient,
 } from "@/components/SunGradientText";
 import { useRequirePlan } from "@/hooks/useRequirePlan";
+import { allowIntentionalHomeNavigation } from "@/lib/homeNavigation";
 import { getCachedAuthUid, HOME_PATH } from "@/lib/onboardingGate";
 import { isRouteFinished } from "@/lib/routeComplete";
 import { isReservationPast } from "@/lib/studyPickup";
@@ -64,7 +65,7 @@ export default function CompletePage() {
     );
   const autoFinishedRef = useRef(false);
   const skippedCosmosClosingRef = useRef(false);
-  const leavingForBookNextRef = useRef(false);
+  const leavingForHomeRef = useRef(false);
   const [holdingReflection, setHoldingReflection] = useState(false);
 
   const planReady = useRequirePlan(HOME_PATH);
@@ -125,9 +126,9 @@ export default function CompletePage() {
     return () => window.clearInterval(id);
   }, [view, extendRouteAndContinue, router]);
 
-  const goToBookNext = useCallback(() => {
-    if (leavingForBookNextRef.current) return;
-    leavingForBookNextRef.current = true;
+  const goHomeAfterSession = useCallback(() => {
+    if (leavingForHomeRef.current) return;
+    leavingForHomeRef.current = true;
     const s = useAppStore.getState();
     s.setStudyPickupAwaitingContinue(false);
     // 期限切れ予約が残っているとお迎え完了へ引き戻される
@@ -141,7 +142,8 @@ export default function CompletePage() {
     if (uid && shouldPersistAppData()) {
       persistSessionSnapshot(uid);
     }
-    router.replace("/book-next");
+    allowIntentionalHomeNavigation();
+    router.replace(HOME_PATH);
   }, [consumeStudyCompletionReward, resetSession, router]);
 
   const handleClosingComplete = useCallback(() => {
@@ -150,15 +152,15 @@ export default function CompletePage() {
       consumeStudyCompletionReward();
       return;
     }
-    goToBookNext();
-  }, [consumeStudyCompletionReward, goToBookNext]);
+    goHomeAfterSession();
+  }, [consumeStudyCompletionReward, goHomeAfterSession]);
 
   const handleSeeYouNext = () => {
     if (useAppStore.getState().awaitingSessionReflection) {
       consumeStudyCompletionReward();
       return;
     }
-    goToBookNext();
+    goHomeAfterSession();
   };
 
   const handleReflectionDone = useCallback(() => {
@@ -167,8 +169,8 @@ export default function CompletePage() {
     if (uid && shouldPersistAppData()) {
       persistSessionSnapshot(uid);
     }
-    goToBookNext();
-  }, [goToBookNext]);
+    goHomeAfterSession();
+  }, [goHomeAfterSession]);
 
   // 既存宇宙 UI オフ時: 記録用の宇宙記録ページへ。それ以外は演出スキップ→振り返り
   useEffect(() => {
@@ -193,19 +195,19 @@ export default function CompletePage() {
       consumeStudyCompletionReward();
       return;
     }
-    goToBookNext();
+    goHomeAfterSession();
   }, [
     planReady,
     plan,
     closingReward,
-    goToBookNext,
+    goHomeAfterSession,
     router,
     awaitingSessionReflection,
     consumeStudyCompletionReward,
   ]);
 
-  // 振り返り送信後〜 /book-next 遷移中はリセットで plan が消えてもフラッシュしない
-  if (holdingReflection || leavingForBookNextRef.current) {
+  // 振り返り送信後〜ホーム遷移中はリセットで plan が消えてもフラッシュしない
+  if (holdingReflection || leavingForHomeRef.current) {
     return (
       <div className="app-screen-shell app-screen-shell--center cosmos-navy-bg">
         <p className="text-sm text-muted">{t("common.loading")}</p>

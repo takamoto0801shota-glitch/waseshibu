@@ -66,7 +66,7 @@ export default function RecordsVoyagePage() {
     if (s.studyPickup && isReservationPast(s.studyPickup)) {
       s.setStudyPickupReservation(null);
     }
-    // 「次の勉強」画面は一時オフ。終了後はホームへ
+    // 終了後はホームへ（/book-next は廃止）
     consumeStudyCompletionReward();
     resetSession();
     allowIntentionalHomeNavigation();

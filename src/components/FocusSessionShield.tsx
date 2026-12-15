@@ -4,7 +4,7 @@ import { useTranslation } from "@/components/LocaleProvider";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 
 interface FocusSessionShieldProps {
-  /** Quiet chip while focusing (no modal). */
+  /** Quiet status while focusing (no modal). */
   mode: "chip" | "holdback";
   open?: boolean;
   onStay?: () => void;
@@ -12,7 +12,7 @@ interface FocusSessionShieldProps {
 }
 
 /**
- * Slice focus-shield: calm focus cue + soft early-leave hold-back.
+ * Focus shield: calm focus cue + soft early-leave hold-back.
  * Does not change Push delivery paths.
  */
 export function FocusSessionShield({
@@ -26,8 +26,10 @@ export function FocusSessionShield({
   if (mode === "chip") {
     return (
       <div className="focus-session-shield" aria-live="polite">
-        <p className="focus-session-shield__chip">
-          {t("focusShield.chip")}
+        <p className="focus-session-shield__brand">ASTROFOCUS</p>
+        <p className="focus-session-shield__status">
+          <span className="focus-session-shield__pulse" aria-hidden />
+          <span>{t("focusShield.chip")}</span>
         </p>
         <p className="focus-session-shield__hint">
           {t("focusShield.stayHint")}
@@ -45,6 +47,7 @@ export function FocusSessionShield({
       aria-modal="true"
       aria-labelledby="focus-holdback-title"
     >
+      <div className="focus-session-holdback__veil" aria-hidden />
       <div className="focus-session-holdback__card">
         <p className="focus-session-holdback__brand">ASTROFOCUS</p>
         <h2 id="focus-holdback-title" className="focus-session-holdback__title">
@@ -66,7 +69,7 @@ export function FocusSessionShield({
           </button>
           <button
             type="button"
-            className="v4-btn-tap w-full py-3 text-sm text-muted"
+            className="focus-session-holdback__leave v4-btn-tap w-full py-3 text-sm"
             onClick={() => {
               emitTapFeedback("light");
               onLeave?.();

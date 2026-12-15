@@ -851,6 +851,7 @@ export const ja: MessageTree = {
     breakBadgeAria: "休憩（{n}行目）",
     addStudy: "+ 勉強を追加",
     addBreak: "+ 休憩を追加",
+    emptyHint: "まだ予定はありません。下のボタンから追加できます。",
     removeRow: "この区切りを削除",
     clear: "クリア",
     save: "この内容で予約",

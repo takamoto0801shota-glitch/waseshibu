@@ -10,6 +10,7 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { translateSubject } from "@/lib/i18n/catalog";
 import {
   STUDY_SPLIT_DEFAULT_MINUTES,
+  STUDY_SPLIT_LONG_PRESS_MOVE_PX,
   STUDY_SPLIT_LONG_PRESS_MS,
   STUDY_SPLIT_MAX_MINUTES,
   STUDY_SPLIT_MAX_ROWS,
@@ -35,8 +36,12 @@ type SubjectOption = { id: string; name: string };
 
 type DragState = {
   activeIndex: number;
+  /** pointer Y when drag began (viewport) */
   pointerStartY: number;
-  rowStride: number;
+  /** row offsetTop within list when drag began / after last swap */
+  homeOffsetTop: number;
+  rowHeight: number;
+  listHeight: number;
 };
 
 interface StudySplitCustomizeModalProps {
@@ -67,17 +72,22 @@ export function StudySplitCustomizeModal({
   const [saving, setSaving] = useState(false);
   const [drag, setDrag] = useState<DragState | null>(null);
   const [translateY, setTranslateY] = useState(0);
+  const [holdingIndex, setHoldingIndex] = useState<number | null>(null);
 
   const listRef = useRef<HTMLUListElement>(null);
   const rowsRef = useRef(rows);
   const dragRef = useRef<DragState | null>(null);
+  const translateYRef = useRef(0);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressOriginRef = useRef<{
     index: number;
+    clientX: number;
     clientY: number;
     pointerId: number;
     target: HTMLElement;
   } | null>(null);
+  const moveRafRef = useRef<number | null>(null);
+  const pendingMoveYRef = useRef<number | null>(null);
 
   rowsRef.current = rows;
 
@@ -87,83 +97,146 @@ export function StudySplitCustomizeModal({
 
   useEffect(() => {
     if (!open) return;
-    const next =
+    setRows(
       initialRows.length > 0
         ? refreshStudySplitRowsForDisplay(initialRows, sessionStartedAt)
-        : [
-            createDefaultStudySplitRow(
-              STUDY_SPLIT_DEFAULT_MINUTES,
-              "study",
-              sessionStartedAt
-            ),
-          ];
-    setRows(
-      next.length > 0
-        ? next
-        : [
-            createDefaultStudySplitRow(
-              STUDY_SPLIT_DEFAULT_MINUTES,
-              "study",
-              sessionStartedAt
-            ),
-          ]
+        : []
     );
     setPickerForId(null);
     setDrag(null);
     setTranslateY(0);
+    setHoldingIndex(null);
   }, [open, initialRows, sessionStartedAt]);
 
+  const dragging = drag != null;
+
   useEffect(() => {
-    if (!drag) return;
+    if (!dragging) return;
 
     const finishDrag = () => {
+      if (moveRafRef.current != null) {
+        window.cancelAnimationFrame(moveRafRef.current);
+        moveRafRef.current = null;
+      }
+      pendingMoveYRef.current = null;
       dragRef.current = null;
+      translateYRef.current = 0;
       setDrag(null);
       setTranslateY(0);
+      setHoldingIndex(null);
+      emitTapFeedback("light");
     };
 
-    const handleMove = (event: PointerEvent) => {
+    const applyMove = (clientY: number) => {
       const current = dragRef.current;
       const listEl = listRef.current;
       if (!current || !listEl) return;
-
-      const deltaY = event.clientY - current.pointerStartY;
-      setTranslateY(deltaY);
 
       const rowEls = Array.from(
         listEl.querySelectorAll<HTMLElement>("[data-split-row]")
       );
       if (rowEls.length === 0) return;
 
-      let targetIndex = current.activeIndex;
-      for (let i = 0; i < rowEls.length; i += 1) {
-        const rect = rowEls[i]!.getBoundingClientRect();
-        const mid = rect.top + rect.height / 2;
-        if (event.clientY < mid) {
-          targetIndex = i;
-          break;
+      const activeEl = rowEls[current.activeIndex];
+      if (!activeEl) return;
+
+      // Measure layout homes without the active transform (rail coordinates).
+      const prevTransform = activeEl.style.transform;
+      activeEl.style.transform = "none";
+      const listTop = listEl.getBoundingClientRect().top;
+      const homes = rowEls.map(
+        (el) => el.getBoundingClientRect().top - listTop
+      );
+      const heights = rowEls.map((el) => el.getBoundingClientRect().height);
+      const listH = listEl.scrollHeight;
+      activeEl.style.transform = prevTransform;
+
+      let index = current.activeIndex;
+      const home = homes[index] ?? current.homeOffsetTop;
+      const h = heights[index] ?? current.rowHeight;
+      const gap = 8;
+
+      // Free placement along the timeline rail (not snapped to slots).
+      let desiredTop = home + (clientY - current.pointerStartY);
+      desiredTop = Math.max(0, Math.min(Math.max(0, listH - h), desiredTop));
+
+      const prevHome = index > 0 ? homes[index - 1]! : null;
+      const prevH = index > 0 ? heights[index - 1]! : null;
+      const nextHome = index < homes.length - 1 ? homes[index + 1]! : null;
+      const nextH = index < heights.length - 1 ? heights[index + 1]! : null;
+
+      const center = desiredTop + h / 2;
+      let pointerStartY = current.pointerStartY;
+      let swapped = false;
+
+      if (prevHome != null && prevH != null && center < prevHome + prevH / 2) {
+        const nextRows = reorderStudySplitRows(rowsRef.current, index, index - 1);
+        rowsRef.current = nextRows;
+        setRows(nextRows);
+        const visualTop = desiredTop;
+        const newHome = prevHome;
+        const newDelta = visualTop - newHome;
+        pointerStartY = clientY - newDelta;
+        index -= 1;
+        translateYRef.current = newDelta;
+        setTranslateY(newDelta);
+        swapped = true;
+        emitTapFeedback("light");
+      } else if (
+        nextHome != null &&
+        nextH != null &&
+        center > nextHome + nextH / 2
+      ) {
+        const nextRows = reorderStudySplitRows(rowsRef.current, index, index + 1);
+        rowsRef.current = nextRows;
+        setRows(nextRows);
+        const visualTop = desiredTop;
+        const newHome = nextHome + nextH - h;
+        const newDelta = visualTop - newHome;
+        pointerStartY = clientY - newDelta;
+        index += 1;
+        translateYRef.current = newDelta;
+        setTranslateY(newDelta);
+        swapped = true;
+        emitTapFeedback("light");
+      } else {
+        // Keep free motion inside the rail, but do not overlap neighbors.
+        if (prevHome != null && prevH != null) {
+          desiredTop = Math.max(desiredTop, prevHome + prevH + gap);
         }
-        targetIndex = i;
+        if (nextHome != null) {
+          desiredTop = Math.min(desiredTop, nextHome - gap - h);
+        }
+        const nextTranslate = desiredTop - home;
+        translateYRef.current = nextTranslate;
+        setTranslateY(nextTranslate);
       }
 
-      if (targetIndex === current.activeIndex) return;
-
-      const shift = targetIndex - current.activeIndex;
-      const nextRows = reorderStudySplitRows(
-        rowsRef.current,
-        current.activeIndex,
-        targetIndex
-      );
-      rowsRef.current = nextRows;
-      setRows(nextRows);
-
       const nextDrag: DragState = {
-        activeIndex: targetIndex,
-        pointerStartY: current.pointerStartY + shift * current.rowStride,
-        rowStride: current.rowStride,
+        activeIndex: index,
+        pointerStartY,
+        homeOffsetTop: swapped
+          ? desiredTop - translateYRef.current
+          : home,
+        rowHeight: h,
+        listHeight: listH,
       };
       dragRef.current = nextDrag;
-      setDrag(nextDrag);
+      if (swapped || pointerStartY !== current.pointerStartY) {
+        setDrag(nextDrag);
+        setHoldingIndex(index);
+      }
+    };
+
+    const handleMove = (event: PointerEvent) => {
+      pendingMoveYRef.current = event.clientY;
+      if (moveRafRef.current != null) return;
+      moveRafRef.current = window.requestAnimationFrame(() => {
+        moveRafRef.current = null;
+        const y = pendingMoveYRef.current;
+        if (y == null) return;
+        applyMove(y);
+      });
     };
 
     const handleUp = () => finishDrag();
@@ -176,13 +249,20 @@ export function StudySplitCustomizeModal({
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
       window.removeEventListener("pointercancel", handleUp);
+      if (moveRafRef.current != null) {
+        window.cancelAnimationFrame(moveRafRef.current);
+        moveRafRef.current = null;
+      }
     };
-  }, [drag]);
+  }, [dragging]);
 
   useEffect(() => {
     return () => {
       if (longPressTimerRef.current != null) {
         window.clearTimeout(longPressTimerRef.current);
+      }
+      if (moveRafRef.current != null) {
+        window.cancelAnimationFrame(moveRafRef.current);
       }
     };
   }, []);
@@ -227,18 +307,7 @@ export function StudySplitCustomizeModal({
 
   const removeRow = (id: string) => {
     emitTapFeedback("light");
-    setRows((prev) => {
-      if (prev.length <= 1) {
-        return [
-          createDefaultStudySplitRow(
-            STUDY_SPLIT_DEFAULT_MINUTES,
-            "study",
-            sessionStartedAt
-          ),
-        ];
-      }
-      return prev.filter((row) => row.id !== id);
-    });
+    setRows((prev) => prev.filter((row) => row.id !== id));
     if (pickerForId === id) setPickerForId(null);
   };
 
@@ -248,6 +317,7 @@ export function StudySplitCustomizeModal({
       longPressTimerRef.current = null;
     }
     longPressOriginRef.current = null;
+    if (!dragRef.current) setHoldingIndex(null);
   };
 
   const beginDrag = (
@@ -259,21 +329,20 @@ export function StudySplitCustomizeModal({
     const row = target.closest<HTMLElement>("[data-split-row]");
     if (!row || !listRef.current) return;
 
-    emitTapFeedback("light");
-    const rowRect = row.getBoundingClientRect();
-    const nextRow = row.nextElementSibling as HTMLElement | null;
-    const rowStride = nextRow
-      ? nextRow.getBoundingClientRect().top - rowRect.top
-      : rowRect.height + 8;
-
+    emitTapFeedback("study");
+    const listEl = listRef.current;
     const nextDrag: DragState = {
       activeIndex: index,
       pointerStartY: clientY,
-      rowStride,
+      homeOffsetTop: row.offsetTop,
+      rowHeight: row.offsetHeight,
+      listHeight: listEl.scrollHeight,
     };
     dragRef.current = nextDrag;
+    translateYRef.current = 0;
     setDrag(nextDrag);
     setTranslateY(0);
+    setHoldingIndex(index);
 
     try {
       target.setPointerCapture(pointerId);
@@ -292,8 +361,10 @@ export function StudySplitCustomizeModal({
 
     clearLongPress();
     const target = event.currentTarget;
+    setHoldingIndex(index);
     longPressOriginRef.current = {
       index,
+      clientX: event.clientX,
       clientY: event.clientY,
       pointerId: event.pointerId,
       target,
@@ -312,10 +383,14 @@ export function StudySplitCustomizeModal({
     }, STUDY_SPLIT_LONG_PRESS_MS);
   };
 
-  const onReorderPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+  const onReorderPointerMove = (
+    event: React.PointerEvent<HTMLButtonElement>
+  ) => {
     const origin = longPressOriginRef.current;
     if (!origin || drag) return;
-    if (Math.abs(event.clientY - origin.clientY) > 10) {
+    const dx = Math.abs(event.clientX - origin.clientX);
+    const dy = Math.abs(event.clientY - origin.clientY);
+    if (dx > STUDY_SPLIT_LONG_PRESS_MOVE_PX || dy > STUDY_SPLIT_LONG_PRESS_MOVE_PX) {
       clearLongPress();
     }
   };
@@ -330,6 +405,16 @@ export function StudySplitCustomizeModal({
     emitTapFeedback("study");
     try {
       const cleaned = sanitizeStudySplitRows(rows, sessionStartedAt);
+      if (cleaned.length === 0) {
+        clearStudySplitState();
+        const { cancelStudySplitLocalNotifications } = await import(
+          "@/lib/studySplit/notifications"
+        );
+        await cancelStudySplitLocalNotifications();
+        onSaved([]);
+        onClose();
+        return;
+      }
       saveStudySplitState({
         userId,
         sessionStartedAt,
@@ -419,136 +504,161 @@ export function StudySplitCustomizeModal({
               ["--split-count" as string]: String(Math.max(1, rows.length)),
             }}
           >
-            <ul
-              ref={listRef}
-              className={`study-split-modal__rows${
-                drag ? " study-split-modal__rows--dragging" : ""
-              }`}
-            >
-              {rows.map((row, index) => {
-                const isBreak = row.kind === "break";
-                const subjectLabel = isBreak
-                  ? t("studySplit.breakLabel")
-                  : labelFor(row, t("studySplit.pickSubject"));
-                const hasSubject = Boolean(
-                  row.subjectId || row.customSubject.trim()
-                );
-                const isDragging = drag?.activeIndex === index;
-                return (
-                  <li
-                    key={row.id}
-                    data-split-row
-                    data-split-index={index}
-                    className={`study-split-modal__row${
-                      isBreak ? " study-split-modal__row--break" : ""
-                    }${isDragging ? " study-split-modal__row--dragging" : ""}`}
-                    style={
-                      isDragging
-                        ? {
-                            transform: `translateY(${translateY}px)`,
-                            zIndex: 20,
-                          }
-                        : undefined
-                    }
-                  >
-                    <button
-                      type="button"
-                      className={`study-split-modal__handle${
-                        isDragging ? " study-split-modal__handle--active" : ""
+            {rows.length === 0 ? (
+              <p className="study-split-modal__empty">{t("studySplit.emptyHint")}</p>
+            ) : (
+              <ul
+                ref={listRef}
+                className={`study-split-modal__rows${
+                  drag ? " study-split-modal__rows--dragging" : ""
+                }`}
+              >
+                {rows.map((row, index) => {
+                  const isBreak = row.kind === "break";
+                  const subjectLabel = isBreak
+                    ? t("studySplit.breakLabel")
+                    : labelFor(row, t("studySplit.pickSubject"));
+                  const hasSubject = Boolean(
+                    row.subjectId || row.customSubject.trim()
+                  );
+                  const isDragging = drag?.activeIndex === index;
+                  const isHolding =
+                    holdingIndex === index && !isDragging;
+                  return (
+                    <li
+                      key={row.id}
+                      data-split-row
+                      data-split-index={index}
+                      className={`study-split-modal__row${
+                        isBreak ? " study-split-modal__row--break" : ""
+                      }${isHolding ? " study-split-modal__row--holding" : ""}${
+                        isDragging ? " study-split-modal__row--dragging" : ""
+                      }${
+                        drag && !isDragging
+                          ? " study-split-modal__row--dimmed"
+                          : ""
                       }`}
-                      aria-label={t("studySplit.reorderAria", {
-                        n: index + 1,
-                      })}
-                      onPointerDown={(e) => onReorderPointerDown(index, e)}
-                      onPointerMove={onReorderPointerMove}
-                      onPointerUp={onReorderPointerUp}
-                      onPointerCancel={onReorderPointerUp}
+                      style={
+                        isDragging
+                          ? {
+                              transform: `translateY(${translateY}px)`,
+                              zIndex: 20,
+                            }
+                          : undefined
+                      }
                     >
-                      <span
-                        className={`study-split-modal__node${
-                          isBreak ? " study-split-modal__node--break" : ""
+                      <button
+                        type="button"
+                        className={`study-split-modal__handle${
+                          isHolding || isDragging
+                            ? " study-split-modal__handle--active"
+                            : ""
                         }`}
-                        aria-hidden
-                      />
-                    </button>
-                    <div className="study-split-modal__row-body">
-                      <div className="study-split-modal__row-main">
-                        <label className="study-split-modal__minutes">
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min={STUDY_SPLIT_MIN_MINUTES}
-                            max={STUDY_SPLIT_MAX_MINUTES}
-                            value={row.durationMinutes}
-                            disabled={Boolean(drag)}
-                            aria-label={t("studySplit.minutesAria", {
-                              n: index + 1,
-                            })}
-                            onChange={(e) => {
-                              const next = Number(e.target.value);
-                              const minutes = clampStudySplitMinutes(
-                                Number.isFinite(next)
-                                  ? next
-                                  : STUDY_SPLIT_DEFAULT_MINUTES
-                              );
-                              updateRow(row.id, {
-                                durationMinutes: minutes,
-                              });
-                            }}
-                          />
-                          <span className="study-split-modal__minutes-suffix">
-                            {t("studySplit.durationSuffix")}
-                          </span>
-                        </label>
+                        aria-label={t("studySplit.reorderAria", {
+                          n: index + 1,
+                        })}
+                        onPointerDown={(e) => onReorderPointerDown(index, e)}
+                        onPointerMove={onReorderPointerMove}
+                        onPointerUp={onReorderPointerUp}
+                        onPointerCancel={onReorderPointerUp}
+                      >
+                        <span
+                          className={`study-split-modal__node${
+                            isBreak ? " study-split-modal__node--break" : ""
+                          }`}
+                          aria-hidden
+                        />
+                        <span
+                          className="study-split-modal__grip"
+                          aria-hidden
+                        >
+                          ⋮⋮
+                        </span>
+                      </button>
+                      <div className="study-split-modal__row-body">
+                        <div className="study-split-modal__bar">
+                          <label className="study-split-modal__minutes">
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={STUDY_SPLIT_MIN_MINUTES}
+                              max={STUDY_SPLIT_MAX_MINUTES}
+                              value={row.durationMinutes}
+                              disabled={Boolean(drag)}
+                              aria-label={t("studySplit.minutesAria", {
+                                n: index + 1,
+                              })}
+                              onChange={(e) => {
+                                const next = Number(e.target.value);
+                                const minutes = clampStudySplitMinutes(
+                                  Number.isFinite(next)
+                                    ? next
+                                    : STUDY_SPLIT_DEFAULT_MINUTES
+                                );
+                                updateRow(row.id, {
+                                  durationMinutes: minutes,
+                                });
+                              }}
+                            />
+                            <span className="study-split-modal__minutes-suffix">
+                              {t("studySplit.durationSuffix")}
+                            </span>
+                          </label>
 
-                        {isBreak ? (
                           <span
-                            className="study-split-modal__break-badge"
-                            aria-label={t("studySplit.breakBadgeAria", {
-                              n: index + 1,
-                            })}
-                          >
-                            {subjectLabel}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className={`study-split-modal__subject-btn${
-                              hasSubject
-                                ? " study-split-modal__subject-btn--selected"
-                                : ""
-                            }`}
-                            aria-expanded={pickerForId === row.id}
-                            aria-label={t("studySplit.subjectAria", {
-                              n: index + 1,
-                            })}
-                            disabled={Boolean(drag)}
-                            onClick={() => {
-                              emitTapFeedback("study");
-                              setPickerForId(row.id);
-                            }}
-                          >
-                            <span className="study-split-modal__subject-label">
+                            className="study-split-modal__bar-divider"
+                            aria-hidden
+                          />
+
+                          {isBreak ? (
+                            <span
+                              className="study-split-modal__break-badge"
+                              aria-label={t("studySplit.breakBadgeAria", {
+                                n: index + 1,
+                              })}
+                            >
                               {subjectLabel}
                             </span>
-                          </button>
-                        )}
+                          ) : (
+                            <button
+                              type="button"
+                              className={`study-split-modal__subject-btn${
+                                hasSubject
+                                  ? " study-split-modal__subject-btn--selected"
+                                  : ""
+                              }`}
+                              aria-expanded={pickerForId === row.id}
+                              aria-label={t("studySplit.subjectAria", {
+                                n: index + 1,
+                              })}
+                              disabled={Boolean(drag)}
+                              onClick={() => {
+                                emitTapFeedback("study");
+                                setPickerForId(row.id);
+                              }}
+                            >
+                              <span className="study-split-modal__subject-label">
+                                {subjectLabel}
+                              </span>
+                            </button>
+                          )}
 
-                        <button
-                          type="button"
-                          className="study-split-modal__remove"
-                          aria-label={t("studySplit.removeRow")}
-                          disabled={Boolean(drag)}
-                          onClick={() => removeRow(row.id)}
-                        >
-                          −
-                        </button>
+                          <button
+                            type="button"
+                            className="study-split-modal__remove"
+                            aria-label={t("studySplit.removeRow")}
+                            disabled={Boolean(drag)}
+                            onClick={() => removeRow(row.id)}
+                          >
+                            −
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
           <div className="study-split-modal__footer">

@@ -11,7 +11,10 @@ export const STUDY_SPLIT_MIN_MINUTES = 1;
 export const STUDY_SPLIT_MAX_MINUTES = 600;
 
 /** 長押しで並べ替え開始までの待ち（ms） */
-export const STUDY_SPLIT_LONG_PRESS_MS = 380;
+export const STUDY_SPLIT_LONG_PRESS_MS = 260;
+
+/** 長押し中に許容する指のブレ（px）。超えたらホールド解除 */
+export const STUDY_SPLIT_LONG_PRESS_MOVE_PX = 16;
 
 /**
  * Capacitor LocalNotifications 用の安定 ID 帯。

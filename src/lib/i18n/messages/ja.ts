@@ -284,6 +284,11 @@ export const ja: MessageTree = {
     continueStudy: "勉強へ進む",
     restMore: "もう少し休憩する",
   },
+  sessionProofReveal: {
+    chip: "できた実感",
+    title: "ちゃんと残ったよ",
+    aria: "デイリーストリークと勉強時間の結果",
+  },
   sessionReflection: {
     chip: "今回の集中",
     title: "どうだった？",

@@ -1,0 +1,16 @@
+# Railway CLI アップロード肥大化・タイムアウト対策
+node_modules
+.next
+.git
+coverage
+*.md
+docs
+scripts/preview-*.mjs
+preview-*.png
+home-rock-*.png
+.env
+.env*.local
+.DS_Store
+*.tsbuildinfo
+.cursor
+agent-transcripts

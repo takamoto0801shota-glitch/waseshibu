@@ -7,7 +7,9 @@ import {
 } from "@/components/FreeTimeDurationSheet";
 import { FocusSessionShield } from "@/components/FocusSessionShield";
 import { PlanetVisual } from "@/components/cosmos/PlanetVisual";
+import { StudySplitCustomizeModal } from "@/components/StudySplitCustomizeModal";
 import { StudyTimingModePicker } from "@/components/StudyTimingModePicker";
+import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/components/LocaleProvider";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import { useCosmosPlanetSize } from "@/hooks/useCosmosPlanetSize";
@@ -32,6 +34,13 @@ import {
   stopPlanetCompleteConfettiLoop,
 } from "@/lib/feedback/dayCompleteFanfare";
 import { emitTapFeedback, emitV4Event } from "@/lib/feedback/emitV4Event";
+import { refreshStudySplitRowsForDisplay } from "@/lib/studySplit/model";
+import { cancelStudySplitLocalNotifications } from "@/lib/studySplit/notifications";
+import {
+  clearStudySplitState,
+  loadStudySplitState,
+} from "@/lib/studySplit/storage";
+import type { StudySplitRow } from "@/lib/studySplit/types";
 import { formatElapsedStudyTime, formatTime } from "@/lib/timeFormat";
 import {
   resolveStudyingElapsedSeconds,
@@ -52,11 +61,15 @@ export function StudyingView({
 }: StudyingViewProps) {
   const router = useAppRouter();
   const { t } = useTranslation();
+  const { user } = useAuth();
   const [freeTimeSheetOpen, setFreeTimeSheetOpen] = useState(false);
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
   const [holdbackOpen, setHoldbackOpen] = useState(false);
+  const [splitModalOpen, setSplitModalOpen] = useState(false);
+  const [splitRows, setSplitRows] = useState<StudySplitRow[]>([]);
 
   const cosmos = useAppStore((s) => s.cosmos);
+  const profileSubjects = useAppStore((s) => s.profile.subjects);
   const studyingStartedAt = useAppStore((s) => s.studyingStartedAt);
   const studyingElapsedSeconds = useAppStore((s) => s.studyingElapsedSeconds);
   const studyTimingMode = useAppStore((s) => s.studyTimingMode);
@@ -223,6 +236,35 @@ export function StudyingView({
   };
 
   const focusRunning = isRunning && !showTimerEnded;
+  const splitUserId = user?.uid ?? "guest";
+  const subjectOptions = useMemo(
+    () =>
+      profileSubjects
+        .filter((s) => s.name.trim())
+        .map((s) => ({ id: s.id, name: s.name })),
+    [profileSubjects]
+  );
+
+  useEffect(() => {
+    if (!focusRunning || studyingStartedAt == null) {
+      setSplitRows([]);
+      return;
+    }
+    const saved = loadStudySplitState(splitUserId, studyingStartedAt);
+    setSplitRows(
+      saved?.rows?.length
+        ? refreshStudySplitRowsForDisplay(saved.rows)
+        : []
+    );
+  }, [focusRunning, studyingStartedAt, splitUserId]);
+
+  useEffect(() => {
+    if (focusRunning) return;
+    void cancelStudySplitLocalNotifications();
+    // セッション外では保存も捨てる（次セッションに残さない）
+    clearStudySplitState();
+    setSplitRows([]);
+  }, [focusRunning]);
 
   return (
     <>
@@ -233,6 +275,18 @@ export function StudyingView({
       >
         {focusRunning ? (
           <div className="studying-focus-stage">
+            <button
+              type="button"
+              className="studying-customize-btn v4-btn-tap"
+              aria-label={t("studySplit.customizeAria")}
+              onClick={() => {
+                emitTapFeedback("study");
+                setSplitModalOpen(true);
+              }}
+            >
+              <span className="studying-customize-btn__spark" aria-hidden />
+              {t("studySplit.customize")}
+            </button>
             <div className="studying-focus-stage__aura" aria-hidden />
             <FocusSessionShield mode="chip" />
             {COSMOS_UI_ENABLED ? (
@@ -452,6 +506,18 @@ export function StudyingView({
           onFinishDay();
         }}
       />
+
+      {focusRunning && studyingStartedAt != null ? (
+        <StudySplitCustomizeModal
+          open={splitModalOpen}
+          onClose={() => setSplitModalOpen(false)}
+          userId={splitUserId}
+          sessionStartedAt={studyingStartedAt}
+          initialRows={splitRows}
+          subjects={subjectOptions}
+          onSaved={setSplitRows}
+        />
+      ) : null}
     </>
   );
 }

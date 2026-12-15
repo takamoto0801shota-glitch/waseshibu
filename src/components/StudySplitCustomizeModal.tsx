@@ -482,7 +482,7 @@ export function StudySplitCustomizeModal({
   const modal = (
     <>
       <div
-        className={`fixed inset-0 z-[80] bg-black/55 ${backdropAnim}`}
+        className={`study-split-modal-backdrop ${backdropAnim}`}
         onClick={exiting || pickerForId || drag ? undefined : onClose}
       />
       <div

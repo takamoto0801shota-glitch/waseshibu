@@ -181,7 +181,6 @@ export const ja: MessageTree = {
   },
   focusShield: {
     chip: "集中シールド",
-    stayHint: "いまは机の前だけ見ていよう",
     holdbackTitle: "もう少しだけ？",
     holdbackBody:
       "ここまでの進みは残るよ。終わりにする前に、一息ついてもいい。",

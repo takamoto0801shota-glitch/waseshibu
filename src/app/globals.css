@@ -1072,14 +1072,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   animation: focus-shield-pulse 2.4s ease-out infinite;
 }
 
-.focus-session-shield__hint {
-  margin: 0.55rem 0 0;
-  font-size: 0.82rem;
-  font-weight: 550;
-  line-height: 1.45;
-  color: rgba(190, 210, 235, 0.72);
-}
-
 .studying-focus-stage {
   position: relative;
   display: flex;

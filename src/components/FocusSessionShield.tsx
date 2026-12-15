@@ -31,9 +31,6 @@ export function FocusSessionShield({
           <span className="focus-session-shield__pulse" aria-hidden />
           <span>{t("focusShield.chip")}</span>
         </p>
-        <p className="focus-session-shield__hint">
-          {t("focusShield.stayHint")}
-        </p>
       </div>
     );
   }

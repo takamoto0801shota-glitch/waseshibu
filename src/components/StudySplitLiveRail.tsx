@@ -4,7 +4,7 @@ import { useLocale, useTranslation } from "@/components/LocaleProvider";
 import { translateSubject } from "@/lib/i18n/catalog";
 import {
   resolveStudySplitSubjectLabel,
-  studySplitLiveRows,
+  studySplitLiveRailVisible,
 } from "@/lib/studySplit/model";
 import type { StudySplitRow } from "@/lib/studySplit/types";
 
@@ -31,9 +31,7 @@ export function StudySplitLiveRail({
   if (rows.length === 0) return null;
 
   const otherLabel = t("break.afterTasksOther");
-  const live = studySplitLiveRows(rows, nowMs).filter(
-    (item) => item.phase !== "done"
-  );
+  const live = studySplitLiveRailVisible(rows, nowMs);
   if (live.length === 0) return null;
 
   const labelFor = (row: StudySplitRow) =>

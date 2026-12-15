@@ -1,6 +1,9 @@
 /** 1画面に収める実用上限（圧縮でノードが潰れない範囲） */
 export const STUDY_SPLIT_MAX_ROWS = 8;
 
+/** セッションタイマー上「このあと」に出す未完了予定の最大件数 */
+export const STUDY_SPLIT_LIVE_RAIL_MAX_VISIBLE = 2;
+
 /** デフォルトの勉強ブロック長さ（分） */
 export const STUDY_SPLIT_DEFAULT_MINUTES = 40;
 

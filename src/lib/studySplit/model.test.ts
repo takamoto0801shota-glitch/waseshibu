@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { STUDY_SPLIT_LIVE_RAIL_MAX_VISIBLE } from "./constants";
 import {
   applyCumulativeFireAts,
   clampStudySplitMinutes,
   createDefaultStudySplitRow,
   reorderStudySplitRows,
   sanitizeStudySplitRows,
+  studySplitLiveRailVisible,
   studySplitLiveRows,
   studySplitTimelinePositions,
 } from "./model";
@@ -122,5 +124,58 @@ const afterFirst = studySplitLiveRows(
 assert.equal(afterFirst[0]?.phase, "done");
 assert.equal(afterFirst[1]?.phase, "active");
 assert.equal(afterFirst[1]?.minutesRemainingToDo, 10);
+
+const manyLive = sanitizeStudySplitRows(
+  [
+    {
+      id: "m1",
+      durationMinutes: 20,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: "math",
+      customSubject: "",
+    },
+    {
+      id: "m2",
+      durationMinutes: 10,
+      fireAtMs: 0,
+      kind: "break",
+      subjectId: null,
+      customSubject: "",
+    },
+    {
+      id: "m3",
+      durationMinutes: 30,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: "eng",
+      customSubject: "",
+    },
+    {
+      id: "m4",
+      durationMinutes: 15,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: "sci",
+      customSubject: "",
+    },
+  ],
+  sessionStart
+);
+assert.equal(STUDY_SPLIT_LIVE_RAIL_MAX_VISIBLE, 2);
+const visibleTop = studySplitLiveRailVisible(manyLive, sessionStart);
+assert.equal(visibleTop.length, 2);
+assert.equal(visibleTop[0]?.row.id, "m1");
+assert.equal(visibleTop[0]?.phase, "active");
+assert.equal(visibleTop[1]?.row.id, "m2");
+assert.equal(visibleTop[1]?.phase, "upcoming");
+
+const visibleAfterDone = studySplitLiveRailVisible(
+  manyLive,
+  sessionStart + 20 * 60_000
+);
+assert.equal(visibleAfterDone.length, 2);
+assert.equal(visibleAfterDone[0]?.row.id, "m2");
+assert.equal(visibleAfterDone[1]?.row.id, "m3");
 
 console.log("studySplit/model.test.ts ok");

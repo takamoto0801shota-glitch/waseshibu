@@ -2,6 +2,7 @@ import { isAfterTaskOtherSubjectId } from "@/lib/breakAfterTasks";
 import {
   STUDY_SPLIT_DEFAULT_BREAK_MINUTES,
   STUDY_SPLIT_DEFAULT_MINUTES,
+  STUDY_SPLIT_LIVE_RAIL_MAX_VISIBLE,
   STUDY_SPLIT_MAX_MINUTES,
   STUDY_SPLIT_MAX_ROWS,
   STUDY_SPLIT_MIN_MINUTES,
@@ -247,4 +248,18 @@ export function studySplitLiveRows(
       minutesRemainingToDo: durationMinutes,
     };
   });
+}
+
+/**
+ * 「このあと」レール用：未完了を上から最大 maxVisible 件。
+ * done は除外。並びはカスタマイズ予定表どおり。
+ */
+export function studySplitLiveRailVisible(
+  rows: StudySplitRow[],
+  nowMs: number,
+  maxVisible: number = STUDY_SPLIT_LIVE_RAIL_MAX_VISIBLE
+): StudySplitLiveRow[] {
+  return studySplitLiveRows(rows, nowMs)
+    .filter((item) => item.phase !== "done")
+    .slice(0, Math.max(0, maxVisible));
 }

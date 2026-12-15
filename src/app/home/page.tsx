@@ -6,7 +6,6 @@ import { AstrofocusHomeHeader } from "@/components/AstrofocusHomeHeader";
 import { EnablePushCard } from "@/components/EnablePushCard";
 import { StudyPickupGauge } from "@/components/StudyPickupGauge";
 import { HomeTestDateBanner } from "@/components/HomeTestDateBanner";
-import { HomeRetentionCue } from "@/components/HomeRetentionCue";
 import { HomeChoiceCard } from "@/components/HomeChoiceCard";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { useTranslation } from "@/components/LocaleProvider";
@@ -94,7 +93,6 @@ export default function HomePage() {
 
       <main className="home-shell__main">
         <HomeTestDateBanner />
-        <HomeRetentionCue />
         <StudyPickupGauge />
 
         {!isGuest && user && needsPushSetup ? (

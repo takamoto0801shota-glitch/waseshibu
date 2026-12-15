@@ -1,0 +1,3853 @@
+/* —— Cosmos / Planet visuals —— */
+/* 重要: WebGL/Canvas 親に filter: brightness 等を載せない（正方形の塗り潰しになる） */
+
+.planet-visual {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent !important;
+  overflow: visible;
+  border: none;
+  box-shadow: none;
+  /* CSS filter は使わない（iOS でキャンバス全体が四角く塗られる） */
+}
+
+/* タッチエフェクト：タップ中に少し縮む（ホーム・勉強など PlanetVisual 直叩き） */
+.planet-visual--touch-effect {
+  transition: transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transform-origin: center center;
+}
+
+.planet-visual--touch-effect.planet-visual--touch-effect-on {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet-visual--touch-effect {
+    transition: none;
+  }
+
+  .planet-visual--touch-effect.planet-visual--touch-effect-on {
+    transform: scale(0.97);
+  }
+}
+
+.planet-visual__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  overflow: visible;
+  border: none;
+}
+
+/* 画像レイヤー方式（岩石→大気→溶岩→完成のクロスフェード） */
+.planet-visual--img {
+  overflow: visible;
+}
+
+.planet-visual__layer {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform: translate(-50%, -50%) scale(1);
+  /* 進捗クロスフェードは短く */
+  transition: opacity 220ms linear;
+}
+
+.planet-visual--swap .planet-visual__layer {
+  transition: none;
+}
+
+/* —— 10段階進化 —— */
+.planet-visual--evo {
+  overflow: visible;
+}
+
+.planet-visual__evo-asset {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transform: translate(-50%, -50%);
+}
+
+.planet-visual__evo-asset--morph-out {
+  z-index: 1;
+  animation: planet-stage-morph-out 0.56s ease-out forwards;
+}
+
+.planet-visual__evo-asset--morph-in {
+  z-index: 2;
+  animation: planet-stage-morph-in 0.56s ease-out both;
+}
+
+.planet-visual__morph-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.planet-visual__morph-layer--out {
+  z-index: 1;
+  animation: planet-stage-morph-out 0.56s ease-out forwards;
+}
+
+.planet-visual__morph-layer--in {
+  z-index: 2;
+  animation: planet-stage-morph-in-layer 0.56s ease-out both;
+}
+
+@keyframes planet-stage-morph-out {
+  0% {
+    opacity: 1;
+    filter: brightness(1) saturate(1);
+  }
+  100% {
+    opacity: 0;
+    filter: brightness(1.15) saturate(1.08);
+  }
+}
+
+@keyframes planet-stage-morph-in {
+  0% {
+    opacity: 0;
+    filter: brightness(1.2) saturate(1.12);
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1) saturate(1);
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes planet-stage-morph-in-layer {
+  0% {
+    opacity: 0;
+    filter: brightness(1.2) saturate(1.12);
+  }
+  100% {
+    opacity: 1;
+    filter: brightness(1) saturate(1);
+  }
+}
+
+.planet-visual__evolve-flash {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(180, 210, 255, 0.22) 42%,
+    transparent 70%
+  );
+  animation: planet-evolve-flash 0.85s ease-out forwards;
+}
+
+.planet-visual--evolving .planet-visual__evo-asset,
+.planet-visual--evolving .evo-fall {
+  animation: planet-evolve-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes planet-evolve-flash {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes planet-evolve-rise {
+  0% {
+    transform: translate(-50%, -50%) scale(0.78);
+    filter: brightness(1.6) saturate(1.3);
+  }
+  45% {
+    transform: translate(-50%, calc(-50% - 6%)) scale(1.1);
+    filter: brightness(1.25) saturate(1.15);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet-visual__evolve-flash,
+  .planet-visual--evolving .planet-visual__evo-asset,
+  .planet-visual--evolving .evo-fall,
+  .planet-visual__evo-asset--morph-out,
+  .planet-visual__evo-asset--morph-in,
+  .planet-visual__morph-layer--out,
+  .planet-visual__morph-layer--in {
+    animation: none;
+  }
+}
+
+.evo-fall {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: block;
+  pointer-events: none;
+}
+
+.evo-fall--gas .evo-fall__wisp {
+  position: absolute;
+  /* 枠をはみ出さないよう本体より小さめ＋弱いぼかし */
+  inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 40%,
+    var(--evo-atmo, rgba(180, 200, 255, 0.5)) 0%,
+    transparent 68%
+  );
+  filter: blur(4px);
+}
+
+.evo-fall--grit .evo-fall__grain {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--evo-crust, #8a8680);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.15);
+  transform: translate(-50%, -50%);
+}
+
+.evo-fall--cluster .evo-fall__rock {
+  position: absolute;
+  border-radius: 40% 55% 45% 50%;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%) rotate(12deg);
+}
+
+.evo-fall--lump .evo-fall__lump-core,
+.evo-fall--proto .evo-fall__proto-ball {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  box-shadow:
+    inset -8px -10px 18px rgba(0, 0, 0, 0.35),
+    0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.evo-fall--proto .evo-fall__proto-ball {
+  inset: 0;
+  box-shadow: inset -10px -12px 22px rgba(0, 0, 0, 0.4);
+}
+
+.evo-fall--planet .evo-fall__body,
+.evo-fall--planet .evo-fall__atmo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+.evo-fall--planet .evo-fall__body--glow {
+  filter: none;
+}
+
+.evo-fall__proto-heat,
+.evo-fall__dust-core,
+.evo-fall__atmo-ring,
+.evo-fall__atmo--bloom,
+.evo-fall__flare,
+.evo-fall--planet .evo-fall__atmo {
+  display: none !important;
+}
+
+.evo-fall--planet .evo-fall__ring {
+  position: absolute;
+  left: -18%;
+  right: -18%;
+  top: 42%;
+  height: 16%;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--evo-ring, #c9b896) 70%, transparent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--evo-ring, #c9b896) 40%, transparent);
+  transform: rotateX(66deg);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.evo-fall--planet .evo-fall__flare {
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--evo-hi) 50%, transparent) 0%,
+    transparent 70%
+  );
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* 勉強終了：進化画面 — 中央に寄せた一塊（名前→惑星→ゲージ） */
+.cosmos-stage-reveal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(1.5rem, calc(env(safe-area-inset-top) + 0.75rem))
+    1.25rem
+    max(1.35rem, env(safe-area-inset-bottom));
+}
+
+.cosmos-stage-reveal__cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 22rem;
+  gap: 1.1rem;
+}
+
+.cosmos-stage-reveal__header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cosmos-stage-reveal__kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+}
+
+.cosmos-stage-reveal__title {
+  margin: 0;
+  font-size: clamp(1.85rem, 7vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: rgba(248, 249, 250, 0.98);
+}
+
+.cosmos-stage-reveal__hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 560;
+  line-height: 1.35;
+  color: rgba(162, 168, 211, 0.92);
+}
+
+.cosmos-stage-reveal__gain {
+  margin: 0.55rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #0a1420;
+  background: linear-gradient(
+    120deg,
+    #ffd60a 0%,
+    #90e0ef 55%,
+    #ffb703 100%
+  );
+  opacity: 0;
+  transform: scale(0.7) translateY(6px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.34, 1.55, 0.64, 1);
+}
+
+.cosmos-stage-reveal__gain--in {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.cosmos-stage-reveal__planet--settled {
+  animation: cosmos-stage-reveal-settle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cosmos-stage-reveal-settle {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.cosmos-stage-reveal__well {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: min(42vw, 15.5rem);
+  margin: 0;
+}
+
+.cosmos-stage-reveal__glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(72vw, 17rem);
+  height: min(72vw, 17rem);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-boost) 30%, transparent) 0%,
+    color-mix(in srgb, var(--color-sun) 12%, transparent) 40%,
+    transparent 70%
+  );
+}
+
+.cosmos-stage-reveal__planet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: cosmos-stage-reveal-enter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cosmos-stage-reveal-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.cosmos-stage-reveal__gauge {
+  border-radius: 1.25rem;
+  padding: 1rem 1.1rem 1.1rem;
+  text-align: center;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-boost) 14%, rgba(255, 255, 255, 0.07)) 0%,
+    rgba(255, 255, 255, 0.05) 55%,
+    rgba(255, 255, 255, 0.035) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--color-boost) 38%, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.36),
+    0 0 24px color-mix(in srgb, var(--color-boost) 14%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(14px);
+  transform-origin: center center;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease,
+    border-color 0.4s ease;
+}
+
+.cosmos-stage-reveal__gauge--growing {
+  transform: scale(1.05);
+  border-color: color-mix(in srgb, var(--color-boost) 55%, transparent);
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.4),
+    0 0 32px color-mix(in srgb, var(--color-boost) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.cosmos-stage-reveal__gauge--settled {
+  transform: scale(1);
+}
+
+.cosmos-stage-reveal__gauge-stage {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: rgba(248, 249, 250, 0.92);
+}
+
+.cosmos-stage-reveal__gauge-hours {
+  margin: 0.3rem 0 0.8rem;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: rgba(162, 168, 211, 0.95);
+}
+
+.cosmos-stage-reveal__gauge--growing .cosmos-stage-reveal__gauge-hours {
+  color: rgba(248, 249, 250, 0.96);
+}
+
+.cosmos-stage-reveal__gauge-track {
+  position: relative;
+  height: 1rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+}
+
+.cosmos-stage-reveal__gauge--growing .cosmos-stage-reveal__gauge-track {
+  height: 1.15rem;
+  border-color: color-mix(in srgb, var(--color-boost) 40%, rgba(255, 255, 255, 0.2));
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.cosmos-stage-reveal__gauge-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  will-change: transform;
+  background: linear-gradient(
+    90deg,
+    var(--color-primary-dark) 0%,
+    var(--color-boost) 55%,
+    #90e0ef 100%
+  );
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--color-boost) 55%, transparent),
+    0 0 4px rgba(255, 255, 255, 0.35);
+}
+
+.cosmos-stage-reveal__gauge--growing .cosmos-stage-reveal__gauge-fill {
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--color-boost) 65%, transparent),
+    0 0 6px rgba(144, 224, 239, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-stage-reveal__planet,
+  .cosmos-stage-reveal__planet--settled {
+    animation: none;
+  }
+  .cosmos-stage-reveal__gauge--growing {
+    transform: none;
+  }
+  .cosmos-stage-reveal__gain {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* 成長中のオーラ（進捗で強くなる／はみ出し過ぎない範囲） */
+.planet-visual__aura {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: calc(0.1 + var(--planet-progress, 0) * 0.42);
+  background: radial-gradient(
+    circle,
+    rgba(180, 210, 255, 0.34) 0%,
+    rgba(120, 160, 255, 0.1) 42%,
+    transparent 70%
+  );
+}
+
+.planet-visual--sun .planet-visual__aura {
+  background: radial-gradient(
+    circle,
+    rgba(255, 200, 90, 0.42) 0%,
+    rgba(255, 140, 40, 0.14) 45%,
+    transparent 72%
+  );
+}
+
+.planet-visual__canvas canvas,
+.planet-visual canvas {
+  background: transparent !important;
+  display: block;
+}
+
+.planet-visual--dimmed {
+  opacity: 1;
+}
+
+.planet-visual--active::after,
+.planet-visual--living::after,
+.planet-visual--sun::after,
+.planet-visual--atmosphere::after,
+.planet-visual--ocean::after,
+.planet-visual--complete::after,
+.planet-visual--sun.planet-visual--atmosphere::after,
+.planet-visual--sun.planet-visual--ocean::after,
+.planet-visual--sun.planet-visual--complete::after,
+.planet-visual--sun.planet-visual--living::after,
+.planet-visual--rock.planet-visual--sun::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
+
+/* .cosmos-navy-bg は globals.css の共通宇宙背景に統一 */
+
+.cosmos-home-planet {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+/* ホームと /study で惑星の画面上の位置を完全一致させる */
+.cosmos-planet-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30dvh;
+  height: 34dvh;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.cosmos-planet-band .cosmos-home-planet,
+.cosmos-planet-band .cosmos-home-planet__hit {
+  pointer-events: auto;
+}
+
+.cosmos-home-planet::before {
+  content: none;
+  display: none;
+}
+
+.cosmos-home-planet__hit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible;
+}
+
+.cosmos-home-planet__hit:active {
+  cursor: grabbing;
+}
+
+.cosmos-home-planet__hit--static {
+  cursor: default;
+}
+
+.cosmos-home-planet__hit--static:active {
+  cursor: default;
+}
+
+/* 惑星＋時間ラベルを同じ箱に入れ、軸を中央に固定 */
+.cosmos-home-planet__stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.cosmos-home-planet__hours {
+  position: absolute;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  z-index: 2;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: rgba(230, 238, 255, 0.92);
+  text-shadow:
+    0 0 10px rgba(80, 140, 255, 0.35),
+    0 1px 8px rgba(0, 0, 0, 0.85);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.cosmos-home-planet__hours--study {
+  bottom: 11%;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+}
+
+/* 勉強中: height:100% + absolute hit だと画面を食い潰してタイマーが欠ける */
+.studying-cosmos-planet.cosmos-home-planet {
+  width: 100%;
+  height: auto;
+  flex-shrink: 0;
+}
+.studying-cosmos-planet .cosmos-home-planet__hit {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+}
+
+.cosmos-home-planet__hint {
+  margin: 0;
+  padding: 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--text-sub) 85%, transparent);
+  text-align: center;
+}
+
+/* ホーム：進捗カード（左天体・右カラムにゲージとボタン） */
+.home-progress-card {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 13.125rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11.5rem, 12.25rem);
+  grid-template-rows: auto 1fr;
+  column-gap: 0.45rem;
+  padding: 0.75rem 0.9rem 0.8rem 0.45rem;
+  border-radius: 1.55rem;
+  border: 1px solid rgba(210, 225, 255, 0.18);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(20, 32, 58, 0.28) 42%,
+    rgba(8, 14, 28, 0.38) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 1px 0 rgba(255, 255, 255, 0.12) inset,
+    0 0 28px color-mix(in srgb, var(--color-boost) 12%, transparent),
+    0 14px 36px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  overflow: hidden;
+}
+
+.home-progress-card__chip {
+  position: absolute;
+  z-index: 3;
+  top: 0.7rem;
+  left: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: calc(100% - 13rem);
+  padding: 0.26rem 0.65rem 0.26rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 200, 120, 0.28);
+  background: rgba(8, 14, 28, 0.42);
+  color: rgba(255, 236, 200, 0.95);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.home-progress-card__chip-icon {
+  color: var(--color-sun);
+  font-size: 0.65rem;
+}
+
+.home-progress-card__planet {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 12.5rem;
+  margin: -0.25rem 0 -0.35rem -0.25rem;
+}
+
+/* ホームでは天体のバックライト（グロー）を出さない */
+.home-progress-card__planet .planet-visual {
+  filter: none;
+}
+
+.home-progress-card__planet .planet-visual::after {
+  content: none !important;
+  display: none !important;
+}
+
+.home-progress-card__aside {
+  position: relative;
+  z-index: 2;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.45rem;
+  padding: 0.35rem 0.1rem 0.15rem 0;
+}
+
+.home-progress-card__heading {
+  width: 100%;
+  max-width: 11.5rem;
+  text-align: left;
+}
+
+.home-progress-card__headline {
+  margin: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 2.15rem;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  color: #fff8e8;
+}
+
+.home-progress-card__status {
+  margin: 0.28rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--color-boost) 70%, rgba(200, 220, 255, 0.85));
+}
+
+.home-progress-card__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+  width: 100%;
+  max-width: 11.5rem;
+  padding: 0.5rem 0.65rem 0.55rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 10, 22, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.home-progress-card__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.home-progress-card__percent {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(220, 230, 255, 0.88);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-progress-card__percent strong {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #ffd60a;
+  letter-spacing: -0.02em;
+}
+
+.home-progress-card__hours {
+  margin: 0;
+  min-width: 0;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(200, 215, 245, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-progress-card__track {
+  height: 0.42rem;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.home-progress-card__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb8500 0%, var(--color-sun) 50%, #ffd60a 100%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-sun) 55%, transparent);
+  transition: width 1s linear;
+}
+
+/* 宇宙ページ用コンパクト（惑星 188px・スクロール回避は緩め） */
+.home-progress-card--compact {
+  min-height: 0;
+  height: auto;
+  max-height: 12.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(10.5rem, 12rem);
+  column-gap: 0.3rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.3rem;
+  border-radius: 1.3rem;
+}
+
+.home-progress-card--compact .home-progress-card__chip {
+  top: 0.45rem;
+  left: 0.5rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.42rem;
+  font-size: 0.68rem;
+}
+
+.home-progress-card--compact .home-progress-card__planet {
+  min-height: 0;
+  margin: -0.2rem 0 -0.25rem -0.2rem;
+}
+
+.home-progress-card--compact .home-progress-card__aside {
+  gap: 0.32rem;
+  padding: 0.2rem 0 0.08rem;
+}
+
+.home-progress-card--compact .home-progress-card__heading,
+.home-progress-card--compact .home-progress-card__panel {
+  max-width: 11.5rem;
+}
+
+.home-progress-card--compact .home-progress-card__headline {
+  font-size: 1.7rem;
+}
+
+.home-progress-card--compact .home-progress-card__status {
+  margin-top: 0.14rem;
+  font-size: 0.78rem;
+}
+
+.home-progress-card--compact .home-progress-card__panel {
+  padding: 0.42rem 0.55rem 0.45rem;
+  gap: 0.24rem;
+}
+
+.home-progress-card--compact .home-progress-card__hours {
+  font-size: 0.74rem;
+}
+
+.home-progress-card--compact .home-progress-card__percent {
+  font-size: 0.74rem;
+}
+
+.home-progress-card--compact .home-progress-card__percent strong {
+  font-size: 1.02rem;
+}
+
+.home-progress-card--compact .home-progress-card__track {
+  height: 0.4rem;
+}
+
+/* 惑星タップ時：同じカード枠内に操作（サイズは変えない） */
+.home-progress-card--inspect .home-progress-card__aside {
+  justify-content: center;
+  gap: 0.35rem;
+  overflow: hidden;
+}
+
+.home-progress-card__close {
+  position: absolute;
+  z-index: 4;
+  top: 0.4rem;
+  right: 0.45rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  padding: 0;
+  background: rgba(8, 14, 28, 0.5);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-progress-card__inspect {
+  width: 100%;
+  max-width: 11.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.home-progress-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  width: 100%;
+}
+
+.home-progress-card__action {
+  appearance: none;
+  width: 100%;
+  border: 1px solid rgba(140, 190, 255, 0.35);
+  border-radius: 999px;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #0c1424;
+  background: linear-gradient(180deg, #dcecff 0%, #8ec0ff 100%);
+  box-shadow: 0 3px 10px rgba(80, 140, 220, 0.22);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-progress-card__action--secondary {
+  color: rgba(220, 232, 255, 0.94);
+  background: rgba(8, 14, 28, 0.45);
+  border-color: rgba(210, 225, 255, 0.22);
+  box-shadow: none;
+}
+
+.home-progress-card__action--locked {
+  text-align: center;
+  color: rgba(190, 200, 230, 0.85);
+  background: rgba(8, 14, 28, 0.4);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+  cursor: default;
+}
+
+.home-progress-card--compact.home-progress-card--inspect .home-progress-card__headline {
+  font-size: 1.45rem;
+  padding-right: 1.6rem;
+}
+
+.home-progress-card--compact.home-progress-card--inspect .home-progress-card__hours {
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+}
+
+.home-progress-card--compact .home-progress-card__action {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.74rem;
+}
+
+.home-progress-card--compact .home-progress-card__actions {
+  gap: 0.24rem;
+}
+
+.home-progress-card__map {
+  appearance: none;
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid rgba(210, 225, 255, 0.26);
+  margin: 0.15rem 0 0;
+  padding: 0.42rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(8, 14, 28, 0.4);
+  color: rgba(220, 232, 255, 0.94);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-progress-card__map-icon {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+/* ホーム：予約カード（モック準拠） */
+.pickup-card {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1rem 0.95rem;
+  border-radius: 1.55rem;
+  border: 1.5px solid rgba(120, 200, 255, 0.42);
+  /*
+   * iOS Safari は backdrop-filter 付きカード内の子境界に
+   * 暗い横帯（コンポジット・シーム）を出すことがある。
+   * PC Chrome では出ないため、ぼかしは使わず不透明寄り背景にする。
+   */
+  background: linear-gradient(
+    160deg,
+    rgb(16, 30, 54) 0%,
+    rgb(10, 18, 36) 55%,
+    rgb(7, 13, 28) 100%
+  );
+  box-shadow:
+    0 0 28px rgba(56, 170, 255, 0.16),
+    0 14px 34px rgba(0, 0, 0, 0.28);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.pickup-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pickup-card__title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.pickup-card__title-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: rgba(230, 242, 255, 0.92);
+}
+
+.pickup-card__title {
+  margin: 0;
+  flex-shrink: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.pickup-card__motto {
+  margin: 0 0 0 0.5rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(100%, 15.5rem);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: rgba(235, 245, 255, 0.9);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pickup-card__head-desc {
+  margin: 0;
+  max-width: 11.5rem;
+  text-align: right;
+  font-size: 0.62rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(180, 198, 225, 0.72);
+}
+
+.pickup-card__countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+  padding: 0.28rem 0.55rem 0.28rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 200, 120, 0.35);
+  background: rgba(40, 28, 8, 0.45);
+  color: #ffe4a8;
+  box-shadow: 0 0 12px rgba(255, 183, 3, 0.18);
+}
+
+.pickup-card__countdown-icon {
+  display: inline-flex;
+  color: #ffd60a;
+}
+
+.pickup-card__countdown-text {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pickup-card__tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.pickup-card__tab {
+  appearance: none;
+  min-height: 2.55rem;
+  padding: 0.5rem 0.35rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid rgba(125, 200, 255, 0.38);
+  background: transparent;
+  color: rgba(220, 235, 255, 0.92);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.pickup-card__tab--active {
+  border-color: rgba(255, 200, 80, 0.95);
+  background: rgba(48, 32, 6, 0.72);
+  color: #ffe566;
+  text-shadow: 0 0 12px rgba(255, 214, 10, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(255, 183, 3, 0.35),
+    0 0 16px rgba(255, 183, 3, 0.4);
+}
+
+.pickup-card__tab--tomorrow-glow {
+  border-color: rgba(255, 200, 80, 0.95);
+  background: rgba(48, 32, 6, 0.72);
+  color: #ffe566;
+  text-shadow: 0 0 14px rgba(255, 214, 10, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(255, 183, 3, 0.35),
+    0 0 18px rgba(255, 183, 3, 0.45),
+    0 0 32px rgba(255, 140, 40, 0.28);
+  animation: pickup-tomorrow-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes pickup-tomorrow-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 183, 3, 0.3),
+      0 0 14px rgba(255, 183, 3, 0.35),
+      0 0 26px rgba(255, 140, 40, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(255, 214, 10, 0.55),
+      0 0 22px rgba(255, 183, 3, 0.55),
+      0 0 40px rgba(255, 140, 40, 0.35);
+  }
+}
+
+.pickup-card__tab--filled {
+  border-color: rgba(255, 200, 80, 0.85);
+  background: rgba(48, 32, 6, 0.55);
+  color: #ffe566;
+  text-shadow: 0 0 12px rgba(255, 214, 10, 0.4);
+  box-shadow:
+    0 0 0 1px rgba(255, 183, 3, 0.25),
+    0 0 14px rgba(255, 183, 3, 0.28);
+}
+
+.pickup-card__row--complete {
+  border: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  padding-inline: 0.15rem;
+  margin-inline: 0;
+  margin-bottom: 0;
+  background: transparent;
+  color: #ffe566;
+  text-shadow: 0 0 10px rgba(255, 214, 10, 0.35);
+  box-shadow: none;
+}
+
+.pickup-card__row--complete .pickup-card__row-icon,
+.pickup-card__row--complete .pickup-card__chevron {
+  color: #ffd60a;
+}
+
+.pickup-card__row--complete .pickup-card__row-label {
+  color: rgba(255, 230, 150, 0.78);
+}
+
+.pickup-card__row--complete .pickup-card__row-value,
+.pickup-card__row--complete .pickup-card__row-text {
+  color: #ffe566;
+}
+
+.pickup-card__field--invalid {
+  border-color: #ff4d8d !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 77, 141, 0.45),
+    0 0 14px rgba(255, 77, 141, 0.35) !important;
+}
+
+.pickup-card__row.pickup-card__field--invalid {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 0;
+  padding-inline: 0.15rem;
+  margin-inline: 0;
+  color: #ff8fb8;
+  box-shadow: none;
+}
+
+.pickup-card__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  /* 行を別レイヤーにせず、Safari の境界シームを抑える */
+  transform: translateZ(0);
+}
+
+.pickup-card__row {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.55rem;
+  padding: 0.7rem 0.15rem;
+  border: 0 !important;
+  border-bottom: 0 !important;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  background-image: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pickup-card__row:last-child {
+  padding-bottom: 0.35rem;
+}
+
+.pickup-card__row-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: rgba(235, 245, 255, 0.92);
+}
+
+.pickup-card__row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.pickup-card__row-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: rgba(180, 200, 230, 0.78);
+  line-height: 1.2;
+}
+
+.pickup-card__row-value {
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.pickup-card__row-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: rgba(245, 250, 255, 0.96);
+}
+
+.pickup-card__row-main .pickup-card__row-text {
+  flex: 0 0 auto;
+}
+
+.pickup-card__chevron {
+  flex-shrink: 0;
+  color: rgba(170, 190, 220, 0.55);
+}
+
+.pickup-card__start {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 1.5rem 1fr 1.5rem;
+  align-items: center;
+  width: 100%;
+  min-height: 3.35rem;
+  margin-top: 0.15rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  border: 0;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #1a1200;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pickup-card__start-play {
+  justify-self: start;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.pickup-card__start-label {
+  justify-self: center;
+}
+
+.pickup-card__start-arrow {
+  justify-self: end;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.pickup-card__start--booked {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(180deg, #5a6a88 0%, #3d4a66 100%) !important;
+  color: rgba(230, 240, 255, 0.92) !important;
+  box-shadow:
+    0 10px 22px rgba(20, 30, 55, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  cursor: default;
+}
+
+.pickup-card__start--booked .pickup-card__start-label {
+  justify-self: auto;
+  white-space: nowrap;
+}
+
+.pickup-card__note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: rgba(160, 180, 210, 0.7);
+}
+
+.pickup-card--booked .pickup-card__note {
+  padding-right: 3.2rem;
+}
+
+.pickup-card__cancel {
+  appearance: none;
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.55rem;
+  margin: 0;
+  padding: 0.12rem 0.28rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: rgba(160, 175, 200, 0.55);
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pickup-card__cancel:active {
+  color: rgba(200, 210, 230, 0.85);
+}
+
+/* —— /study セットアップ：break 風ヒーローカード内に惑星＋ゲージ —— */
+.study-setup-cosmos {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 1.35rem 1.1rem 1.2rem;
+  overflow: hidden;
+}
+
+.study-setup-cosmos__planet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 15.5rem;
+  margin: 0.2rem 0 0.5rem;
+}
+
+.study-setup-cosmos__planet .cosmos-home-planet {
+  width: auto;
+  height: auto;
+  min-height: 0;
+}
+
+.study-setup-cosmos__planet .cosmos-home-planet::before {
+  width: min(72vw, 16rem);
+  height: min(72vw, 16rem);
+  top: 50%;
+}
+
+.study-setup-cosmos__planet .cosmos-home-planet__hit {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+}
+
+.study-setup-cosmos__planet .cosmos-home-planet__hours {
+  display: none;
+}
+
+.study-setup-cosmos__gauge {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.study-setup-cosmos__dock.cosmos-map-dock {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.study-setup-cosmos__dock .cosmos-map-dock__panel {
+  min-height: 0;
+  padding: 0.82rem 0.95rem 0.88rem;
+  border-radius: 1rem;
+  background:
+    radial-gradient(
+      120% 180% at 0% 0%,
+      color-mix(in srgb, var(--color-boost) 18%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 14, 28, 0.72),
+      rgba(4, 10, 22, 0.82)
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 0 16px color-mix(in srgb, var(--color-boost) 8%, transparent);
+}
+
+.study-setup-cosmos__dock .cosmos-map-dock__panel::before {
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--color-boost) 70%, transparent),
+    color-mix(in srgb, var(--color-primary) 45%, transparent),
+    color-mix(in srgb, #90e0ef 55%, transparent),
+    color-mix(in srgb, var(--color-boost) 70%, transparent)
+  );
+}
+
+.v4-hero-card--study.v4-hero-card--pulse {
+  animation: v4-glow-pulse-study 2.8s ease-in-out infinite;
+}
+
+@keyframes v4-glow-pulse-study {
+  0%,
+  100% {
+    box-shadow:
+      0 10px 36px color-mix(in srgb, var(--color-boost) 16%, transparent),
+      0 0 22px color-mix(in srgb, var(--color-boost) 8%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 14px 44px color-mix(in srgb, var(--color-primary) 22%, transparent),
+      0 0 36px color-mix(in srgb, var(--color-boost) 16%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v4-hero-card--study.v4-hero-card--pulse {
+    animation: none;
+  }
+}
+
+/* —— 勉強モード選択：左右同じ構造・選択時のみ強調 —— */
+.study-timing-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.study-timing-picker--timer-only {
+  grid-template-columns: 1fr;
+}
+
+.study-timing-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-height: 6.6rem;
+  padding: 0.9rem 0.85rem 0.95rem;
+  border-radius: 1.15rem;
+  /* 既存の勉強系水色枠（v4-hero-card--study / color-boost）で常時目立たせる */
+  border: 1.5px solid color-mix(in srgb, var(--color-boost) 55%, transparent);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-boost) 12%, rgba(18, 28, 52, 0.92)) 0%,
+    rgba(8, 14, 28, 0.96) 100%
+  );
+  box-shadow:
+    0 10px 36px color-mix(in srgb, var(--color-boost) 18%, transparent),
+    0 0 28px color-mix(in srgb, var(--color-boost) 8%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: rgba(248, 249, 250, 0.96);
+  text-align: left;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.study-timing-card--active {
+  border-color: color-mix(in srgb, var(--color-boost) 72%, white);
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-boost) 16%, rgba(18, 28, 52, 0.95)) 0%,
+    rgba(8, 14, 28, 0.96) 100%
+  );
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-boost) 28%, transparent),
+    0 0 22px color-mix(in srgb, var(--color-boost) 22%, transparent);
+}
+
+.study-timing-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 0.15rem;
+}
+
+.study-timing-card__icon {
+  color: color-mix(in srgb, var(--color-boost) 70%, white);
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+.study-timing-card:not(.study-timing-card--active) .study-timing-card__icon {
+  color: rgba(180, 195, 230, 0.75);
+}
+
+.study-timing-card__check {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #061018;
+}
+
+.study-timing-card__check--on {
+  border-color: transparent;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-boost) 85%, white),
+    var(--color-boost)
+  );
+  box-shadow: 0 0 10px color-mix(in srgb, var(--color-boost) 40%, transparent);
+}
+
+.study-timing-card__title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+
+.study-timing-card__desc {
+  font-size: 0.72rem;
+  font-weight: 560;
+  line-height: 1.35;
+  color: rgba(162, 168, 211, 0.88);
+}
+
+.study-timing-card--active .study-timing-card__desc {
+  color: color-mix(in srgb, var(--color-boost) 55%, rgba(200, 210, 240, 0.95));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-timing-card {
+    transition: none;
+  }
+}
+
+.cosmos-page {
+  /* 高さは page-shell-scroll（absolute inset:0）に任せる。100dvh は下端死領域の原因 */
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.cosmos-page__main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* ←ホームの下に「宇宙」見出し／下端帯は bottom-band が担当 */
+  padding:
+    max(4.15rem, calc(env(safe-area-inset-top) + 3.15rem))
+    0
+    0;
+}
+
+.cosmos-page__main--with-dock {
+  padding-bottom: 0;
+}
+
+.cosmos-page__page-title {
+  flex-shrink: 0;
+  margin: 0.15rem auto 0.35rem;
+  padding: 0 1.15rem;
+  max-width: 26rem;
+  width: 100%;
+  align-self: center;
+  text-align: center;
+  font-size: clamp(1.85rem, 6.2vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--text-main);
+}
+
+/* 下部帯：カード周りだけ canvas 色（マップに被せて潰さない） */
+.cosmos-page__bottom-band {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: 0;
+  padding:
+    0.45rem
+    0
+    max(1rem, calc(env(safe-area-inset-bottom) + 0.65rem));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background-color: var(--app-canvas);
+}
+
+.cosmos-page__planet-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0.2rem auto 0;
+  padding: 0 1.15rem;
+  flex-shrink: 0;
+}
+
+.cosmos-page__next-hint {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto 0.35rem;
+  padding: 0 1.15rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgba(180, 200, 230, 0.72);
+}
+
+.cosmos-page__header {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  margin-top: 0.25rem;
+  padding: 0.35rem 1.25rem 0.75rem;
+  touch-action: manipulation;
+  flex-shrink: 0;
+}
+
+.cosmos-page__eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-sub);
+}
+
+.cosmos-page__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text-main);
+}
+
+.cosmos-page__subtitle {
+  margin: 0.75rem auto 0;
+  max-width: 22rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--text-sub) 90%, transparent);
+}
+
+.cosmos-page__map {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cosmos-page__map-title {
+  margin: 0 auto 0.65rem;
+  padding: 0 1.25rem;
+  max-width: 26rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-boost) 55%, rgba(180, 195, 230, 0.9));
+}
+
+/* マップを残り高さにフィット（スクロール無しでドックを太陽下へ） */
+.cosmos-page .cosmos-map-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+.cosmos-page .cosmos-map-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  /* 上にマップ：太陽を少し下げて軌道が見切れにくくする */
+  transform: translateY(0.55rem);
+}
+
+.cosmos-page .cosmos-map-dock {
+  /* マップ内オーバーレイ。ページスクロールを起こさない。下端へ */
+  margin: 0 auto 0;
+  flex-shrink: 0;
+}
+
+/* —— 「〇〇を構築中」掲示（凝ったガラス＋発光縁＋脈動） —— */
+.cosmos-build-banner-wrap {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  margin: 0.85rem 1.25rem 0.35rem;
+}
+
+.cosmos-build-banner {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: min(88vw, 22rem);
+  padding: 0.5rem 1.15rem;
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      120% 180% at 0% 0%,
+      rgba(90, 150, 255, 0.18),
+      transparent 55%
+    ),
+    linear-gradient(180deg, rgba(20, 32, 60, 0.82), rgba(10, 18, 38, 0.82));
+  box-shadow:
+    0 8px 26px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 22px rgba(90, 150, 255, 0.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* ホーム横並びなど、小さめのピル */
+.cosmos-build-banner--chip {
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 14px rgba(90, 150, 255, 0.08);
+}
+
+.cosmos-build-banner--chip::before {
+  padding: 1px;
+}
+
+/* 発光するグラデーション縁（流れるアニメーション） */
+.cosmos-build-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.4px;
+  background: linear-gradient(
+    110deg,
+    rgba(130, 190, 255, 0.95),
+    rgba(180, 130, 255, 0.55),
+    rgba(255, 200, 130, 0.85),
+    rgba(130, 190, 255, 0.95)
+  );
+  background-size: 220% 100%;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: cosmos-build-border 5.5s linear infinite;
+}
+
+.cosmos-build-banner__dot {
+  position: relative;
+  width: 0.6rem;
+  height: 0.6rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #dff0ff, #4fb8ff 70%);
+  box-shadow: 0 0 10px rgba(90, 180, 255, 0.9);
+}
+
+/* 脈動するリング */
+.cosmos-build-banner__dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(120, 195, 255, 0.7);
+  animation: cosmos-build-pulse 1.8s ease-out infinite;
+}
+
+.cosmos-build-banner__label {
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(90deg, #eaf2ff, #ffffff 60%, #dfe9ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 1px 10px rgba(90, 150, 255, 0.25);
+}
+
+@keyframes cosmos-build-border {
+  to {
+    background-position: 220% 0;
+  }
+}
+
+@keyframes cosmos-build-pulse {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-build-banner::before,
+  .cosmos-build-banner__dot::after {
+    animation: none;
+  }
+}
+
+.cosmos-orbit-stage {
+  position: relative;
+  width: min(92vw, 22rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  background: transparent;
+}
+
+/* 上部に巨大太陽、惑星群は連動して右下。スワイプ不可 */
+.cosmos-map-stage {
+  position: relative;
+  width: 100vw;
+  max-width: 100%;
+  aspect-ratio: 0.92 / 1;
+  min-height: min(56vh, 30rem);
+  flex: 1 1 auto;
+  margin: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.cosmos-map-orbits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: visible;
+  pointer-events: none;
+  /* 下端で軌道が直線的に切れないよう、上下でなめらかに溶かす */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 13%,
+    #000 78%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 13%,
+    #000 78%,
+    transparent 100%
+  );
+}
+
+.cosmos-map-orbit-el {
+  stroke: rgba(210, 225, 255, 0.42);
+  stroke-width: 0.28;
+  vector-effect: non-scaling-stroke;
+  /* 呼吸パルスなし（太陽周りの動くリングに見えるため） */
+  animation: none;
+}
+
+/* 装飾リング（惑星なし）: さらに薄く、宇宙が続く印象を作る */
+.cosmos-map-orbit-el--decor {
+  stroke: rgba(180, 200, 255, 0.16);
+  stroke-width: 0.22;
+  animation: none;
+}
+
+/* 太陽周りの金色の輪っかは出さない（他軌道と同じ色） */
+.cosmos-map-orbit-el--0,
+.cosmos-map-orbit-el--1,
+.cosmos-map-orbit-el--2,
+.cosmos-map-orbit-el--3 {
+  stroke: rgba(160, 230, 220, 0.36);
+}
+
+.cosmos-map-orbit-el--4,
+.cosmos-map-orbit-el--5 {
+  stroke: rgba(160, 190, 255, 0.4);
+}
+
+.cosmos-map-orbit-el--6,
+.cosmos-map-orbit-el--7 {
+  stroke: rgba(180, 160, 255, 0.36);
+}
+
+/* —— マップ演出（四角カードなし・円形グローのみ） —— */
+.cosmos-map-fx {
+  position: absolute;
+  inset: -8% -4% -4% -8%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+  /* 星と星雲を下端でフェードし、下の余白と地続きに見せる */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 10%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 10%,
+    #000 82%,
+    transparent 100%
+  );
+}
+
+.cosmos-map-fx__nebula {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.cosmos-map-fx__nebula--a {
+  width: 78%;
+  height: 62%;
+  left: -10%;
+  bottom: 2%;
+  top: auto;
+  background: radial-gradient(
+    ellipse at 40% 60%,
+    rgba(255, 160, 40, 0.15) 0%,
+    rgba(255, 100, 30, 0.05) 42%,
+    transparent 70%
+  );
+  animation: cosmos-nebula-breathe 6.5s ease-in-out infinite;
+}
+
+.cosmos-map-fx__nebula--b {
+  width: 58%;
+  height: 48%;
+  right: -6%;
+  top: 8%;
+  background: radial-gradient(
+    ellipse at 55% 45%,
+    rgba(80, 140, 255, 0.32) 0%,
+    rgba(40, 80, 200, 0.12) 45%,
+    transparent 72%
+  );
+  animation: cosmos-nebula-breathe 8s ease-in-out infinite reverse;
+}
+
+.cosmos-map-fx__nebula--c {
+  width: 42%;
+  height: 36%;
+  left: 38%;
+  top: 28%;
+  background: radial-gradient(
+    circle,
+    rgba(180, 90, 255, 0.16) 0%,
+    transparent 70%
+  );
+  animation: cosmos-nebula-breathe 7.2s ease-in-out infinite;
+  animation-delay: 1.2s;
+}
+
+.cosmos-map-fx__stars,
+.cosmos-map-fx__stars--slow {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, rgba(255, 255, 255, 0.95), transparent),
+    radial-gradient(1px 1px at 28% 8%, rgba(200, 230, 255, 0.8), transparent),
+    radial-gradient(2px 2px at 52% 14%, rgba(255, 255, 255, 1), transparent),
+    radial-gradient(1px 1px at 74% 22%, rgba(180, 220, 255, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 90% 12%, rgba(255, 240, 200, 0.9), transparent),
+    radial-gradient(1px 1px at 18% 42%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 44% 38%, rgba(160, 210, 255, 0.85), transparent),
+    radial-gradient(1px 1px at 66% 48%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1.5px 1.5px at 82% 55%, rgba(255, 220, 180, 0.8), transparent),
+    radial-gradient(1px 1px at 35% 62%, rgba(200, 240, 255, 0.7), transparent),
+    radial-gradient(2px 2px at 58% 72%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 78% 80%, rgba(180, 200, 255, 0.65), transparent),
+    radial-gradient(1.5px 1.5px at 22% 78%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1px 1px at 48% 88%, rgba(255, 210, 160, 0.7), transparent);
+  animation: cosmos-twinkle 3.2s ease-in-out infinite;
+}
+
+.cosmos-map-fx__stars--slow {
+  opacity: 0.55;
+  animation-duration: 5.4s;
+  animation-delay: 1.1s;
+  background-image:
+    radial-gradient(1px 1px at 8% 55%, rgba(255, 255, 255, 0.6), transparent),
+    radial-gradient(1.5px 1.5px at 62% 30%, rgba(200, 230, 255, 0.75), transparent),
+    radial-gradient(1px 1px at 88% 68%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(2px 2px at 40% 20%, rgba(255, 230, 180, 0.7), transparent);
+}
+
+.cosmos-map-fx__sunburst {
+  display: none !important;
+}
+
+@keyframes cosmos-nebula-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes cosmos-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  40% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes cosmos-sunburst {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cosmos-orbit-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.cosmos-map-orbit {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(170, 200, 255, 0.28);
+  pointer-events: none;
+  z-index: 1;
+  box-shadow:
+    0 0 12px rgba(100, 160, 255, 0.12),
+    inset 0 0 18px rgba(120, 180, 255, 0.06);
+  animation: cosmos-orbit-pulse 4.8s ease-in-out infinite;
+}
+
+.cosmos-map-orbit--0,
+.cosmos-map-orbit--1 {
+  border-color: rgba(255, 190, 90, 0.35);
+  box-shadow:
+    0 0 14px rgba(255, 160, 50, 0.18),
+    inset 0 0 16px rgba(255, 180, 80, 0.08);
+}
+
+.cosmos-map-orbit--2,
+.cosmos-map-orbit--3 {
+  border-color: rgba(120, 220, 200, 0.3);
+}
+
+.cosmos-map-orbit--4,
+.cosmos-map-orbit--5 {
+  border-color: rgba(140, 180, 255, 0.32);
+}
+
+.cosmos-map-orbit--6,
+.cosmos-map-orbit--7 {
+  border-color: rgba(160, 140, 255, 0.28);
+}
+
+.cosmos-map-orbit--lit {
+  border-width: 2px;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  box-shadow:
+    0 0 22px rgba(120, 200, 255, 0.45),
+    inset 0 0 24px rgba(180, 220, 255, 0.15);
+  opacity: 1 !important;
+  animation: none;
+}
+
+.cosmos-map-body {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.cosmos-map-body:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* タッチエフェクト（マップ・ロック中も可） */
+button.cosmos-map-body:active .planet-visual {
+  transform: scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.cosmos-map-body:active .planet-visual {
+    transform: scale(0.96);
+  }
+}
+
+.cosmos-map-body--active .cosmos-map-label {
+  color: #ffe08a;
+}
+
+.cosmos-map-body--inspected {
+  z-index: 6;
+}
+
+.cosmos-map-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: min(72dvh, 640px);
+}
+
+/* 下部ドック：通常＝進行ゲージ／惑星タップ＝同デザインの操作枠を重ねる */
+.cosmos-map-dock {
+  position: relative;
+  z-index: 8;
+  display: grid;
+  grid-template-areas: "dock";
+  width: calc(100% - 2rem);
+  max-width: 26rem;
+  /* 上へリフトしない。下端は safe-area のみ */
+  margin: 0 auto env(safe-area-inset-bottom, 0px);
+}
+
+/* 勉強スタートなど：マップと同じパネルサイズのまま、位置だけインライン配置 */
+.cosmos-map-dock--inline {
+  margin: 0 auto;
+}
+
+.cosmos-map-dock__panel {
+  grid-area: dock;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 6.5rem;
+  padding: 0.95rem 1.1rem 1rem;
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(
+      120% 180% at 0% 0%,
+      rgba(90, 150, 255, 0.16),
+      transparent 55%
+    ),
+    linear-gradient(180deg, rgba(20, 32, 60, 0.88), rgba(10, 18, 38, 0.9));
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 18px rgba(90, 150, 255, 0.07);
+}
+
+.cosmos-map-dock__panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.2px;
+  background: linear-gradient(
+    110deg,
+    rgba(130, 190, 255, 0.75),
+    rgba(180, 130, 255, 0.4),
+    rgba(255, 200, 130, 0.55),
+    rgba(130, 190, 255, 0.75)
+  );
+  background-size: 220% 100%;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.cosmos-map-dock__panel--overlay {
+  z-index: 2;
+  padding-right: 2.6rem;
+  animation: cosmos-dock-in 0.18s ease-out;
+}
+
+.cosmos-map-dock__close {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 999px;
+  padding: 0;
+  background: rgba(8, 14, 28, 0.45);
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cosmos-map-dock__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #eef4ff;
+}
+
+.cosmos-map-dock__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(190, 210, 240, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+
+.cosmos-map-dock__gauge {
+  margin-top: 0.15rem;
+}
+
+.cosmos-map-dock__hint {
+  margin: 0.1rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(180, 200, 230, 0.72);
+}
+
+.cosmos-map-dock__status {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #9ec8ff;
+}
+
+.cosmos-map-dock__btns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.cosmos-map-dock__btn {
+  appearance: none;
+  width: 100%;
+  margin-top: 0.25rem;
+  border: 1px solid rgba(140, 190, 255, 0.35);
+  border-radius: 999px;
+  padding: 0.68rem 1.05rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #0c1424;
+  background: linear-gradient(180deg, #dcecff 0%, #8ec0ff 100%);
+  box-shadow: 0 4px 14px rgba(80, 140, 220, 0.28);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cosmos-map-dock__btns .cosmos-map-dock__btn {
+  margin-top: 0;
+}
+
+.cosmos-map-dock__btn--secondary {
+  color: #e8f0ff;
+  border-color: rgba(160, 190, 240, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+
+.cosmos-map-dock__btn--locked {
+  display: grid;
+  place-items: center;
+  margin-top: 0.25rem;
+  color: rgba(210, 220, 240, 0.72);
+  border-color: rgba(140, 160, 190, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  cursor: default;
+  pointer-events: none;
+  text-align: center;
+}
+
+.cosmos-map-dock__btn:active {
+  transform: scale(0.96);
+}
+
+.cosmos-map-dock__btn--locked:active {
+  transform: none;
+}
+
+@keyframes cosmos-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos-map-dock__panel--overlay {
+    animation: none;
+  }
+}
+
+.cosmos-map-aura {
+  display: none !important;
+}
+
+.cosmos-map-body .planet-visual__aura {
+  display: none !important;
+}
+
+.cosmos-map-body .evo-fall__complete-ring {
+  display: none !important;
+}
+
+.cosmos-map-body .planet-visual::after {
+  content: none !important;
+  display: none !important;
+}
+
+.cosmos-map-aura--sun {
+  width: 240%;
+  height: 240%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 210, 90, 0.23) 0%,
+    rgba(255, 140, 40, 0.11) 36%,
+    rgba(255, 100, 30, 0.035) 55%,
+    transparent 72%
+  );
+}
+
+.cosmos-map-body--sun-hero {
+  z-index: 2;
+}
+
+.cosmos-map-aura--mercury {
+  background: radial-gradient(circle, rgba(200, 190, 170, 0.35) 0%, transparent 65%);
+}
+.cosmos-map-aura--venus {
+  background: radial-gradient(circle, rgba(255, 200, 100, 0.4) 0%, transparent 65%);
+}
+.cosmos-map-aura--earth {
+  background: radial-gradient(circle, rgba(80, 170, 255, 0.45) 0%, transparent 65%);
+}
+.cosmos-map-aura--mars {
+  background: radial-gradient(circle, rgba(255, 110, 70, 0.42) 0%, transparent 65%);
+}
+.cosmos-map-aura--jupiter {
+  background: radial-gradient(circle, rgba(255, 180, 120, 0.4) 0%, transparent 65%);
+}
+.cosmos-map-aura--saturn {
+  background: radial-gradient(circle, rgba(240, 210, 140, 0.4) 0%, transparent 65%);
+}
+.cosmos-map-aura--uranus {
+  background: radial-gradient(circle, rgba(120, 230, 230, 0.42) 0%, transparent 65%);
+}
+.cosmos-map-aura--neptune {
+  background: radial-gradient(circle, rgba(70, 120, 255, 0.45) 0%, transparent 65%);
+}
+
+.cosmos-map-aura--locked {
+  opacity: 0;
+  animation: none;
+  background: none;
+}
+
+.cosmos-map-body .planet-visual {
+  position: relative;
+  z-index: 1;
+}
+
+/* 球体キャンバス下部の余白を相殺し、名前を惑星に密着 */
+.cosmos-map-caption {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.04rem;
+  margin-top: -18%;
+  line-height: 1.05;
+  pointer-events: none;
+}
+
+.cosmos-map-body--sun-hero .cosmos-map-caption {
+  margin-top: -14%;
+}
+
+.cosmos-map-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: rgba(230, 238, 255, 0.92);
+  padding: 0;
+  background: transparent;
+  white-space: nowrap;
+  text-shadow:
+    0 0 10px rgba(80, 140, 255, 0.35),
+    0 1px 8px rgba(0, 0, 0, 0.85);
+}
+
+.cosmos-map-hours {
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(190, 210, 240, 0.78);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}
+
+.cosmos-map-body--sun-hero .cosmos-map-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  color: #ffe08a;
+  text-shadow:
+    0 0 12px rgba(255, 170, 50, 0.7),
+    0 1px 6px rgba(0, 0, 0, 0.75);
+}
+
+.cosmos-map-body--sun-hero .cosmos-map-hours {
+  font-size: 0.7rem;
+  color: rgba(255, 210, 140, 0.85);
+}
+
+.cosmos-map-body--locked .cosmos-map-label {
+  color: rgba(160, 170, 185, 0.55);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.cosmos-map-body--locked .cosmos-map-hours {
+  color: rgba(150, 160, 180, 0.45);
+}
+
+/* ホーム・勉強の惑星（太陽以外）：彩度をやや上げてくっきり */
+.cosmos-home-planet .planet-visual--img:not(.planet-visual--sun) .planet-visual__layer {
+  filter: saturate(1.18) contrast(1.06) brightness(1.02);
+}
+
+/* マップの惑星は明るさで進捗を表す（太陽の div は対象外＝button のみ） */
+button.cosmos-map-body .planet-visual {
+  opacity: 1;
+  transform-origin: center center;
+  transition:
+    transform 0.12s ease,
+    opacity 0.45s ease,
+    filter 0.45s ease;
+}
+button.cosmos-map-body--locked .planet-visual {
+  opacity: 1;
+}
+button.cosmos-map-body--complete .planet-visual,
+button.cosmos-map-body--active .planet-visual,
+button.cosmos-map-body--inspected .planet-visual {
+  opacity: 1;
+}
+
+/* 彩度のみ。影・グローは付けない（button のみ対象） */
+button.cosmos-map-body .planet-visual {
+  filter: saturate(1.22) contrast(1.08) brightness(1.03);
+}
+button.cosmos-map-body--complete .planet-visual,
+button.cosmos-map-body--active .planet-visual,
+button.cosmos-map-body--inspected .planet-visual {
+  filter: saturate(1.25) contrast(1.09) brightness(1.03);
+}
+
+/* 未解除：真っ黒シルエット（タップ中も色を戻さない）。完成済みはカラー維持 */
+button.cosmos-map-body--locked:not(.cosmos-map-body--complete) .planet-visual,
+button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--inspected .planet-visual,
+button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--active .planet-visual {
+  filter: brightness(0);
+}
+
+/* 太陽：彩度ブースト・影なし */
+.cosmos-map-body--sun-hero .planet-visual {
+  filter: none;
+}
+
+.cosmos-open-stage {
+  background: transparent;
+}
+
+.cosmos-orbit-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  border: 1px solid rgba(180, 200, 255, 0.14);
+  pointer-events: none;
+}
+
+.cosmos-orbit-sun {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+.cosmos-orbit-body {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* —— Closing flow —— */
+.closing-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  /* スクロールは内側。外側の safe-area 余白はスクロールで消えない */
+  overflow: hidden !important;
+  padding:
+    max(3.25rem, calc(env(safe-area-inset-top, 0px) + 0.85rem))
+    1.25rem
+    max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem));
+}
+
+.closing-flow__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: none;
+}
+
+/* 惑星〜ゲージ〜記録ボタン：中身サイズはそのまま、ブロックごと下へ */
+.closing-flow__main-block {
+  margin-top: clamp(1.25rem, 4.5vh, 2.75rem);
+}
+
+.closing-flow__inner {
+  width: 100%;
+  max-width: 22rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.15rem;
+  padding-bottom: 0.5rem;
+}
+
+/* DAY COMPLETE / 今回の勉強時間はステータスバー下に固定（重なり防止） */
+.closing-flow__header,
+.closing-flow__header--pinned {
+  flex: none;
+  text-align: center;
+  opacity: 1;
+  transform: none;
+  min-height: 4.6rem;
+  margin: 0 0 0.85rem;
+  padding: 0.35rem 0 0.55rem;
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(8, 14, 32, 0.92) 0%,
+    rgba(8, 14, 32, 0.72) 70%,
+    rgba(8, 14, 32, 0) 100%
+  );
+}
+
+.closing-flow__kicker {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+}
+
+.closing-flow__session-time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  animation: closing-title-pop 0.72s cubic-bezier(0.34, 1.55, 0.64, 1) both;
+}
+
+.closing-flow__session-time-label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--text-sub) 92%, transparent);
+}
+
+.closing-flow__session-time-value {
+  margin: 0;
+  font-size: clamp(1.55rem, 7vw, 2.15rem);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #fffef8;
+  text-shadow:
+    0 0 14px rgba(255, 214, 10, 0.42),
+    0 0 36px rgba(0, 180, 216, 0.28),
+    0 2px 10px rgba(5, 12, 28, 0.55);
+}
+
+.closing-flow__title {
+  margin: 0 auto;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(1.05rem, 5.4vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  color: #fffef8;
+  text-shadow:
+    0 0 14px rgba(255, 214, 10, 0.42),
+    0 0 36px rgba(0, 180, 216, 0.28),
+    0 2px 10px rgba(5, 12, 28, 0.55);
+  min-height: 1.35em;
+  display: block;
+  text-align: center;
+  animation: closing-title-pop 0.72s cubic-bezier(0.34, 1.55, 0.64, 1) both;
+}
+
+.closing-flow__title .v4-timer-gradient-reward {
+  font-weight: 900;
+  background-image: linear-gradient(
+    110deg,
+    #ffd60a 0%,
+    #fff3b0 18%,
+    var(--color-sun) 42%,
+    #fb8500 68%,
+    #ffd60a 100%
+  );
+  background-size: 220% 100%;
+  filter:
+    drop-shadow(0 0 8px rgba(255, 214, 10, 0.7))
+    drop-shadow(0 0 18px rgba(251, 133, 0, 0.45));
+  animation: closing-stage-shine 2.6s linear infinite;
+}
+
+@keyframes closing-title-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(0.35rem);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes closing-stage-shine {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+.closing-flow__sub {
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 560;
+  color: rgba(162, 168, 211, 0.92);
+}
+
+.closing-flow__stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  /* オーラ分を含めて列幅内に収める */
+  min-height: min(48vw, 13.5rem);
+  overflow: visible;
+  opacity: 0;
+  /* 位置は変えず見え方だけ */
+  transition: opacity 0.45s ease;
+}
+
+.closing-flow__stage--in {
+  opacity: 1;
+}
+
+.closing-flow__gauge {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  /* 枠は常に確保（2番目以降と同じレイアウト） */
+  min-height: 6.5rem;
+  pointer-events: none;
+}
+
+.closing-flow__gauge--in {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.closing-flow__result {
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  min-height: 9.5rem;
+  pointer-events: none;
+}
+
+.closing-flow__result--in {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.closing-flow__cta-wrap {
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  min-height: 3.6rem;
+  margin-top: 0.15rem;
+  pointer-events: none;
+}
+
+.closing-flow__cta-wrap--in {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.closing-flow__cta {
+  margin-top: 0;
+}
+
+
+.closing-gauge {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.05rem 1.15rem 1.15rem;
+  border-radius: 1.2rem;
+  background:
+    radial-gradient(
+      120% 180% at 0% 0%,
+      color-mix(in srgb, var(--color-boost) 20%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(8, 14, 28, 0.78),
+      rgba(4, 10, 22, 0.88)
+    );
+  border: 1px solid rgba(130, 190, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.closing-gauge__title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  color: rgba(248, 249, 250, 0.96);
+}
+
+.closing-gauge__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.closing-gauge__hours {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: rgba(200, 210, 240, 0.95);
+}
+
+.closing-gauge__delta {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--color-boost) 75%, white);
+}
+
+.closing-gauge__track {
+  position: relative;
+  width: 100%;
+  height: 1.05rem;
+  border-radius: 999px;
+  overflow: visible;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.14),
+      rgba(255, 255, 255, 0.06)
+    );
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.closing-gauge__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+
+.closing-gauge__fill--before {
+  left: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(90, 120, 170, 0.5),
+    rgba(140, 170, 220, 0.72)
+  );
+  z-index: 1;
+}
+
+.closing-gauge__fill--gain {
+  z-index: 2;
+  overflow: hidden;
+  background: linear-gradient(
+    105deg,
+    #00b4d8 0%,
+    #48cae4 18%,
+    #90e0ef 34%,
+    #ffd60a 52%,
+    #ffb703 68%,
+    #fb8500 84%,
+    #00b4d8 100%
+  );
+  background-size: 220% 100%;
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--color-boost) 45%, transparent),
+    0 0 28px color-mix(in srgb, var(--color-sun) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.closing-gauge__fill--gain-live {
+  animation: closing-gauge-flow 1.1s linear infinite;
+}
+
+.closing-gauge--growing .closing-gauge__fill--gain {
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--color-boost) 55%, transparent),
+    0 0 36px color-mix(in srgb, var(--color-sun) 40%, transparent),
+    0 0 48px rgba(255, 214, 10, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.closing-gauge--growing .closing-gauge__delta {
+  animation: closing-gauge-delta-pop 0.9s ease-in-out infinite;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--color-boost) 50%, transparent);
+}
+
+.closing-gauge--settled .closing-gauge__fill--gain {
+  animation: closing-gauge-settle-glow 1.6s ease-in-out infinite;
+}
+
+.closing-gauge__shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0) 35%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0) 65%,
+    transparent 100%
+  );
+  background-size: 180% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.closing-gauge__fill--gain-live .closing-gauge__shine {
+  opacity: 1;
+  animation: closing-gauge-shine 0.95s ease-in-out infinite;
+}
+
+.closing-gauge__tip {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  transform: translate(35%, -50%);
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    #ffd60a 35%,
+    rgba(0, 180, 216, 0.15) 70%,
+    transparent 78%
+  );
+  box-shadow:
+    0 0 10px #ffd60a,
+    0 0 22px #00b4d8,
+    0 0 34px rgba(255, 183, 3, 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.closing-gauge__fill--gain-live .closing-gauge__tip {
+  opacity: 1;
+  animation: closing-gauge-tip-pulse 0.55s ease-in-out infinite;
+}
+
+.closing-gauge__mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
+  z-index: 3;
+  pointer-events: none;
+}
+
+@keyframes closing-gauge-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+@keyframes closing-gauge-shine {
+  0% { background-position: 120% 0; opacity: 0.35; }
+  40% { opacity: 0.95; }
+  100% { background-position: -40% 0; opacity: 0.35; }
+}
+
+@keyframes closing-gauge-tip-pulse {
+  0%, 100% { transform: translate(35%, -50%) scale(0.85); opacity: 0.75; }
+  50% { transform: translate(35%, -50%) scale(1.2); opacity: 1; }
+}
+
+@keyframes closing-gauge-delta-pop {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.08); filter: brightness(1.25); }
+}
+
+@keyframes closing-gauge-settle-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 12px color-mix(in srgb, var(--color-boost) 35%, transparent),
+      0 0 22px color-mix(in srgb, var(--color-sun) 22%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 18px color-mix(in srgb, var(--color-boost) 50%, transparent),
+      0 0 32px color-mix(in srgb, var(--color-sun) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing-gauge__fill--gain-live,
+  .closing-gauge__fill--gain-live .closing-gauge__shine,
+  .closing-gauge__fill--gain-live .closing-gauge__tip,
+  .closing-gauge--growing .closing-gauge__delta,
+  .closing-gauge--settled .closing-gauge__fill--gain {
+    animation: none;
+  }
+  .closing-gauge__fill--gain-live .closing-gauge__shine,
+  .closing-gauge__fill--gain-live .closing-gauge__tip {
+    opacity: 0.7;
+  }
+}
+
+.closing-flow__meta {
+  margin-top: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border-radius: 1.1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.closing-flow__meta-label {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(162, 168, 211, 0.85);
+}
+
+.closing-flow__meta-value {
+  margin: 0.25rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: rgba(248, 249, 250, 0.95);
+}
+
+.closing-flow__meta-unit {
+  margin-left: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(162, 168, 211, 0.9);
+}
+
+.closing-flow__next-tease {
+  margin-top: 1.1rem;
+  text-align: center;
+}
+
+.closing-flow__next-line {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: rgba(248, 249, 250, 0.96);
+}
+
+.closing-flow__effort-note {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--text-sub) 88%, transparent);
+}
+
+.closing-flow__next-mins {
+  margin: 0.35rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--color-boost) 70%, white);
+}
+
+/*
+ * 勉強中下部帯：CTA 帯と同じ canvas 色のままボタン直下から延長。
+ * ::after で画面下端まで同色を伸ばす（レイアウトはボタンに影響させない）
+ */
+.studying-session__bottom-band {
+  position: relative;
+  z-index: 2;
+  width: 100vw;
+  margin: 0.85rem 0 0;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  padding: 1.05rem 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  background-color: var(--app-canvas);
+}
+
+.studying-session__bottom-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 50vh;
+  background-color: var(--app-canvas);
+  pointer-events: none;
+}
+
+/* 勉強中画面下部：次ステージまでの残り（帯の中） */
+.studying-next-tease {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 26rem;
+  text-align: center;
+}
+
+.studying-next-tease__line {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: rgba(248, 249, 250, 0.92);
+}
+
+.studying-next-tease__mins {
+  margin: 0.28rem 0 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--color-boost) 70%, white);
+}
+
+.closing-flow__complete-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgba(180, 200, 230, 0.72);
+}
+
+.closing-evo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 勉強中と同じ useCosmosPlanetSize をそのまま使う（段階・画面で縮めない） */
+  flex-shrink: 0;
+}
+
+.closing-evo__shock {
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--color-sun) 55%, transparent);
+  pointer-events: none;
+  z-index: 4;
+  animation: closing-shock 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes closing-shock {
+  0% { opacity: 0.9; transform: scale(0.55); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+.closing-evo__planet {
+  position: relative;
+  z-index: 2;
+  transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.closing-evo__planet--pop {
+  transform: scale(1.04);
+}
+
+.closing-evo__planet--settle {
+  transform: scale(1);
+  animation: closing-planet-settle 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes closing-planet-settle {
+  0% { transform: scale(1.04); filter: brightness(1.35); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+.closing-evo__rocks {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.closing-evo__rock {
+  position: absolute;
+  width: 15%;
+  height: 13%;
+  border-radius: 40% 48% 42% 50%;
+  background:
+    radial-gradient(circle at 30% 30%,
+      color-mix(in srgb, var(--evo-crust, #d4c4a8) 80%, white),
+      var(--evo-mantle, #8a7355) 70%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  transition: transform 1.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  opacity: 0.95;
+}
+
+.closing-evo__rock--0 { left: 6%; top: 16%; }
+.closing-evo__rock--1 { right: 8%; top: 20%; }
+.closing-evo__rock--2 { left: 12%; bottom: 16%; }
+.closing-evo__rock--3 { right: 10%; bottom: 14%; }
+.closing-evo__rock--4 { left: 40%; top: 4%; }
+.closing-evo__rock--5 { left: 48%; bottom: 6%; }
+.closing-evo__rock--6 { right: 38%; top: 42%; }
+
+.closing-evo__rock--in {
+  transform: translate(var(--tx, 0), var(--ty, 0)) scale(0.35);
+  opacity: 0.05;
+}
+
+.closing-evo__rock--0.closing-evo__rock--in { --tx: 135%; --ty: 100%; }
+.closing-evo__rock--1.closing-evo__rock--in { --tx: -140%; --ty: 90%; }
+.closing-evo__rock--2.closing-evo__rock--in { --tx: 110%; --ty: -115%; }
+.closing-evo__rock--3.closing-evo__rock--in { --tx: -120%; --ty: -100%; }
+.closing-evo__rock--4.closing-evo__rock--in { --tx: 5%; --ty: 155%; }
+.closing-evo__rock--5.closing-evo__rock--in { --tx: -8%; --ty: -150%; }
+.closing-evo__rock--6.closing-evo__rock--in { --tx: -90%; --ty: 20%; }
+
+.closing-evo__atmo-bloom {
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    transparent 42%,
+    color-mix(in srgb, var(--evo-atmo, #90e0ef) 45%, transparent) 62%,
+    transparent 78%
+  );
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 0.8s ease, transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.closing-evo__atmo-bloom--on {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.closing-evo__ocean-wash {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 35% 40%,
+    color-mix(in srgb, var(--evo-ocean, #1d7) 55%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.7s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.closing-evo__ocean-wash--on {
+  opacity: 0.85;
+  transform: scale(1.05);
+}
+
+.closing-evo__feature-pop {
+  position: absolute;
+  inset: 22%;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--evo-hi) 40%, transparent),
+    0 0 24px color-mix(in srgb, var(--color-sun) 30%, transparent);
+  animation: closing-feature-pop 0.8s cubic-bezier(0.34, 1.5, 0.64, 1) both;
+}
+
+@keyframes closing-feature-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 0.55; transform: scale(1); }
+}
+
+.closing-evo__stage-badge {
+  position: absolute;
+  top: -0.35rem;
+  left: 50%;
+  right: auto;
+  z-index: 5;
+  min-width: 0;
+  max-width: calc(100% - 0.5rem);
+  height: auto;
+  min-height: 1.75rem;
+  padding: 0.28rem 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #e8f0ff;
+  background: color-mix(in srgb, #0a1420 82%, transparent);
+  border: 1px solid color-mix(in srgb, #ffd60a 45%, transparent);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--color-sun) 28%, transparent);
+  transform: translateX(-50%);
+  animation: closing-badge-pop 0.65s cubic-bezier(0.34, 1.7, 0.64, 1) both;
+}
+
+@keyframes closing-badge-pop {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.3) rotate(-12deg); }
+  100% { opacity: 1; transform: translateX(-50%) scale(1) rotate(0); }
+}
+
+.closing-evo--stage-up.closing-evo--burst .closing-evo__planet,
+.closing-evo--stage-up.closing-evo--after .closing-evo__planet {
+  filter: none;
+}
+
+/* —— Stage living animations（各 Stage が「動いている」） —— */
+.evo-fall--live.evo-fall--s1 .evo-fall__wisp {
+  animation: evo-wisp-drift 4.5s ease-in-out infinite alternate;
+}
+.evo-fall--live.evo-fall--s2 .evo-fall__grain {
+  animation: evo-grain-twinkle 2.8s ease-in-out infinite;
+}
+.evo-fall--live.evo-fall--s3 .evo-fall__rock {
+  animation: evo-rock-drift 3.6s ease-in-out infinite alternate;
+}
+.evo-fall--live.evo-fall--s4 .evo-fall__lump-core {
+  animation: evo-lump-breathe 3.2s ease-in-out infinite;
+}
+.evo-fall--live.evo-fall--s5 .evo-fall__proto-ball {
+  animation: evo-proto-spin 12s linear infinite;
+}
+.evo-fall--live.evo-fall--s7 .evo-fall__atmo--bloom {
+  animation: evo-atmo-pulse 3.5s ease-in-out infinite;
+}
+.evo-fall--live.evo-fall--s8 .evo-fall__ocean {
+  animation: evo-ocean-shift 5s ease-in-out infinite alternate;
+}
+.evo-fall--live.evo-fall--s9 .evo-fall__land,
+.evo-fall--live.evo-fall--s10 .evo-fall__land {
+  animation: evo-land-breathe 4s ease-in-out infinite alternate;
+}
+.evo-fall--live.evo-fall--s9 .evo-fall__storm,
+.evo-fall--live.evo-fall--s10 .evo-fall__storm {
+  animation: evo-storm-spin 8s linear infinite;
+}
+
+@keyframes evo-wisp-drift {
+  from { filter: blur(3px); opacity: 0.35; }
+  to { filter: blur(5px); opacity: 0.72; }
+}
+@keyframes evo-grain-twinkle {
+  0%, 100% { opacity: 0.45; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.25); }
+}
+@keyframes evo-rock-drift {
+  from { transform: translate(-50%, -50%) rotate(8deg) translate(0, 0); }
+  to { transform: translate(-50%, -50%) rotate(14deg) translate(3%, -2%); }
+}
+@keyframes evo-lump-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+@keyframes evo-proto-spin {
+  from { filter: hue-rotate(0deg); }
+  to { filter: hue-rotate(12deg); }
+}
+@keyframes evo-atmo-pulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.75; transform: scale(1.06); }
+}
+@keyframes evo-ocean-shift {
+  from { transform: rotate(0deg) scale(1); }
+  to { transform: rotate(8deg) scale(1.04); }
+}
+@keyframes evo-land-breathe {
+  from { opacity: 0.45; }
+  to { opacity: 0.8; }
+}
+@keyframes evo-storm-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.evo-fall__dust-core {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--evo-atmo) 35%, transparent),
+    transparent 70%
+  );
+  filter: blur(8px);
+}
+
+.evo-fall__lump-shards {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.evo-fall__shard {
+  position: absolute;
+  width: 10%;
+  height: 8%;
+  border-radius: 40%;
+  background: var(--evo-crust, #8a8680);
+  opacity: 0.55;
+}
+.evo-fall__shard--0 { left: 12%; top: 30%; }
+.evo-fall__shard--1 { right: 14%; top: 38%; }
+.evo-fall__shard--2 { left: 40%; bottom: 18%; }
+
+.evo-fall__proto-heat {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--evo-hi) 40%, transparent),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.evo-fall__rough-mask {
+  position: absolute;
+  inset: 4%;
+  border-radius: 42% 50% 46% 54%;
+  border: 2px dashed color-mix(in srgb, var(--evo-crust) 50%, transparent);
+  pointer-events: none;
+}
+
+.evo-fall__atmo-ring {
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--evo-atmo) 55%, transparent);
+  opacity: 0.7;
+  pointer-events: none;
+  animation: evo-atmo-pulse 3.5s ease-in-out infinite;
+}
+
+.evo-fall__ocean {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 40%,
+    color-mix(in srgb, var(--evo-ocean) 65%, transparent),
+    color-mix(in srgb, var(--evo-ocean) 25%, transparent) 70%,
+    transparent 78%
+  );
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+
+.evo-fall__ocean--bands {
+  background: repeating-linear-gradient(
+    12deg,
+    color-mix(in srgb, var(--evo-ocean) 45%, transparent) 0 8%,
+    transparent 8% 16%
+  );
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+}
+
+.evo-fall__molten-veins {
+  position: absolute;
+  inset: 16%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 40deg,
+    transparent 0 20%,
+    color-mix(in srgb, var(--evo-hi) 50%, transparent) 20% 28%,
+    transparent 28% 55%,
+    color-mix(in srgb, var(--evo-core) 45%, transparent) 55% 62%,
+    transparent 62% 100%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.evo-fall__lands {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.evo-fall__land {
+  position: absolute;
+  border-radius: 45% 55% 50% 40%;
+  background: color-mix(in srgb, var(--evo-crust) 70%, #3a7a3a);
+  filter: blur(0.4px);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
+}
+
+.evo-fall__land--0 { width: 24%; height: 17%; left: 26%; top: 30%; }
+.evo-fall__land--1 { width: 20%; height: 15%; right: 24%; top: 46%; }
+.evo-fall__land--2 { width: 16%; height: 13%; left: 38%; bottom: 26%; }
+.evo-fall__land--3 { width: 12%; height: 10%; left: 52%; top: 28%; }
+
+.evo-fall__storm {
+  position: absolute;
+  left: 58%;
+  top: 48%;
+  width: 22%;
+  height: 18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--evo-hi) 70%, white),
+    color-mix(in srgb, var(--evo-core) 50%, transparent) 70%,
+    transparent
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: blur(1px);
+}
+
+.evo-fall__ring--grow {
+  animation: evo-ring-grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes evo-ring-grow {
+  from { opacity: 0; transform: rotateX(66deg) scaleX(0.4); }
+  to { opacity: 0.85; transform: rotateX(66deg) scaleX(1); }
+}
+
+.evo-fall__flare--strong {
+  opacity: 0.9 !important;
+  inset: -14% !important;
+}
+
+.evo-fall__complete-ring {
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--color-sun) 55%, transparent);
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--color-sun) 35%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--color-boost) 20%, transparent);
+  pointer-events: none;
+  animation: evo-complete-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes evo-complete-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.05); }
+}
+
+.evo-fall--gas .evo-fall__wisp {
+  background: radial-gradient(
+    circle at 40% 40%,
+    var(--evo-atmo, rgba(180, 200, 255, 0.55)) 0%,
+    transparent 68%
+  );
+}
+
+.evo-fall--grit .evo-fall__grain {
+  background: var(--evo-crust, #8a8680);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--evo-hi) 40%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing-flow__header,
+  .closing-flow__stage,
+  .closing-flow__result,
+  .closing-flow__gauge,
+  .closing-flow__cta-wrap,
+  .closing-evo__rock,
+  .closing-evo__atmo-bloom,
+  .closing-evo__ocean-wash {
+    transition: none;
+  }
+  .closing-flow__title,
+  .closing-flow__title .v4-timer-gradient-reward {
+    animation: none;
+  }
+  .closing-flow__header,
+  .closing-flow__header--pinned,
+  .closing-flow__stage--in,
+  .closing-flow__result--in,
+  .closing-flow__gauge--in,
+  .closing-flow__cta-wrap--in {
+    opacity: 1;
+    transform: none;
+  }
+  .evo-fall__complete-ring,
+  .closing-evo__shock,
+  .closing-evo__stage-badge,
+  .closing-evo__feature-pop,
+  .evo-fall--live .evo-fall__wisp,
+  .evo-fall--live .evo-fall__grain,
+  .evo-fall--live .evo-fall__rock,
+  .evo-fall--live .evo-fall__lump-core,
+  .evo-fall--live .evo-fall__proto-ball,
+  .evo-fall--live .evo-fall__atmo--bloom,
+  .evo-fall--live .evo-fall__ocean,
+  .evo-fall--live .evo-fall__land,
+  .evo-fall--live .evo-fall__storm {
+    animation: none;
+  }
+}

@@ -52,16 +52,20 @@ function parseState(raw: string | null): StudySplitSessionState | null {
     const data = JSON.parse(raw) as Partial<StudySplitSessionState>;
     if (
       typeof data.userId !== "string" ||
-      typeof data.sessionStartedAt !== "number" ||
       typeof data.updatedAt !== "number" ||
       !Array.isArray(data.rows)
     ) {
       return null;
     }
+    const sessionStartedAt =
+      typeof data.sessionStartedAt === "number" &&
+      Number.isFinite(data.sessionStartedAt)
+        ? data.sessionStartedAt
+        : null;
     const rows = data.rows.filter(isRow).map(normalizeRow);
     return {
       userId: data.userId,
-      sessionStartedAt: data.sessionStartedAt,
+      sessionStartedAt,
       updatedAt: data.updatedAt,
       rows,
     };
@@ -70,25 +74,29 @@ function parseState(raw: string | null): StudySplitSessionState | null {
   }
 }
 
+/**
+ * ユーザー単位で読む（セッション紐づけなし＝勉強内容と同じ寿命）。
+ */
 export function loadStudySplitState(
-  userId: string,
-  sessionStartedAt: number | null
+  userId: string
 ): StudySplitSessionState | null {
-  if (typeof window === "undefined" || sessionStartedAt == null) return null;
+  if (typeof window === "undefined") return null;
   try {
     const parsed = parseState(localStorage.getItem(STUDY_SPLIT_STORAGE_KEY));
     if (!parsed) return null;
     if (parsed.userId !== userId) return null;
-    if (parsed.sessionStartedAt !== sessionStartedAt) return null;
     return parsed;
   } catch {
     return null;
   }
 }
 
-export function saveStudySplitState(
-  state: StudySplitSessionState
-): void {
+export function hasSavedStudySplitPlan(userId: string): boolean {
+  const state = loadStudySplitState(userId);
+  return Boolean(state?.rows?.length);
+}
+
+export function saveStudySplitState(state: StudySplitSessionState): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STUDY_SPLIT_STORAGE_KEY, JSON.stringify(state));

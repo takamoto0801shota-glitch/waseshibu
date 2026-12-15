@@ -48,7 +48,11 @@ interface StudySplitCustomizeModalProps {
   open: boolean;
   onClose: () => void;
   userId: string;
-  sessionStartedAt: number;
+  /**
+   * 勉強セッション開始時刻。ホームなど未開始時は null
+   * （プラン保存のみ・ローカル通知は張らない）。
+   */
+  sessionStartedAt: number | null;
   initialRows: StudySplitRow[];
   subjects: SubjectOption[];
   onSaved: (rows: StudySplitRow[]) => void;
@@ -95,11 +99,19 @@ export function StudySplitCustomizeModal({
     setMounted(true);
   }, []);
 
+  /** 表示・sanitize 用アンカー（未開始時は open 時点の now。寿命はストレージ側でセッション非依存） */
+  const [displayAnchorAt, setDisplayAnchorAt] = useState(
+    () => sessionStartedAt ?? Date.now()
+  );
+  const anchorStartedAt = sessionStartedAt ?? displayAnchorAt;
+
   useEffect(() => {
     if (!open) return;
+    const anchor = sessionStartedAt ?? Date.now();
+    setDisplayAnchorAt(anchor);
     setRows(
       initialRows.length > 0
-        ? refreshStudySplitRowsForDisplay(initialRows, sessionStartedAt)
+        ? refreshStudySplitRowsForDisplay(initialRows, anchor)
         : []
     );
     setPickerForId(null);
@@ -300,7 +312,7 @@ export function StudySplitCustomizeModal({
       createDefaultStudySplitRow(
         defaultDurationForKind(kind),
         kind,
-        sessionStartedAt
+        anchorStartedAt
       ),
     ]);
   };
@@ -404,7 +416,7 @@ export function StudySplitCustomizeModal({
     setSaving(true);
     emitTapFeedback("study");
     try {
-      const cleaned = sanitizeStudySplitRows(rows, sessionStartedAt);
+      const cleaned = sanitizeStudySplitRows(rows, anchorStartedAt);
       if (cleaned.length === 0) {
         clearStudySplitState();
         const { cancelStudySplitLocalNotifications } = await import(
@@ -421,20 +433,28 @@ export function StudySplitCustomizeModal({
         rows: cleaned,
         updatedAt: Date.now(),
       });
-      await syncStudySplitLocalNotifications({
-        rows: cleaned,
-        sessionStartedAt,
-        resolveSubject: (row) => labelFor(row, ""),
-        copy: {
-          title: t("studySplit.notifyTitle"),
-          bodyForSubject: (subject) =>
-            t("studySplit.notifyBodySubject", { subject }),
-          bodyGeneric: t("studySplit.notifyBodyGeneric"),
-          untitledSubject: t("studySplit.subjectPlaceholder"),
-          titleBreak: t("studySplit.notifyTitleBreak"),
-          bodyBreak: t("studySplit.notifyBodyBreak"),
-        },
-      });
+      // 勉強中のみローカル通知。ホームからのプラン保存では張らない
+      if (sessionStartedAt != null) {
+        await syncStudySplitLocalNotifications({
+          rows: cleaned,
+          sessionStartedAt,
+          resolveSubject: (row) => labelFor(row, ""),
+          copy: {
+            title: t("studySplit.notifyTitle"),
+            bodyForSubject: (subject) =>
+              t("studySplit.notifyBodySubject", { subject }),
+            bodyGeneric: t("studySplit.notifyBodyGeneric"),
+            untitledSubject: t("studySplit.subjectPlaceholder"),
+            titleBreak: t("studySplit.notifyTitleBreak"),
+            bodyBreak: t("studySplit.notifyBodyBreak"),
+          },
+        });
+      } else {
+        const { cancelStudySplitLocalNotifications } = await import(
+          "@/lib/studySplit/notifications"
+        );
+        await cancelStudySplitLocalNotifications();
+      }
       onSaved(cleaned);
       onClose();
     } finally {

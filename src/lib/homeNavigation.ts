@@ -12,6 +12,7 @@ import {
   isReservationPast,
 } from "@/lib/studyPickup";
 import { persistSessionSnapshot } from "@/lib/sessionRestore";
+import { clearStudySplitState } from "@/lib/studySplit/storage";
 import { useAppStore } from "@/store/useAppStore";
 
 let allowHomeUntilMs = 0;
@@ -19,8 +20,9 @@ let allowHomeUntilMs = 0;
 let continueDismissedAtMs = 0;
 
 /**
- * ホームに戻った瞬間：勉強内容 / この後やる勉強の予定を空にする。
+ * ホームに戻った瞬間：勉強内容 / この後やる勉強の予定 / カスタム予定表を空にする。
  * ただし予約済み（開始済みで、まだ時刻到来前）の間は内容を残す。
+ * カスタム予定表の寿命は勉強内容と揃える（セッション終了では消さない）。
  */
 function resetStudyContentOnHomeReturn(): void {
   try {
@@ -33,6 +35,13 @@ function resetStudyContentOnHomeReturn(): void {
     if (bookedWaiting) return;
 
     state.setStudyPickupTasks(emptyAfterTaskRows());
+    // カスタム予定表も勉強内容と同じクリア条件（ローカル通知のみ。Push 経路は触らない）
+    clearStudySplitState();
+    void import("@/lib/studySplit/notifications").then(
+      ({ cancelStudySplitLocalNotifications }) => {
+        void cancelStudySplitLocalNotifications();
+      }
+    );
   } catch {
     /* hydrate 前など */
   }

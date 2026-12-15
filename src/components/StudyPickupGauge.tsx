@@ -1,9 +1,16 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { StudyPickupContentSheet } from "@/components/StudyPickupContentSheet";
 import { StudyPickupScheduleSheet } from "@/components/StudyPickupScheduleSheet";
+import { StudySplitCustomizeModal } from "@/components/StudySplitCustomizeModal";
+import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/components/LocaleProvider";
 import { useStudyPickupBooking } from "@/hooks/useStudyPickupBooking";
+import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
+import { loadStudySplitState } from "@/lib/studySplit/storage";
+import type { StudySplitRow } from "@/lib/studySplit/types";
+import { useAppStore } from "@/store/useAppStore";
 
 function ChevronIcon() {
   return (
@@ -27,7 +34,39 @@ function ChevronIcon() {
  */
 export function StudyPickupGauge() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const booking = useStudyPickupBooking();
+  const profileSubjects = useAppStore((s) => s.profile.subjects);
+  const studyingStartedAt = useAppStore((s) => s.studyingStartedAt);
+  const isStudying = useAppStore((s) => s.isStudying);
+
+  const splitUserId = user?.uid ?? "guest";
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customRows, setCustomRows] = useState<StudySplitRow[]>([]);
+  const [customFilled, setCustomFilled] = useState(false);
+
+  const subjectOptions = useMemo(
+    () =>
+      profileSubjects
+        .filter((s) => s.name.trim())
+        .map((s) => ({ id: s.id, name: s.name })),
+    [profileSubjects]
+  );
+
+  const refreshCustomPlan = () => {
+    const saved = loadStudySplitState(splitUserId);
+    setCustomRows(saved?.rows ?? []);
+    setCustomFilled(Boolean(saved?.rows?.length));
+  };
+
+  useEffect(() => {
+    const saved = loadStudySplitState(splitUserId);
+    setCustomRows(saved?.rows ?? []);
+    setCustomFilled(Boolean(saved?.rows?.length));
+  }, [splitUserId]);
+
+  const activeSessionStartedAt =
+    isStudying && studyingStartedAt != null ? studyingStartedAt : null;
 
   return (
     <>
@@ -131,12 +170,18 @@ export function StudyPickupGauge() {
           })}
           <button
             type="button"
-            className={`pickup-card__tab${
-              booking.hasTasks ? " pickup-card__tab--filled" : ""
+            className={`pickup-card__tab v4-btn-tap${
+              customFilled ? " pickup-card__tab--filled" : ""
             }`}
-            aria-disabled="true"
+            aria-label={t("studyPickup.openCustomAria")}
+            aria-pressed={customFilled}
+            onClick={() => {
+              emitTapFeedback("study");
+              refreshCustomPlan();
+              setCustomOpen(true);
+            }}
           >
-            {t("studyPickup.tasksButton")}
+            {t("studyPickup.customButton")}
           </button>
         </div>
 
@@ -298,6 +343,18 @@ export function StudyPickupGauge() {
         onClose={() => {
           booking.setContentOpen(false);
           booking.setShowIncomplete(false);
+        }}
+      />
+      <StudySplitCustomizeModal
+        open={customOpen}
+        onClose={() => setCustomOpen(false)}
+        userId={splitUserId}
+        sessionStartedAt={activeSessionStartedAt}
+        initialRows={customRows}
+        subjects={subjectOptions}
+        onSaved={(rows) => {
+          setCustomRows(rows);
+          setCustomFilled(rows.length > 0);
         }}
       />
     </>

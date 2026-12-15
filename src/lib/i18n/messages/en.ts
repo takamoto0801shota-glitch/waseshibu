@@ -835,6 +835,7 @@ export const en: MessageTree = {
     customizeAria: "Customize study splits",
     eyebrow: "STUDY SPLIT",
     title: "Upcoming schedule",
+    subtitle: "Long-press to reorder",
     durationSuffix: "min",
     minutesAria: "Block duration in minutes (row {n})",
     reorderAria: "Long-press to reorder (row {n})",

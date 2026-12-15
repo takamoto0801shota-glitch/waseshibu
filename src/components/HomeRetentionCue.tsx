@@ -9,21 +9,16 @@ import {
   daysSinceLastStudy,
   resolveRetentionTone,
 } from "@/lib/streak";
-import {
-  buildWeekStreakBar,
-  countRemainingWeekDays,
-  resolveFirstUseDate,
-} from "@/lib/weekStreakBar";
 import { useAppStore } from "@/store/useAppStore";
 
 /**
- * ホームの継続シグナル（連続・やさしい復帰・テストまでの歩み）。
+ * ホームの継続シグナル（やさしい復帰・テストまでの歩み）。
+ * デイリーストリーク表示は SessionProofReveal 側に任せ、ホームでは出さない。
  * 復帰は UI のみ（delivery-lock / no-spam のため新 Push なし）。
  */
 export function HomeRetentionCue() {
   const { t } = useTranslation();
   const dailyRecords = useAppStore((s) => s.dailyRecords);
-  const setupLockedAt = useAppStore((s) => s.setupLockedAt);
   const testDate = useAppStore((s) => s.profile.testDate);
   const studyPickup = useAppStore((s) => s.studyPickup);
   const autoReturnFiredRef = useRef(false);
@@ -44,14 +39,6 @@ export function HomeRetentionCue() {
     () => daysSinceLastStudy(dailyRecords),
     [dailyRecords]
   );
-  const days = useMemo(() => {
-    const firstUseDate = resolveFirstUseDate({
-      setupLockedAt,
-      records: dailyRecords,
-    });
-    return buildWeekStreakBar({ firstUseDate, records: dailyRecords });
-  }, [dailyRecords, setupLockedAt]);
-  const remaining = countRemainingWeekDays(days);
   const daysLeft = getDaysUntilTest(testDate ?? "");
   const isReturning = tone === "returning";
 
@@ -124,41 +111,6 @@ export function HomeRetentionCue() {
           {t("home.retentionOpenBanner")}
         </p>
       ) : null}
-
-      <div className="home-retention-cue__head">
-        <p className="home-retention-cue__eyebrow">
-          {t("complete.weekStreakTitle")}
-        </p>
-        <p className="home-retention-cue__status">
-          {remaining === 0
-            ? t("complete.weekStreakComplete")
-            : t("complete.weekStreakHint", { n: remaining })}
-        </p>
-      </div>
-
-      <div
-        className="home-retention-cue__dots"
-        role="list"
-        aria-label={t("complete.weekStreakAria")}
-      >
-        {days.map((day) => (
-          <div
-            key={day.date}
-            role="listitem"
-            className={`home-retention-cue__day${
-              day.done ? " home-retention-cue__day--done" : ""
-            }${day.isToday ? " home-retention-cue__day--today" : ""}`}
-            title={t(`complete.weekdays.${day.weekdayKey}`)}
-          >
-            <span className="home-retention-cue__weekday">
-              {t(`complete.weekdays.${day.weekdayKey}`)}
-            </span>
-            <span className="home-retention-cue__mark" aria-hidden>
-              {day.done ? "✓" : "·"}
-            </span>
-          </div>
-        ))}
-      </div>
 
       <p className="home-retention-cue__message">{message}</p>
 

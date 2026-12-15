@@ -1,5 +1,7 @@
 # Railway デプロイ設定（Next.js）
 # https://docs.railway.com/guides/nextjs
+#
+# リージョン: Supabase と近いリージョンを選ぶ（詳細: docs/インフラ.md）
 
 [build]
 builder = "NIXPACKS"
@@ -7,7 +9,7 @@ buildCommand = "npm run build"
 
 [deploy]
 startCommand = "npm run start"
-healthcheckPath = "/"
+healthcheckPath = "/api/health"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"
-restartPolicyMaxRetries = 3
+restartPolicyMaxRetries = 10

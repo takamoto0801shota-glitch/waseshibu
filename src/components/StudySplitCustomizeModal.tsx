@@ -93,6 +93,8 @@ export function StudySplitCustomizeModal({
   } | null>(null);
   const moveRafRef = useRef<number | null>(null);
   const pendingMoveYRef = useRef<number | null>(null);
+  /** 並べ替え後の pointerup→click で教科シートが誤開かないようにする */
+  const suppressSubjectClickRef = useRef(false);
 
   rowsRef.current = rows;
 
@@ -134,6 +136,7 @@ export function StudySplitCustomizeModal({
       pendingMoveYRef.current = null;
       dragRef.current = null;
       translateYRef.current = 0;
+      suppressSubjectClickRef.current = true;
       setDrag(null);
       setTranslateY(0);
       setHoldingIndex(null);
@@ -331,6 +334,7 @@ export function StudySplitCustomizeModal({
     const row = target.closest<HTMLElement>("[data-split-row]");
     if (!row || !listRef.current) return;
 
+    suppressSubjectClickRef.current = true;
     emitTapFeedback("study");
     const listEl = listRef.current;
     const nextDrag: DragState = {
@@ -353,13 +357,14 @@ export function StudySplitCustomizeModal({
     }
   };
 
-  /** 分数入力・教科ボタン・削除はドラッグ開始しない */
+  /**
+   * 分数入力・削除だけドラッグ開始しない。
+   * 教科ボタンは休憩バッジ同様バー本体としてドラッグ可能（短タップで教科選択）。
+   */
   const isBarControlTarget = (target: EventTarget | null) => {
     if (!(target instanceof Element)) return false;
     return Boolean(
-      target.closest(
-        "input, textarea, select, .study-split-modal__subject-btn, .study-split-modal__remove"
-      )
+      target.closest("input, textarea, select, .study-split-modal__remove")
     );
   };
 
@@ -372,6 +377,7 @@ export function StudySplitCustomizeModal({
     if (event.button != null && event.button !== 0) return;
 
     event.preventDefault();
+    suppressSubjectClickRef.current = false;
     clearLongPress();
     const target = event.currentTarget;
     setHoldingIndex(index);
@@ -629,7 +635,7 @@ export function StudySplitCustomizeModal({
                           ) : (
                             <button
                               type="button"
-                              className={`study-split-modal__subject-btn${
+                              className={`study-split-modal__subject-btn touch-effect-none${
                                 hasSubject
                                   ? " study-split-modal__subject-btn--selected"
                                   : ""
@@ -640,6 +646,10 @@ export function StudySplitCustomizeModal({
                               })}
                               disabled={Boolean(drag)}
                               onClick={() => {
+                                if (suppressSubjectClickRef.current) {
+                                  suppressSubjectClickRef.current = false;
+                                  return;
+                                }
                                 emitTapFeedback("study");
                                 setPickerForId(row.id);
                               }}

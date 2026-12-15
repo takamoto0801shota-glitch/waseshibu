@@ -184,7 +184,6 @@ export const en: MessageTree = {
   },
   focusShield: {
     chip: "Focus shield",
-    stayHint: "Just stay with the desk for now",
     holdbackTitle: "One more moment?",
     holdbackBody:
       "What you’ve done so far is saved. You can pause before ending.",

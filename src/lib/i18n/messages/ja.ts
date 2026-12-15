@@ -175,6 +175,8 @@ export const ja: MessageTree = {
     retentionTestPace: "テストまであと{left}日 · 直近7日で{week}日勉強した",
     retentionCtaBook: "予約カードを見る",
     retentionCtaBooked: "予約を確認する",
+    retentionCtaReturn: "やさしく、予約から戻ろう",
+    retentionReturnHint: "Pushは増やさず、ここからいつでも戻れるよ。",
   },
   records: {
     history: "これまでの記録",
@@ -207,6 +209,8 @@ export const ja: MessageTree = {
     tasksButton: "勉強内容",
     setupButton: "勉強内容を決める",
     openContentAria: "勉強内容を決める",
+    memoryTasksCta: "前回の内容を入れる",
+    memoryTimeHint: "前回は {time}",
     startButton: "開始する",
     bookedButton: "予約済み",
     cancelBooking: "キャンセル",
@@ -277,6 +281,9 @@ export const ja: MessageTree = {
     skipHome: "今はしない",
     goHome: "ホームへ →",
     bookedEyebrow: "予約済み",
+    memoryTimeHint: "前回の時刻 {time} を入れておいたよ",
+    memoryTasksHint: "前回の勉強内容を入れておいたよ",
+    memoryTasksCta: "前回の内容を入れる",
   },
   sessionReflection: {
     chip: "今回の集中",

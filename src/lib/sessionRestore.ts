@@ -27,6 +27,10 @@ import {
   mergeCosmosProgressPreferMax,
   mergeDailyRecordsPreferMax,
 } from "@/lib/progressPersist";
+import {
+  mergeStudyBookingMemoryPreferNewest,
+  normalizeStudyBookingMemory,
+} from "@/lib/studyBookingMemory";
 import { enforceSetupLock } from "@/lib/userData";
 import { applyCloudStateToStore } from "@/lib/storeHydrate";
 import { shouldPersistAppData } from "@/lib/guestMode";
@@ -148,6 +152,12 @@ export function mergeHydratedAppState(
     merged.dailyRecords,
     archivedRecords
   );
+  const studyBookingMemory = mergeStudyBookingMemoryPreferNewest(
+    normalizeStudyBookingMemory(cloud.studyBookingMemory),
+    normalizeStudyBookingMemory(backup?.studyBookingMemory),
+    normalizeStudyBookingMemory(inMemory.studyBookingMemory),
+    normalizeStudyBookingMemory(merged.studyBookingMemory)
+  );
   if (uid) {
     archiveCosmosProgress(uid, cosmos);
     archiveDailyRecords(uid, dailyRecords);
@@ -157,6 +167,7 @@ export function mergeHydratedAppState(
     ...merged,
     cosmos,
     dailyRecords,
+    studyBookingMemory,
   });
 }
 
@@ -245,6 +256,7 @@ export function pickCloudStateFromStore(): CloudAppState {
     plan: s.plan,
     dailyRecords: s.dailyRecords,
     sessionReflections: s.sessionReflections,
+    studyBookingMemory: s.studyBookingMemory,
     currentBlock: s.currentBlock,
     sessionPhase: s.sessionPhase,
     remainingSeconds: s.remainingSeconds,

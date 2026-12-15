@@ -11,6 +11,12 @@ import {
   reconcileStudyPickupPushFromStore,
 } from "@/lib/notifications/notificationService";
 import {
+  formatMemoryClockLabel,
+  memoryHasSuggestableTasks,
+  resolveSuggestedClock,
+  resolveSuggestedTasks,
+} from "@/lib/studyBookingMemory";
+import {
   formatPickupRemainingMs,
   isReservationPast,
   reservationFireAtMs,
@@ -26,9 +32,6 @@ const MIN_BREAK_MS = MIN_BREAK_MINUTES * 60_000;
 
 export type PickupDayChoice = "today" | "tomorrow";
 export type IncompleteField = "day" | "time" | "tasks";
-
-const DEFAULT_HOUR = 19;
-const DEFAULT_MINUTE = 0;
 
 function dateForDay(day: PickupDayChoice): string {
   return day === "tomorrow" ? tomorrowStrLocal() : todayStrLocal();
@@ -49,14 +52,22 @@ export function useStudyPickupBooking() {
   const { t } = useTranslation();
   const reservation = useAppStore((s) => s.studyPickup);
   const studyPickupTasks = useAppStore((s) => s.studyPickupTasks);
+  const studyBookingMemory = useAppStore((s) => s.studyBookingMemory);
   const studyPickupAwaitingContinue = useAppStore(
     (s) => s.studyPickupAwaitingContinue
   );
   const setStudyPickupReservation = useAppStore(
     (s) => s.setStudyPickupReservation
   );
+  const setStudyPickupTasks = useAppStore((s) => s.setStudyPickupTasks);
+  const rememberStudyBooking = useAppStore((s) => s.rememberStudyBooking);
   const setStudyPickupAwaitingContinue = useAppStore(
     (s) => s.setStudyPickupAwaitingContinue
+  );
+
+  const suggestedClock = useMemo(
+    () => resolveSuggestedClock(studyBookingMemory),
+    [studyBookingMemory]
   );
 
   const [dayChoice, setDayChoice] = useState<PickupDayChoice | null>(null);
@@ -64,6 +75,8 @@ export function useStudyPickupBooking() {
   const [minute, setMinute] = useState<number | null>(null);
   const [dayTouched, setDayTouched] = useState(false);
   const [timeTouched, setTimeTouched] = useState(false);
+  const [memoryTimeApplied, setMemoryTimeApplied] = useState(false);
+  const [memoryTasksApplied, setMemoryTasksApplied] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [contentOpen, setContentOpen] = useState(false);
@@ -95,6 +108,45 @@ export function useStudyPickupBooking() {
     if (dayChoice != null) return;
     setDayChoice("tomorrow");
   }, [onBookNextPage, reservation, dayChoice]);
+
+  // Slice 3: 履歴の時刻を下書きデフォルトに（予約済みでないとき）
+  useEffect(() => {
+    if (isBooked) return;
+    if (timeTouched || hour != null || minute != null) return;
+    if (!suggestedClock.fromMemory) return;
+    setHour(suggestedClock.hour);
+    setMinute(suggestedClock.minute);
+    setTimeTouched(true);
+    setMemoryTimeApplied(true);
+  }, [
+    isBooked,
+    timeTouched,
+    hour,
+    minute,
+    suggestedClock.fromMemory,
+    suggestedClock.hour,
+    suggestedClock.minute,
+  ]);
+
+  // Slice 3: book-next では空の内容を履歴から1回だけ自動投入（ホームはチップで明示適用）
+  useEffect(() => {
+    if (!onBookNextPage || isBooked || memoryTasksApplied) return;
+    if (hasCompleteAfterTaskRow(studyPickupTasks)) return;
+    const suggested = resolveSuggestedTasks(
+      studyBookingMemory,
+      studyPickupTasks
+    );
+    if (!suggested) return;
+    setStudyPickupTasks(suggested);
+    setMemoryTasksApplied(true);
+  }, [
+    onBookNextPage,
+    isBooked,
+    memoryTasksApplied,
+    studyPickupTasks,
+    studyBookingMemory,
+    setStudyPickupTasks,
+  ]);
 
   useEffect(() => {
     if (!isBooked) return;
@@ -149,6 +201,11 @@ export function useStudyPickupBooking() {
   const hasTime = timeTouched && hour != null && minute != null;
   const hasTasks = hasCompleteAfterTaskRow(studyPickupTasks);
 
+  const canSuggestTasks =
+    !isBooked &&
+    !hasTasks &&
+    memoryHasSuggestableTasks(studyBookingMemory);
+
   const incomplete = useMemo(() => {
     const fields: IncompleteField[] = [];
     if (!hasDay) fields.push("day");
@@ -179,7 +236,9 @@ export function useStudyPickupBooking() {
   const clockLabel =
     hour != null && minute != null
       ? `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
-      : `${String(DEFAULT_HOUR).padStart(2, "0")}:${String(DEFAULT_MINUTE).padStart(2, "0")}`;
+      : `${String(suggestedClock.hour).padStart(2, "0")}:${String(suggestedClock.minute).padStart(2, "0")}`;
+
+  const memoryClockLabel = formatMemoryClockLabel(studyBookingMemory);
 
   const remainingLabel = useMemo(() => {
     if (!reservation || !isBooked) return null;
@@ -228,6 +287,19 @@ export function useStudyPickupBooking() {
     setShowIncomplete(false);
   };
 
+  const applyMemoryTasks = () => {
+    const suggested = resolveSuggestedTasks(
+      studyBookingMemory,
+      studyPickupTasks
+    );
+    if (!suggested) return false;
+    emitTapFeedback("study");
+    setStudyPickupTasks(suggested);
+    setMemoryTasksApplied(true);
+    setShowIncomplete(false);
+    return true;
+  };
+
   const bookReservation = () => {
     if (!canBook || dayChoice == null || hour == null || minute == null) {
       emitTapFeedback("light");
@@ -258,6 +330,12 @@ export function useStudyPickupBooking() {
     emitTapFeedback("reward");
     setShowIncomplete(false);
     setShowMinBreakHint(false);
+    // Slice 3: 成功予約を履歴デフォルトに残す（Push 非変更）
+    rememberStudyBooking({
+      hour,
+      minute,
+      tasks: studyPickupTasks,
+    });
     // 短ラダー判定用 lead を予約時に固定（リロード後の残り再判定を防ぐ）
     setStudyPickupReservation({
       ...draft,
@@ -294,12 +372,19 @@ export function useStudyPickupBooking() {
           hour,
           minute,
         }
-      : null;
+      : dayChoice != null
+        ? {
+            targetDate: dateForDay(dayChoice),
+            hour: suggestedClock.hour,
+            minute: suggestedClock.minute,
+          }
+        : null;
 
   const commitSchedule = (next: StudyPickupReservation) => {
     setHour(next.hour);
     setMinute(next.minute);
     setTimeTouched(true);
+    setMemoryTimeApplied(false);
     setDayChoice(
       next.targetDate === tomorrowStrLocal() ? "tomorrow" : "today"
     );
@@ -338,6 +423,11 @@ export function useStudyPickupBooking() {
     clockLabel,
     remainingLabel,
     draftForSheet,
+    memoryClockLabel,
+    memoryTimeApplied,
+    memoryTasksApplied,
+    canSuggestTasks,
+    applyMemoryTasks,
     selectDay,
     openScheduleSheet,
     openContentSheet,

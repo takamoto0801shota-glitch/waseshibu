@@ -189,6 +189,13 @@ export function BookNextStudySetup() {
               </span>
               <ChevronIcon />
             </button>
+            {booking.memoryTimeApplied && booking.memoryClockLabel ? (
+              <p className="book-next-memory-hint">
+                {t("bookNext.memoryTimeHint", {
+                  time: booking.memoryClockLabel,
+                })}
+              </p>
+            ) : null}
           </section>
 
           <section className="book-next-block">
@@ -213,6 +220,20 @@ export function BookNextStudySetup() {
               </span>
               <ChevronIcon />
             </button>
+            {booking.memoryTasksApplied && booking.hasTasks ? (
+              <p className="book-next-memory-hint">
+                {t("bookNext.memoryTasksHint")}
+              </p>
+            ) : null}
+            {booking.canSuggestTasks ? (
+              <button
+                type="button"
+                className="book-next-memory-cta v4-btn-tap"
+                onClick={() => booking.applyMemoryTasks()}
+              >
+                {t("bookNext.memoryTasksCta")}
+              </button>
+            ) : null}
           </section>
 
           <section className="book-next-block">

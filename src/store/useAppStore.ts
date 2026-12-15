@@ -13,6 +13,10 @@ import {
   type SessionOutcome,
   type SessionReflection,
 } from "@/lib/sessionReflection";
+import {
+  buildStudyBookingMemory,
+  type StudyBookingMemory,
+} from "@/lib/studyBookingMemory";
 import { defaultProfile } from "@/lib/userData";
 import { MERGED_REWARD_STEP_ID } from "@/lib/roadmapPlanner";
 import {
@@ -298,6 +302,8 @@ interface AppState {
   studyPickup: StudyPickupReservation | null;
   /** 先行お迎えの勉強内容 */
   studyPickupTasks: AfterTaskRow[];
+  /** Slice 3: 直近成功予約の時刻・内容（ホーム戻りクリア後も残す） */
+  studyBookingMemory: StudyBookingMemory | null;
   /** 予約時刻到来後、開始待ち */
   studyPickupAwaitingContinue: boolean;
 
@@ -385,6 +391,11 @@ interface AppState {
   rebuildCosmosPlanet: (id: PlanetId) => void;
   setStudyPickupReservation: (reservation: StudyPickupReservation | null) => void;
   setStudyPickupTasks: (rows: AfterTaskRow[]) => void;
+  rememberStudyBooking: (input: {
+    hour: number;
+    minute: number;
+    tasks: AfterTaskRow[];
+  }) => void;
   setStudyPickupAwaitingContinue: (value: boolean) => void;
 }
 
@@ -486,6 +497,7 @@ const initialState = {
   pendingStudyCompletionReward: null as StudyCompletionReward | null,
   studyPickup: null as StudyPickupReservation | null,
   studyPickupTasks: emptyAfterTaskRows(),
+  studyBookingMemory: null as StudyBookingMemory | null,
   studyPickupAwaitingContinue: false,
 };
 
@@ -1921,6 +1933,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
         syncStudyPickupTasksSideEffects(normalized, { force: true });
         set({ studyPickupTasks: normalized });
       },
+
+      rememberStudyBooking: ({ hour, minute, tasks }) =>
+        set({
+          studyBookingMemory: buildStudyBookingMemory({ hour, minute, tasks }),
+        }),
 
       setStudyPickupAwaitingContinue: (value) =>
         set({ studyPickupAwaitingContinue: value }),

@@ -17,6 +17,10 @@ import {
   normalizeSessionReflections,
 } from "@/lib/sessionReflection";
 import {
+  mergeStudyBookingMemoryPreferNewest,
+  normalizeStudyBookingMemory,
+} from "@/lib/studyBookingMemory";
+import {
   mergeCosmosProgressPreferMax,
   mergeDailyRecordsPreferMax,
 } from "@/lib/progressPersist";
@@ -101,6 +105,10 @@ export function applyCloudStateToStore(state: CloudAppState): void {
     current.sessionReflections,
     normalizeSessionReflections(locked.sessionReflections)
   );
+  const studyBookingMemory = mergeStudyBookingMemoryPreferNewest(
+    current.studyBookingMemory,
+    normalizeStudyBookingMemory(locked.studyBookingMemory)
+  );
 
   useAppStore.setState({
     setupLockedAt: locked.setupLockedAt ?? null,
@@ -114,6 +122,7 @@ export function applyCloudStateToStore(state: CloudAppState): void {
     plan: keepLocalFreeTime ? current.plan ?? plan : plan,
     dailyRecords,
     sessionReflections,
+    studyBookingMemory,
     currentBlock: keepLocalFreeTime ? current.currentBlock : locked.currentBlock,
     sessionPhase: keepLocalFreeTime
       ? current.sessionPhase

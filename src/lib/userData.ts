@@ -26,6 +26,10 @@ import {
   mergeSessionReflectionsPreferNewest,
   normalizeSessionReflections,
 } from "@/lib/sessionReflection";
+import {
+  mergeStudyBookingMemoryPreferNewest,
+  normalizeStudyBookingMemory,
+} from "@/lib/studyBookingMemory";
 import { normalizeOpenEndedPlan } from "@/lib/openEndedPlan";
 import { normalizeDailyPlan } from "@/lib/planGenerator";
 import { normalizeMode, optimizeRhythmForBudget } from "@/lib/rhythmCoach";
@@ -64,6 +68,7 @@ export function defaultCloudState(): CloudAppState {
     plan: null,
     dailyRecords: [],
     sessionReflections: [],
+    studyBookingMemory: null,
     currentBlock: null,
     sessionPhase: null,
     remainingSeconds: 0,
@@ -241,6 +246,7 @@ export function normalizeCloudState(raw: CloudAppState): CloudAppState {
       : null,
     dailyRecords: raw.dailyRecords ?? [],
     sessionReflections: normalizeSessionReflections(raw.sessionReflections),
+    studyBookingMemory: normalizeStudyBookingMemory(raw.studyBookingMemory),
     currentBlock: raw.currentBlock ?? null,
     sessionPhase: raw.sessionPhase ?? null,
     remainingSeconds: raw.remainingSeconds ?? 0,
@@ -387,6 +393,10 @@ export async function saveUserData(
       sessionReflections: mergeSessionReflectionsPreferNewest(
         prev.sessionReflections,
         toSave.sessionReflections
+      ),
+      studyBookingMemory: mergeStudyBookingMemoryPreferNewest(
+        prev.studyBookingMemory,
+        toSave.studyBookingMemory
       ),
     });
   }

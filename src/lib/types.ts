@@ -257,6 +257,11 @@ export interface CloudAppState {
   studyPickup?: StudyPickupReservation | null;
   /** 先行お迎えの勉強内容 */
   studyPickupTasks?: AfterTaskRow[];
+  /**
+   * Slice 3: 直近の成功予約（時刻＋内容）。ホーム戻りで tasks を消しても残す。
+   * 新Pushなし。デフォルト提案専用。
+   */
+  studyBookingMemory?: import("@/lib/studyBookingMemory").StudyBookingMemory | null;
   /** 予約時刻到来後、開始待ち */
   studyPickupAwaitingContinue?: boolean;
   /** セッション保存の最終時刻（ms）。マージ時に新しい方を優先 */

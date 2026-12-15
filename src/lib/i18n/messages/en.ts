@@ -178,6 +178,8 @@ export const en: MessageTree = {
     retentionTestPace: "{left} days to the test · studied {week} of the last 7 days",
     retentionCtaBook: "See booking card",
     retentionCtaBooked: "Check your booking",
+    retentionCtaReturn: "Ease back in with a booking",
+    retentionReturnHint: "No extra push — you can return from here anytime.",
   },
   records: {
     history: "History",
@@ -210,6 +212,8 @@ export const en: MessageTree = {
     tasksButton: "Study plan",
     setupButton: "Decide what to study",
     openContentAria: "Decide what to study",
+    memoryTasksCta: "Use last study plan",
+    memoryTimeHint: "Last time {time}",
     startButton: "Start",
     bookedButton: "Booked",
     cancelBooking: "Cancel",
@@ -282,6 +286,9 @@ export const en: MessageTree = {
     skipHome: "Not now",
     goHome: "Go home →",
     bookedEyebrow: "Booked",
+    memoryTimeHint: "Filled in your last time {time}",
+    memoryTasksHint: "Filled in your last study plan",
+    memoryTasksCta: "Use last study plan",
   },
   sessionReflection: {
     chip: "This focus",

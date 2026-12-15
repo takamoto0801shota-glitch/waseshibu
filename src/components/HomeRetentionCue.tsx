@@ -52,6 +52,7 @@ export function HomeRetentionCue() {
   }, [dailyRecords, setupLockedAt]);
   const remaining = countRemainingWeekDays(days);
   const daysLeft = getDaysUntilTest(testDate ?? "");
+  const isReturning = tone === "returning";
 
   const message = (() => {
     switch (tone) {
@@ -77,9 +78,20 @@ export function HomeRetentionCue() {
     if (el instanceof HTMLElement) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("pickup-card--cue-flash");
+      if (isReturning) {
+        el.classList.add("pickup-card--cue-flash-strong");
+      }
       window.setTimeout(() => {
         el.classList.remove("pickup-card--cue-flash");
-      }, 1200);
+        el.classList.remove("pickup-card--cue-flash-strong");
+      }, isReturning ? 1800 : 1200);
+      // 予約カード内の時刻行へフォーカスを寄せ、復帰の次の一手を明確にする
+      const timeRow = el.querySelector(".pickup-card__row");
+      if (timeRow instanceof HTMLElement) {
+        window.setTimeout(() => {
+          timeRow.focus({ preventScroll: true });
+        }, 350);
+      }
     }
   };
 
@@ -89,7 +101,9 @@ export function HomeRetentionCue() {
 
   return (
     <section
-      className="home-retention-cue"
+      className={`home-retention-cue${
+        isReturning ? " home-retention-cue--returning" : ""
+      }`}
       aria-label={t("home.retentionAria")}
     >
       <div className="home-retention-cue__head">
@@ -129,6 +143,12 @@ export function HomeRetentionCue() {
 
       <p className="home-retention-cue__message">{message}</p>
 
+      {isReturning ? (
+        <p className="home-retention-cue__return-hint">
+          {t("home.retentionReturnHint")}
+        </p>
+      ) : null}
+
       {daysLeft != null && daysLeft >= 0 ? (
         <p className="home-retention-cue__test">
           {t("home.retentionTestPace", {
@@ -141,12 +161,16 @@ export function HomeRetentionCue() {
       {showBookCta ? (
         <button
           type="button"
-          className="home-retention-cue__cta v4-btn-tap"
+          className={`home-retention-cue__cta v4-btn-tap${
+            isReturning ? " home-retention-cue__cta--return" : ""
+          }`}
           onClick={focusPickup}
         >
           {hasBooking
             ? t("home.retentionCtaBooked")
-            : t("home.retentionCtaBook")}
+            : isReturning
+              ? t("home.retentionCtaReturn")
+              : t("home.retentionCtaBook")}
         </button>
       ) : null}
     </section>

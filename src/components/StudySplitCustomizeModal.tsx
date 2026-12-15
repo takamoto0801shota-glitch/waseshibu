@@ -26,6 +26,7 @@ import {
   sanitizeStudySplitRows,
 } from "@/lib/studySplit/model";
 import { syncStudySplitLocalNotifications } from "@/lib/studySplit/notifications";
+import { buildStudySplitNotifyCopy } from "@/lib/studySplit/notifyCopy";
 import {
   clearStudySplitState,
   saveStudySplitState,
@@ -439,15 +440,7 @@ export function StudySplitCustomizeModal({
           rows: cleaned,
           sessionStartedAt,
           resolveSubject: (row) => labelFor(row, ""),
-          copy: {
-            title: t("studySplit.notifyTitle"),
-            bodyForSubject: (subject) =>
-              t("studySplit.notifyBodySubject", { subject }),
-            bodyGeneric: t("studySplit.notifyBodyGeneric"),
-            untitledSubject: t("studySplit.subjectPlaceholder"),
-            titleBreak: t("studySplit.notifyTitleBreak"),
-            bodyBreak: t("studySplit.notifyBodyBreak"),
-          },
+          copy: buildStudySplitNotifyCopy(t),
         });
       } else {
         const { cancelStudySplitLocalNotifications } = await import(

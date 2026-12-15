@@ -857,11 +857,24 @@ export const ja: MessageTree = {
     removeRow: "この区切りを削除",
     clear: "クリア",
     save: "この内容で予約",
+    /** @deprecated AR-19 以降は studyEnded* / breakEnded* を使用 */
     notifyTitle: "勉強の区切りです",
     notifyBodySubject: "ここからは「{subject}」の時間です",
     notifyBodyGeneric: "区切りの時間です。次の教科へ移りましょう",
     notifyTitleBreak: "休憩の時間です",
     notifyBodyBreak: "少し休んで、また戻りましょう",
+    studyEndedTitle: "{n}分間（“{subject}”）経過しました",
+    studyEndedTitleGeneric: "{n}分間の勉強が終わりました",
+    studyEndedBodyWithBreak: "お疲れ様です！{n}分間の休憩に入りましょう",
+    studyEndedBodyNoBreak:
+      "お疲れ様です！このまま続けますか？それとも休憩に入りますか？どちらも設定できます",
+    breakEndedTitle: "{n}分間の休憩が終わりました",
+    breakEndedBodyWithStudy:
+      "次は「{subject}」です。ゆっくり戻って、{n}分間やってみましょう",
+    breakEndedBodyStudyGeneric:
+      "休憩おつかれさま。次の勉強（{n}分間）に戻りましょう",
+    breakEndedBodyNoNext:
+      "休憩おつかれさま。このまま続けるか、予定を見直せます",
     liveRailAria: "このあとの予定",
     liveRailEyebrow: "このあと",
     liveNow: "いま",

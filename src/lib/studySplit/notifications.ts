@@ -6,13 +6,9 @@
  *   （`CapNativeHost` がネイティブ時に Capacitor provider へ差し替え済み）
  * - **不採用**: サーバー Push / `scheduled_pushes` / ladder prepare・dispatch
  *
- * ## 理由
- * 1. `.cursor/rules/push-delivery-lock.mdc` — 到達済みの予約・ラダー経路を
- *    明示依頼なしに触らない。区切りはユーザー任意の中盤リマインダーで、
- *    お迎え／自由時間ラダーとは別系統。
- * 2. 既存 Local API で ID 単位の cancel→schedule ができ、二重予約を防げる。
- * 3. Web では scheduleLocal が no-op（false）。UI・永続化は動き、端末通知は
- *    ネイティブ時のみ。
+ * ## 発火タイミング（AR-19）
+ * - 各ブロックの**終了時刻**（start fireAtMs + duration）
+ * - 勉強終了／休憩終了で文言を分岐（`buildStudySplitEndNotifications`）
  *
  * ## no-spam
  * - 行上限 `STUDY_SPLIT_MAX_ROWS`（8）
@@ -29,8 +25,14 @@ import {
   STUDY_SPLIT_LOCAL_ID_BASE,
   STUDY_SPLIT_MAX_ROWS,
 } from "./constants";
+import {
+  buildStudySplitEndNotifications,
+  type StudySplitEndNotifyCopy,
+} from "./endNotify";
 import { sanitizeStudySplitRows } from "./model";
 import type { StudySplitRow } from "./types";
+
+export type { StudySplitEndNotifyCopy as StudySplitNotifyCopy } from "./endNotify";
 
 export function studySplitLocalNotificationIds(): number[] {
   return Array.from(
@@ -45,18 +47,9 @@ export async function cancelStudySplitLocalNotifications(): Promise<void> {
   await provider.cancelLocal(studySplitLocalNotificationIds());
 }
 
-export type StudySplitNotifyCopy = {
-  title: string;
-  bodyForSubject: (subject: string) => string;
-  bodyGeneric: string;
-  untitledSubject: string;
-  titleBreak: string;
-  bodyBreak: string;
-};
-
 /**
  * 現在の区切り行をローカル通知へ反映する。
- * fireAt は sessionStartedAt からの累積（各ブロック開始）。
+ * 各ブロック終了時刻に1通（文言は endNotify）。
  * @returns 実際に schedule できた件数（ネイティブ＋権限あり時）
  */
 export async function syncStudySplitLocalNotifications(input: {
@@ -64,7 +57,7 @@ export async function syncStudySplitLocalNotifications(input: {
   sessionStartedAt: number;
   nowMs?: number;
   resolveSubject: (row: StudySplitRow) => string;
-  copy: StudySplitNotifyCopy;
+  copy: StudySplitEndNotifyCopy;
 }): Promise<number> {
   const provider = getNotificationProvider();
   await cancelStudySplitLocalNotifications();
@@ -72,38 +65,35 @@ export async function syncStudySplitLocalNotifications(input: {
   if (!provider.scheduleLocal) return 0;
 
   const now = input.nowMs ?? Date.now();
-  const rows = sanitizeStudySplitRows(
-    input.rows,
-    input.sessionStartedAt
-  ).filter((row) => row.fireAtMs > now + 500);
+  const rows = sanitizeStudySplitRows(input.rows, input.sessionStartedAt);
+  const planned = buildStudySplitEndNotifications({
+    rows,
+    resolveSubject: input.resolveSubject,
+    copy: input.copy,
+    nowMs: now,
+  });
 
   let scheduled = 0;
   let earliestAllowed = now + 1_500;
 
-  for (let i = 0; i < rows.length; i += 1) {
-    const row = rows[i]!;
-    const atMs = Math.max(row.fireAtMs, earliestAllowed);
+  for (let i = 0; i < planned.length; i += 1) {
+    const item = planned[i]!;
+    const atMs = Math.max(item.atMs, earliestAllowed);
     earliestAllowed = atMs + NOTIFICATION_MIN_GAP_MS;
-
-    const isBreak = row.kind === "break";
-    const subject = isBreak ? "" : input.resolveSubject(row).trim();
-    const title = isBreak ? input.copy.titleBreak : input.copy.title;
-    const body = isBreak
-      ? input.copy.bodyBreak
-      : subject.length > 0
-        ? input.copy.bodyForSubject(subject)
-        : input.copy.bodyGeneric;
 
     const ok = await provider.scheduleLocal({
       id: STUDY_SPLIT_LOCAL_ID_BASE + i,
-      title,
-      body,
+      title: item.title,
+      body: item.body,
       atMs,
       extra: {
-        kind: isBreak ? "study_split_break" : "study_split",
-        splitId: row.id,
+        kind:
+          item.kind === "break"
+            ? "study_split_break_end"
+            : "study_split_study_end",
+        splitId: item.rowId,
         fireAtMs: atMs,
-        durationMinutes: row.durationMinutes,
+        durationMinutes: item.durationMinutes,
       },
     });
     if (ok) scheduled += 1;

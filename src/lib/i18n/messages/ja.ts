@@ -825,6 +825,7 @@ export const ja: MessageTree = {
     customizeAria: "勉強の区切りをカスタマイズ",
     eyebrow: "STUDY SPLIT",
     title: "このあとの予定表",
+    subtitle: "長押しで入れ替えができます",
     durationSuffix: "分間",
     minutesAria: "このブロックの分数（{n}行目）",
     reorderAria: "長押しで並べ替え（{n}行目）",

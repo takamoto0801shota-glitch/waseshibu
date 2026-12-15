@@ -1658,6 +1658,14 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   text-shadow: 0 0 24px rgba(120, 180, 255, 0.22);
 }
 
+.study-split-modal__subtitle {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.4;
+  color: rgba(190, 215, 240, 0.62);
+}
+
 .study-split-modal__timeline {
   position: relative;
   flex: 1 1 auto;

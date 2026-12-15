@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SessionFlowChip } from "@/components/SessionFlowChip";
+import { SessionResultCard } from "@/components/SessionResultCard";
 import { useTranslation } from "@/components/LocaleProvider";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import {
@@ -75,6 +76,8 @@ export function SessionReflectionView({
             </p>
           ) : null}
         </header>
+
+        <SessionResultCard studyMinutes={studyMinutes} />
 
         <div
           className="session-reflection-outcomes"

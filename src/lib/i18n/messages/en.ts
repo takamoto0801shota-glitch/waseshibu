@@ -180,6 +180,25 @@ export const en: MessageTree = {
     retentionCtaBooked: "Check your booking",
     retentionCtaReturn: "Ease back in with a booking",
     retentionReturnHint: "No extra push — you can return from here anytime.",
+    retentionOpenBanner: "Welcome back. Start small from your booking card.",
+  },
+  focusShield: {
+    chip: "Focus shield",
+    stayHint: "Just stay with the desk for now",
+    holdbackTitle: "One more moment?",
+    holdbackBody:
+      "What you’ve done so far is saved. You can pause before ending.",
+    stayCta: "Keep going",
+    leaveCta: "End for today",
+  },
+  sessionResult: {
+    aria: "This session’s result",
+    title: "Proof you showed up",
+    studyMinsLabel: "min done",
+    streakLabel: "day streak",
+    streakNone: "Today is day one",
+    testPace: "{left} days to the test · studied {week} of the last 7",
+    noTestDate: "You can set a test day later",
   },
   records: {
     history: "History",

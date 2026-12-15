@@ -1015,6 +1015,163 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   box-shadow: 0 0 0 1px rgba(245, 200, 120, 0.12);
 }
 
+.home-retention-cue__open-banner {
+  margin: 0 0 0.65rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(245, 200, 120, 0.32);
+  background: linear-gradient(
+    120deg,
+    rgba(245, 190, 90, 0.16),
+    rgba(40, 70, 120, 0.28)
+  );
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #ffe7b0;
+}
+
+/* Focus shield */
+.focus-session-shield {
+  margin: 0 auto 0.85rem;
+  max-width: 18rem;
+  text-align: center;
+}
+
+.focus-session-shield__chip {
+  margin: 0;
+  display: inline-block;
+  padding: 0.22rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(140, 190, 255, 0.28);
+  background: rgba(12, 22, 42, 0.65);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(200, 220, 245, 0.88);
+}
+
+.focus-session-shield__hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.4;
+  color: rgba(190, 210, 235, 0.72);
+}
+
+.studying-view--shielded .studying-view__done-quiet {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  opacity: 0.85;
+}
+
+.focus-session-holdback {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  background: rgba(4, 8, 18, 0.62);
+  backdrop-filter: blur(6px);
+}
+
+.focus-session-holdback__card {
+  width: 100%;
+  max-width: 22rem;
+  padding: 1.15rem 1.1rem 1.2rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(140, 190, 255, 0.3);
+  background: rgba(10, 18, 36, 0.94);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.focus-session-holdback__brand {
+  margin: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(180, 205, 235, 0.7);
+}
+
+.focus-session-holdback__title {
+  margin: 0.45rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 750;
+  color: rgba(245, 248, 255, 0.96);
+}
+
+.focus-session-holdback__body {
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: rgba(200, 218, 240, 0.82);
+}
+
+.focus-session-holdback__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+/* Session result card */
+.session-result-card {
+  margin: 0.85rem 0 1rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1.1rem;
+  border: 1px solid rgba(140, 190, 255, 0.26);
+  background: rgba(12, 22, 42, 0.7);
+}
+
+.session-result-card__eyebrow {
+  margin: 0 0 0.55rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(180, 205, 235, 0.72);
+}
+
+.session-result-card__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.session-result-card__cell {
+  padding: 0.65rem 0.55rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(140, 190, 255, 0.18);
+  background: rgba(8, 14, 28, 0.5);
+  text-align: center;
+}
+
+.session-result-card__value {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 750;
+  line-height: 1.1;
+  color: #ffe7b0;
+}
+
+.session-result-card__label {
+  margin: 0.25rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(200, 218, 240, 0.78);
+}
+
+.session-result-card__pace {
+  margin: 0.55rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: rgba(190, 210, 235, 0.78);
+}
+
 .home-retention-cue__return-hint {
   margin: 0.35rem 0 0;
   font-size: 0.72rem;

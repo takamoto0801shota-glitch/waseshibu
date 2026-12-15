@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "@/components/LocaleProvider";
 import { getDaysUntilTest } from "@/lib/planGenerator";
 import {
@@ -17,8 +17,8 @@ import {
 import { useAppStore } from "@/store/useAppStore";
 
 /**
- * Slice 2: ホームの継続シグナル（連続・やさしい復帰・テストまでの歩み）。
- * Push は追加しない（delivery-lock / no-spam）。UI 導線のみ。
+ * ホームの継続シグナル（連続・やさしい復帰・テストまでの歩み）。
+ * 復帰は UI のみ（delivery-lock / no-spam のため新 Push なし）。
  */
 export function HomeRetentionCue() {
   const { t } = useTranslation();
@@ -26,6 +26,7 @@ export function HomeRetentionCue() {
   const setupLockedAt = useAppStore((s) => s.setupLockedAt);
   const testDate = useAppStore((s) => s.profile.testDate);
   const studyPickup = useAppStore((s) => s.studyPickup);
+  const autoReturnFiredRef = useRef(false);
 
   const tone = useMemo(
     () => resolveRetentionTone(dailyRecords),
@@ -73,18 +74,19 @@ export function HomeRetentionCue() {
     }
   })();
 
-  const focusPickup = () => {
+  const focusPickup = (opts?: { strong?: boolean }) => {
+    const strong = opts?.strong ?? isReturning;
     const el = document.querySelector(".pickup-card");
     if (el instanceof HTMLElement) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
       el.classList.add("pickup-card--cue-flash");
-      if (isReturning) {
+      if (strong) {
         el.classList.add("pickup-card--cue-flash-strong");
       }
       window.setTimeout(() => {
         el.classList.remove("pickup-card--cue-flash");
         el.classList.remove("pickup-card--cue-flash-strong");
-      }, isReturning ? 1800 : 1200);
+      }, strong ? 1800 : 1200);
       // 予約カード内の時刻行へフォーカスを寄せ、復帰の次の一手を明確にする
       const timeRow = el.querySelector(".pickup-card__row");
       if (timeRow instanceof HTMLElement) {
@@ -94,6 +96,17 @@ export function HomeRetentionCue() {
       }
     }
   };
+
+  // 開いた瞬間の復帰: returning なら一度だけ予約カードを照らす（新Pushなし）
+  useEffect(() => {
+    if (!isReturning || autoReturnFiredRef.current) return;
+    autoReturnFiredRef.current = true;
+    const id = window.setTimeout(() => {
+      focusPickup({ strong: true });
+    }, 450);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount once when returning
+  }, [isReturning]);
 
   const showBookCta =
     tone === "returning" || tone === "streak_open" || tone === "empty";
@@ -106,6 +119,12 @@ export function HomeRetentionCue() {
       }`}
       aria-label={t("home.retentionAria")}
     >
+      {isReturning ? (
+        <p className="home-retention-cue__open-banner" role="status">
+          {t("home.retentionOpenBanner")}
+        </p>
+      ) : null}
+
       <div className="home-retention-cue__head">
         <p className="home-retention-cue__eyebrow">
           {t("complete.weekStreakTitle")}
@@ -164,7 +183,7 @@ export function HomeRetentionCue() {
           className={`home-retention-cue__cta v4-btn-tap${
             isReturning ? " home-retention-cue__cta--return" : ""
           }`}
-          onClick={focusPickup}
+          onClick={() => focusPickup()}
         >
           {hasBooking
             ? t("home.retentionCtaBooked")

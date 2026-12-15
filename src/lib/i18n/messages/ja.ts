@@ -177,6 +177,25 @@ export const ja: MessageTree = {
     retentionCtaBooked: "予約を確認する",
     retentionCtaReturn: "やさしく、予約から戻ろう",
     retentionReturnHint: "Pushは増やさず、ここからいつでも戻れるよ。",
+    retentionOpenBanner: "おかえり。予約カードから、小さく戻ろう。",
+  },
+  focusShield: {
+    chip: "集中シールド",
+    stayHint: "いまは机の前だけ見ていよう",
+    holdbackTitle: "もう少しだけ？",
+    holdbackBody:
+      "ここまでの進みは残るよ。終わりにする前に、一息ついてもいい。",
+    stayCta: "続ける",
+    leaveCta: "今日はここまでにする",
+  },
+  sessionResult: {
+    aria: "今回の結果",
+    title: "できた実感",
+    studyMinsLabel: "分できた",
+    streakLabel: "日つながり",
+    streakNone: "今日がスタート",
+    testPace: "テストまであと{left}日 · 直近7日で{week}日",
+    noTestDate: "テスト日はあとから設定できるよ",
   },
   records: {
     history: "これまでの記録",

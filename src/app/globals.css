@@ -902,6 +902,121 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 }
 
 /* ホーム：予約カード直上のテスト日カウントダウン（締切を目立たせる） */
+/* Slice 2: ホーム継続シグナル */
+.home-retention-cue {
+  margin: 0 0 0.85rem;
+  padding: 0.85rem 0.95rem 0.95rem;
+  border-radius: 1.15rem;
+  border: 1px solid rgba(140, 190, 255, 0.22);
+  background: rgba(10, 18, 36, 0.55);
+}
+
+.home-retention-cue__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.home-retention-cue__eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(180, 205, 235, 0.72);
+}
+
+.home-retention-cue__status {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 550;
+  color: rgba(200, 218, 240, 0.82);
+}
+
+.home-retention-cue__dots {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.home-retention-cue__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.4rem;
+  padding: 0.25rem 0;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(140, 190, 255, 0.16);
+  background: rgba(8, 14, 28, 0.45);
+}
+
+.home-retention-cue__day--done {
+  border-color: color-mix(in srgb, var(--color-boost) 45%, transparent);
+  background: color-mix(in srgb, var(--color-boost) 14%, rgba(10, 18, 36, 0.7));
+}
+
+.home-retention-cue__day--today {
+  box-shadow: inset 0 0 0 1px rgba(255, 214, 140, 0.35);
+}
+
+.home-retention-cue__weekday {
+  font-size: 0.58rem;
+  font-weight: 650;
+  color: rgba(190, 210, 235, 0.75);
+}
+
+.home-retention-cue__mark {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(235, 245, 255, 0.88);
+}
+
+.home-retention-cue__day--done .home-retention-cue__mark {
+  color: #ffe7b0;
+}
+
+.home-retention-cue__message {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: rgba(235, 245, 255, 0.94);
+}
+
+.home-retention-cue__test {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(190, 210, 235, 0.78);
+}
+
+.home-retention-cue__cta {
+  appearance: none;
+  margin-top: 0.7rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--color-boost) 88%, #fff);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pickup-card--cue-flash {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-boost) 45%, transparent),
+    0 0 22px color-mix(in srgb, var(--color-boost) 28%, transparent);
+  transition: box-shadow 0.35s ease;
+}
+
 .home-test-date-banner {
   display: flex;
   flex-wrap: wrap;

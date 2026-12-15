@@ -9,7 +9,6 @@ import {
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import {
   buildWeekStreakBar,
-  countRemainingWeekDays,
   groupCompletedRuns,
   resolveFirstUseDate,
   type WeekStreakDay,
@@ -33,7 +32,7 @@ function CheckIcon() {
         d="M6 12.2l3.8 3.8L18 8"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.6"
+        strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -81,8 +80,6 @@ export function WeekStreakBar({
     });
   }, [records, setupLockedAt, forceTodayDone]);
   const runs = useMemo(() => groupCompletedRuns(days), [days]);
-  const remaining = countRemainingWeekDays(days);
-  const weekComplete = remaining === 0 && days.some((d) => d.done);
   const todayDone = days.some((d) => d.isToday && d.done);
 
   useEffect(() => {
@@ -104,17 +101,6 @@ export function WeekStreakBar({
       role="group"
       aria-label={t("complete.weekStreakAria")}
     >
-      <div className="week-streak-bar__head">
-        <p className="week-streak-bar__eyebrow">{t("complete.weekStreakTitle")}</p>
-        <p className="week-streak-bar__status">
-          {celebrateToday && todayDone
-            ? t("complete.weekStreakTodayLit")
-            : weekComplete
-              ? t("complete.weekStreakComplete")
-              : t("complete.weekStreakHint", { n: remaining })}
-        </p>
-      </div>
-
       <div className="week-streak-bar__track" role="list">
         {days.map((day, i) => (
           <span

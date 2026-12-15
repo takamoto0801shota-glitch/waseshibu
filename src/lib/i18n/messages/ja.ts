@@ -189,7 +189,7 @@ export const ja: MessageTree = {
   },
   sessionResult: {
     aria: "今回の結果",
-    title: "できた実感",
+    title: "今日の記録",
     studyMinsLabel: "分できた",
     streakLabel: "日つながり",
     streakNone: "今日がスタート",
@@ -285,9 +285,9 @@ export const ja: MessageTree = {
     restMore: "もう少し休憩する",
   },
   sessionProofReveal: {
-    chip: "できた実感",
+    chip: "今日の記録",
     title: "ちゃんと残ったよ",
-    aria: "デイリーストリークと勉強時間の結果",
+    aria: "今日の記録と勉強時間の結果",
     next: "次へ",
   },
   sessionReflection: {
@@ -579,11 +579,7 @@ export const ja: MessageTree = {
     planetGrew: "{name}が成長した",
     planetGrewPercent: "+{n}%",
     planetStageUp: "{from} → {to}",
-    weekStreakTitle: "毎日の軌道",
     weekStreakAria: "初めて使った日からの1週間",
-    weekStreakHint: "あと{n}日で一周",
-    weekStreakComplete: "一周できた",
-    weekStreakTodayLit: "今日の軌道がつながった",
     celebrationSub: "今日も宇宙が少し広がった",
     weekdays: {
       mon: "月",

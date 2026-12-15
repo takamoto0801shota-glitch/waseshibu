@@ -15,7 +15,7 @@ interface SessionProofRevealProps {
 
 /**
  * 勉強終了の再確認直後 → 「今回の集中」直前。
- * デイリーストリーク → できた実感表を順番に出し、「次へ」で今回の集中へ。
+ * デイリーストリーク → 今日の記録表を順番に出し、「次へ」で今回の集中へ。
  */
 export function SessionProofReveal({
   studyMinutes,

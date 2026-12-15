@@ -2753,10 +2753,22 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
     0 0 20px color-mix(in srgb, var(--color-boost) 12%, transparent);
 }
 
-/* 終了確認 → 今回の集中：ストリーク→できた実感（約3秒） */
+/* 終了確認 → 今回の集中：ストリーク→できた実感 →「次へ」 */
 .session-proof-reveal__main {
   gap: 1.25rem;
-  padding-bottom: 2.5rem;
+  padding-bottom: 1rem;
+}
+
+.session-proof-reveal__footer {
+  max-width: 28rem;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.session-proof-reveal__next {
+  min-height: 3.5rem;
+  padding-block: 1.15rem;
+  font-size: 1.125rem;
 }
 
 .session-proof-reveal__hero {

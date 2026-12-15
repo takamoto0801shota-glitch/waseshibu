@@ -237,6 +237,8 @@ export function StudyingView({
 
   const focusRunning = isRunning && !showTimerEnded;
   const splitUserId = user?.uid ?? "guest";
+  /** 区切りを保存・予約済みなら armed（派手塗り） */
+  const splitArmed = splitRows.length > 0;
   const subjectOptions = useMemo(
     () =>
       profileSubjects
@@ -277,8 +279,13 @@ export function StudyingView({
           <div className="studying-focus-stage">
             <button
               type="button"
-              className="studying-customize-btn v4-btn-tap"
+              className={`studying-customize-btn v4-btn-tap ${
+                splitArmed
+                  ? "studying-customize-btn--armed"
+                  : "studying-customize-btn--idle"
+              }`}
               aria-label={t("studySplit.customizeAria")}
+              aria-pressed={splitArmed}
               onClick={() => {
                 emitTapFeedback("study");
                 setSplitModalOpen(true);

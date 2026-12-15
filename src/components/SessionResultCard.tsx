@@ -11,7 +11,7 @@ interface SessionResultCardProps {
 
 /**
  * Slice result-visibility: one-glance proof after a session
- * (minutes · streak · test pace). UI-only.
+ * (minutes · test pace). UI-only.
  */
 export function SessionResultCard({ studyMinutes }: SessionResultCardProps) {
   const { t } = useTranslation();
@@ -36,23 +36,13 @@ export function SessionResultCard({ studyMinutes }: SessionResultCardProps) {
       <p className="session-result-card__eyebrow">
         {t("sessionResult.title")}
       </p>
-      <div className="session-result-card__grid">
+      <div className="session-result-card__grid session-result-card__grid--solo">
         <div className="session-result-card__cell">
           <p className="session-result-card__value tabular-nums">
             {summary.studyMinutes}
           </p>
           <p className="session-result-card__label">
             {t("sessionResult.studyMinsLabel")}
-          </p>
-        </div>
-        <div className="session-result-card__cell">
-          <p className="session-result-card__value tabular-nums">
-            {summary.streakDays}
-          </p>
-          <p className="session-result-card__label">
-            {summary.streakDays > 0
-              ? t("sessionResult.streakLabel")
-              : t("sessionResult.streakNone")}
           </p>
         </div>
       </div>

@@ -5,20 +5,14 @@ import { useTranslation } from "@/components/LocaleProvider";
 import { countCompletedBodies } from "@/lib/cosmos/progress";
 import { COSMOS_UI_ENABLED } from "@/lib/cosmos/uiEnabled";
 import { todayStrJST } from "@/lib/dateUtils";
-import { computeStreakDays } from "@/lib/streak";
 import { useAppStore } from "@/store/useAppStore";
 
-/** ホーム：今日の記録（連続・集中・完成惑星） */
+/** ホーム：今日の記録（集中・完成惑星） */
 export function HomeTodayRecords() {
   const { t } = useTranslation();
   const dailyRecords = useAppStore((s) => s.dailyRecords);
   const plan = useAppStore((s) => s.plan);
   const cosmos = useAppStore((s) => s.cosmos);
-
-  const streakDays = useMemo(
-    () => computeStreakDays(dailyRecords),
-    [dailyRecords]
-  );
 
   const focusMinutes = useMemo(() => {
     const today = todayStrJST();
@@ -34,12 +28,6 @@ export function HomeTodayRecords() {
   );
 
   const items = [
-    {
-      key: "streak",
-      icon: "🔥",
-      label: t("home.statStreak"),
-      value: t("home.statDays", { n: streakDays }),
-    },
     {
       key: "focus",
       icon: "⭐",

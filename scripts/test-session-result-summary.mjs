@@ -20,7 +20,6 @@ const summary = buildSessionResultSummary({
 });
 
 assert.equal(summary.studyMinutes, 25);
-assert.ok(summary.streakDays >= 1);
 assert.equal(summary.daysUntilTest, null);
 assert.ok(summary.weekStudyDays >= 1);
 

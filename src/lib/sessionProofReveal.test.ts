@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
-import {
-  SESSION_PROOF_RESULT_AT_MS,
-  sessionProofPhaseAt,
-} from "./sessionProofReveal";
+import { sessionProofPhaseAt } from "./sessionProofReveal";
 
-assert.equal(sessionProofPhaseAt(0), "streak");
-assert.equal(sessionProofPhaseAt(SESSION_PROOF_RESULT_AT_MS - 1), "streak");
-assert.equal(sessionProofPhaseAt(SESSION_PROOF_RESULT_AT_MS), "result");
-assert.equal(sessionProofPhaseAt(SESSION_PROOF_RESULT_AT_MS + 5000), "result");
+assert.equal(sessionProofPhaseAt(0), "result");
+assert.equal(sessionProofPhaseAt(5000), "result");
 
 console.log("ok: sessionProofReveal timing");

@@ -19,34 +19,6 @@ function addDays(date: Date, days: number): Date {
   return next;
 }
 
-/** 勉強記録がある日だけを対象に連続日数を計算 */
-export function computeStreakDays(records: DailyRecord[]): number {
-  const activeDates = new Set(
-    records
-      .filter((r) => r.studyMinutes > 0 || r.unlockedMinutes > 0)
-      .map((r) => r.date)
-  );
-
-  if (activeDates.size === 0) return 0;
-
-  const today = todayStrJST();
-  let cursor = activeDates.has(today)
-    ? parseDate(today)
-    : activeDates.has(formatDate(addDays(parseDate(today), -1)))
-      ? addDays(parseDate(today), -1)
-      : null;
-
-  if (!cursor) return 0;
-
-  let streak = 0;
-  while (activeDates.has(formatDate(cursor))) {
-    streak += 1;
-    cursor = addDays(cursor, -1);
-  }
-
-  return streak;
-}
-
 export function hasStudiedToday(records: DailyRecord[]): boolean {
   const today = todayStrJST();
   return records.some(

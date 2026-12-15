@@ -1,11 +1,22 @@
 "use client";
 
-import { BookNextStudySetup } from "@/components/BookNextStudySetup";
+import { useEffect } from "react";
+import { useAppRouter } from "@/hooks/useAppRouter";
+import { allowIntentionalHomeNavigation } from "@/lib/homeNavigation";
+import { HOME_PATH } from "@/lib/onboardingGate";
 
 /**
- * Slice 1: 終了記録のあと、翌日への軽い再予約。
- * 予約ロジックはホームと同じ useStudyPickupBooking（Push 到達経路は触らない）。
+ * /book-next は廃止。旧リンクはホームへ逃がす（Push 到達経路は触らない）。
  */
 export default function BookNextPage() {
-  return <BookNextStudySetup />;
+  const router = useAppRouter();
+
+  useEffect(() => {
+    allowIntentionalHomeNavigation();
+    router.replace(HOME_PATH);
+  }, [router]);
+
+  return (
+    <div className="app-screen-shell app-screen-shell--center cosmos-navy-bg" />
+  );
 }

@@ -1,7 +1,7 @@
 /**
  * Slice 1 retention loop (product intent):
  * Start → Focus (/session StudyingView) → End recording (outcome + optional note)
- * → light next-day rebook (/book-next). 「集中」= distraction-light timer, not coach content.
+ * → home. 「集中」= distraction-light timer, not coach content.
  */
 
 export const SESSION_OUTCOMES = ["done", "partial", "missed"] as const;

@@ -255,7 +255,7 @@ export function StudyingView({
     const saved = loadStudySplitState(splitUserId, studyingStartedAt);
     setSplitRows(
       saved?.rows?.length
-        ? refreshStudySplitRowsForDisplay(saved.rows)
+        ? refreshStudySplitRowsForDisplay(saved.rows, studyingStartedAt)
         : []
     );
   }, [focusRunning, studyingStartedAt, splitUserId]);

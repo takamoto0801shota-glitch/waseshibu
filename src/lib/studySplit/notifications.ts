@@ -50,14 +50,18 @@ export type StudySplitNotifyCopy = {
   bodyForSubject: (subject: string) => string;
   bodyGeneric: string;
   untitledSubject: string;
+  titleBreak: string;
+  bodyBreak: string;
 };
 
 /**
  * 現在の区切り行をローカル通知へ反映する。
+ * fireAt は sessionStartedAt からの累積（各ブロック開始）。
  * @returns 実際に schedule できた件数（ネイティブ＋権限あり時）
  */
 export async function syncStudySplitLocalNotifications(input: {
   rows: StudySplitRow[];
+  sessionStartedAt: number;
   nowMs?: number;
   resolveSubject: (row: StudySplitRow) => string;
   copy: StudySplitNotifyCopy;
@@ -68,10 +72,10 @@ export async function syncStudySplitLocalNotifications(input: {
   if (!provider.scheduleLocal) return 0;
 
   const now = input.nowMs ?? Date.now();
-  // 呼び出し側で sanitize 済みでも、絶対時刻を優先して再整列
-  const rows = sanitizeStudySplitRows(input.rows, now).filter(
-    (row) => row.fireAtMs > now + 500
-  );
+  const rows = sanitizeStudySplitRows(
+    input.rows,
+    input.sessionStartedAt
+  ).filter((row) => row.fireAtMs > now + 500);
 
   let scheduled = 0;
   let earliestAllowed = now + 1_500;
@@ -81,21 +85,25 @@ export async function syncStudySplitLocalNotifications(input: {
     const atMs = Math.max(row.fireAtMs, earliestAllowed);
     earliestAllowed = atMs + NOTIFICATION_MIN_GAP_MS;
 
-    const subject = input.resolveSubject(row).trim();
-    const body =
-      subject.length > 0
+    const isBreak = row.kind === "break";
+    const subject = isBreak ? "" : input.resolveSubject(row).trim();
+    const title = isBreak ? input.copy.titleBreak : input.copy.title;
+    const body = isBreak
+      ? input.copy.bodyBreak
+      : subject.length > 0
         ? input.copy.bodyForSubject(subject)
         : input.copy.bodyGeneric;
 
     const ok = await provider.scheduleLocal({
       id: STUDY_SPLIT_LOCAL_ID_BASE + i,
-      title: input.copy.title,
+      title,
       body,
       atMs,
       extra: {
-        kind: "study_split",
+        kind: isBreak ? "study_split_break" : "study_split",
         splitId: row.id,
         fireAtMs: atMs,
+        durationMinutes: row.durationMinutes,
       },
     });
     if (ok) scheduled += 1;

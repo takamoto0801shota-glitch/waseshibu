@@ -1,32 +1,48 @@
 import { STUDY_SPLIT_STORAGE_KEY } from "./constants";
+import { normalizeStudySplitKind } from "./model";
 import type { StudySplitRow, StudySplitSessionState } from "./types";
 
-function isRow(value: unknown): value is StudySplitRow {
+type LegacyRow = Partial<StudySplitRow> & {
+  /** 旧フィールド: あと何分後 → duration として読み替える */
+  minutesFromNow?: number;
+};
+
+function readDurationMinutes(row: LegacyRow): number | null {
+  if (typeof row.durationMinutes === "number") return row.durationMinutes;
+  if (typeof row.minutesFromNow === "number") return row.minutesFromNow;
+  return null;
+}
+
+function isRow(value: unknown): value is LegacyRow {
   if (!value || typeof value !== "object") return false;
-  const row = value as Partial<StudySplitRow>;
-  if (
-    typeof row.id !== "string" ||
-    typeof row.minutesFromNow !== "number" ||
-    (row.subjectId != null && typeof row.subjectId !== "string") ||
-    typeof row.customSubject !== "string"
-  ) {
+  const row = value as LegacyRow;
+  if (typeof row.id !== "string") return false;
+  if (readDurationMinutes(row) == null) return false;
+  if (row.subjectId != null && typeof row.subjectId !== "string") return false;
+  if (row.customSubject != null && typeof row.customSubject !== "string") {
+    return false;
+  }
+  if (row.kind != null && row.kind !== "study" && row.kind !== "break") {
     return false;
   }
   return true;
 }
 
-function normalizeRow(row: StudySplitRow): StudySplitRow {
-  const minutesFromNow = row.minutesFromNow;
+function normalizeRow(row: LegacyRow): StudySplitRow {
+  const durationMinutes = readDurationMinutes(row) ?? 40;
   const fireAtMs =
     typeof row.fireAtMs === "number" && Number.isFinite(row.fireAtMs)
       ? row.fireAtMs
-      : Date.now() + minutesFromNow * 60_000;
+      : 0;
+  const kind = normalizeStudySplitKind(row.kind);
+  const isBreak = kind === "break";
   return {
-    id: row.id,
-    minutesFromNow,
+    id: row.id!,
+    durationMinutes,
     fireAtMs,
-    subjectId: row.subjectId ?? null,
-    customSubject: row.customSubject ?? "",
+    kind,
+    subjectId: isBreak ? null : (row.subjectId ?? null),
+    customSubject: isBreak ? "" : (row.customSubject ?? ""),
   };
 }
 

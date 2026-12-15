@@ -2753,6 +2753,88 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
     0 0 20px color-mix(in srgb, var(--color-boost) 12%, transparent);
 }
 
+/* 終了確認 → 今回の集中：ストリーク→できた実感（約3秒） */
+.session-proof-reveal__main {
+  gap: 1.25rem;
+  padding-bottom: 2.5rem;
+}
+
+.session-proof-reveal__hero {
+  text-align: center;
+  margin-bottom: 0.35rem;
+}
+
+.session-proof-reveal__brand {
+  margin: 0 0 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: rgba(180, 205, 235, 0.72);
+}
+
+.session-proof-reveal__title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  color: #fff;
+  animation: session-proof-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.session-proof-reveal__block {
+  width: 100%;
+}
+
+.session-proof-reveal__block--streak {
+  animation: session-proof-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.session-proof-reveal__block--streak.session-proof-reveal__block--settle {
+  transform: translateY(-0.35rem);
+}
+
+.session-proof-reveal__block--result {
+  min-height: 0;
+  opacity: 0;
+  transform: translateY(0.85rem) scale(0.98);
+  pointer-events: none;
+}
+
+.session-proof-reveal__block--result.session-proof-reveal__block--in {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  animation: session-proof-result-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.session-proof-reveal__block--result .session-result-card {
+  margin: 0;
+}
+
+@keyframes session-proof-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.7rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes session-proof-result-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 /* Slice 1: セッション終了の短い振り返り */
 .session-reflection-page {
   --session-reflection-card: rgba(12, 22, 42, 0.72);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import { ClosingFlow } from "@/components/closing/ClosingFlow";
 import { FreeTimeTimerLayout } from "@/components/FreeTimeTimerLayout";
+import { SessionProofReveal } from "@/components/SessionProofReveal";
 import { SessionReflectionView } from "@/components/SessionReflectionView";
 import { useTranslation } from "@/components/LocaleProvider";
 import {
@@ -67,6 +68,7 @@ export default function CompletePage() {
   const skippedCosmosClosingRef = useRef(false);
   const leavingForHomeRef = useRef(false);
   const [holdingReflection, setHoldingReflection] = useState(false);
+  const [proofRevealDone, setProofRevealDone] = useState(false);
 
   const planReady = useRequirePlan(HOME_PATH);
 
@@ -163,6 +165,10 @@ export default function CompletePage() {
     goHomeAfterSession();
   };
 
+  const handleProofRevealDone = useCallback(() => {
+    setProofRevealDone(true);
+  }, []);
+
   const handleReflectionDone = useCallback(() => {
     setHoldingReflection(true);
     const uid = getCachedAuthUid();
@@ -230,9 +236,18 @@ export default function CompletePage() {
       !isPlayableReward(closingReward) ||
       Boolean(closingReward?.consumed));
   if (showReflection) {
+    const studyMinutes = plan.studyDoneMinutes ?? 0;
+    if (!proofRevealDone) {
+      return (
+        <SessionProofReveal
+          studyMinutes={studyMinutes}
+          onDone={handleProofRevealDone}
+        />
+      );
+    }
     return (
       <SessionReflectionView
-        studyMinutes={plan.studyDoneMinutes ?? 0}
+        studyMinutes={studyMinutes}
         onDone={handleReflectionDone}
       />
     );
@@ -266,9 +281,18 @@ export default function CompletePage() {
       );
     }
     if (awaitingSessionReflection) {
+      const studyMinutes = plan.studyDoneMinutes ?? 0;
+      if (!proofRevealDone) {
+        return (
+          <SessionProofReveal
+            studyMinutes={studyMinutes}
+            onDone={handleProofRevealDone}
+          />
+        );
+      }
       return (
         <SessionReflectionView
-          studyMinutes={plan.studyDoneMinutes ?? 0}
+          studyMinutes={studyMinutes}
           onDone={handleReflectionDone}
         />
       );

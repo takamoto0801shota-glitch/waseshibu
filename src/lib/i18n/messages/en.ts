@@ -289,6 +289,11 @@ export const en: MessageTree = {
     continueStudy: "Continue studying",
     restMore: "Rest a little longer",
   },
+  sessionProofReveal: {
+    chip: "Proof you showed up",
+    title: "It counted",
+    aria: "Daily streak and study time results",
+  },
   sessionReflection: {
     chip: "This focus",
     title: "How did it go?",

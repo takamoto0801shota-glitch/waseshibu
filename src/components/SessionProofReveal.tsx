@@ -1,14 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { SessionFlowChip } from "@/components/SessionFlowChip";
 import { SessionResultCard } from "@/components/SessionResultCard";
 import { WeekStreakBar } from "@/components/feedback/WeekStreakBar";
 import { useTranslation } from "@/components/LocaleProvider";
-import {
-  SESSION_PROOF_DONE_AT_MS,
-  SESSION_PROOF_RESULT_AT_MS,
-} from "@/lib/sessionProofReveal";
+import { SESSION_PROOF_RESULT_AT_MS } from "@/lib/sessionProofReveal";
 import { useAppStore } from "@/store/useAppStore";
 
 interface SessionProofRevealProps {
@@ -18,7 +15,7 @@ interface SessionProofRevealProps {
 
 /**
  * 勉強終了の再確認直後 → 「今回の集中」直前。
- * デイリーストリーク → できた実感表を順番に出し、約3秒で自動遷移。
+ * デイリーストリーク → できた実感表を順番に出し、「次へ」で今回の集中へ。
  */
 export function SessionProofReveal({
   studyMinutes,
@@ -28,22 +25,15 @@ export function SessionProofReveal({
   const dailyRecords = useAppStore((s) => s.dailyRecords);
   const setupLockedAt = useAppStore((s) => s.setupLockedAt);
   const [showResult, setShowResult] = useState(false);
-  const finishedRef = useRef(false);
 
   useEffect(() => {
     const resultTimer = window.setTimeout(() => {
       setShowResult(true);
     }, SESSION_PROOF_RESULT_AT_MS);
-    const doneTimer = window.setTimeout(() => {
-      if (finishedRef.current) return;
-      finishedRef.current = true;
-      onDone();
-    }, SESSION_PROOF_DONE_AT_MS);
     return () => {
       window.clearTimeout(resultTimer);
-      window.clearTimeout(doneTimer);
     };
-  }, [onDone]);
+  }, []);
 
   return (
     <div
@@ -84,6 +74,16 @@ export function SessionProofReveal({
           {showResult ? <SessionResultCard studyMinutes={studyMinutes} /> : null}
         </div>
       </main>
+
+      <div className="app-screen-footer session-proof-reveal__footer">
+        <button
+          type="button"
+          onClick={onDone}
+          className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study session-proof-reveal__next w-full text-base font-bold"
+        >
+          {t("sessionProofReveal.next")}
+        </button>
+      </div>
     </div>
   );
 }

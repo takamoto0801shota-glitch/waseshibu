@@ -288,6 +288,7 @@ export const ja: MessageTree = {
     chip: "できた実感",
     title: "ちゃんと残ったよ",
     aria: "デイリーストリークと勉強時間の結果",
+    next: "次へ",
   },
   sessionReflection: {
     chip: "今回の集中",

@@ -293,6 +293,7 @@ export const en: MessageTree = {
     chip: "Proof you showed up",
     title: "It counted",
     aria: "Daily streak and study time results",
+    next: "Next",
   },
   sessionReflection: {
     chip: "This focus",

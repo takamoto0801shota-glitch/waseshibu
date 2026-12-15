@@ -14,22 +14,29 @@ import {
 import { translateSubject } from "@/lib/i18n/catalog";
 import { useAppStore } from "@/store/useAppStore";
 
-interface AfterTaskSubjectSheetProps {
+export interface AfterTaskSubjectSheetProps {
   open: boolean;
   subjects: { id: string; name: string }[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onClear: () => void;
   onClose: () => void;
+  /**
+   * 勉強区切りモーダルなど、通常シートより前面に重ねるとき true。
+   * z-index のみ変え、見た目・カタログは同一。
+   */
+  elevated?: boolean;
 }
 
-function AfterTaskSubjectSheet({
+/** 勉強内容／休憩予定と共通の教科選択シート */
+export function AfterTaskSubjectSheet({
   open,
   subjects,
   selectedId,
   onSelect,
   onClear,
   onClose,
+  elevated = false,
 }: AfterTaskSubjectSheetProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
@@ -47,15 +54,17 @@ function AfterTaskSubjectSheet({
   const backdropAnim = exiting
     ? "v4-sheet-backdrop v4-sheet-backdrop--out"
     : "v4-sheet-backdrop";
+  const backdropZ = elevated ? "z-[100]" : "z-[60]";
+  const panelZ = elevated ? "z-[110]" : "z-[70]";
 
   const sheet = (
     <>
       <div
-        className={`fixed inset-0 z-[60] bg-black/30 ${backdropAnim}`}
+        className={`fixed inset-0 ${backdropZ} bg-black/30 ${backdropAnim}`}
         onClick={exiting ? undefined : onClose}
       />
       <div
-        className={`fixed inset-x-0 bottom-0 z-[70] mx-auto flex max-h-[min(88dvh,100%)] w-full max-w-md flex-col rounded-t-3xl bg-card/[0.98] backdrop-blur-md shadow-[0_-8px_40px_rgba(255,140,60,0.15)] border-t-2 border-reward/20 ${panelAnim}`}
+        className={`fixed inset-x-0 bottom-0 ${panelZ} mx-auto flex max-h-[min(88dvh,100%)] w-full max-w-md flex-col rounded-t-3xl bg-card/[0.98] backdrop-blur-md shadow-[0_-8px_40px_rgba(255,140,60,0.15)] border-t-2 border-reward/20 ${panelAnim}`}
         role="dialog"
         aria-modal="true"
         aria-label={t("break.afterTasksPickTitle")}

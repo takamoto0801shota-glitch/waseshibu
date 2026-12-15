@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { AfterTaskSubjectSheet } from "@/components/AfterTasksEditor";
 import { useLocale, useTranslation } from "@/components/LocaleProvider";
 import { useSheetPresence } from "@/hooks/useSheetPresence";
+import { isAfterTaskOtherSubjectId } from "@/lib/breakAfterTasks";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { translateSubject } from "@/lib/i18n/catalog";
 import {
@@ -85,6 +87,16 @@ export function StudySplitCustomizeModal({
     ? "study-split-modal__panel--out"
     : "study-split-modal__panel--in";
 
+  const otherLabel = t("break.afterTasksOther");
+  const labelFor = (row: StudySplitRow, fallback: string) =>
+    resolveStudySplitSubjectLabel(
+      row,
+      subjects,
+      (name) => translateSubject(name, locale),
+      fallback,
+      otherLabel
+    );
+
   const updateRow = (id: string, patch: Partial<StudySplitRow>) => {
     setRows((prev) =>
       prev.map((row) => (row.id === id ? { ...row, ...patch } : row))
@@ -136,13 +148,7 @@ export function StudySplitCustomizeModal({
       });
       await syncStudySplitLocalNotifications({
         rows: cleaned,
-        resolveSubject: (row) =>
-          resolveStudySplitSubjectLabel(
-            row,
-            subjects,
-            (name) => translateSubject(name, locale),
-            ""
-          ),
+        resolveSubject: (row) => labelFor(row, ""),
         copy: {
           title: t("studySplit.notifyTitle"),
           bodyForSubject: (subject) =>
@@ -169,11 +175,15 @@ export function StudySplitCustomizeModal({
     onClose();
   };
 
+  const pickingRow = pickerForId
+    ? rows.find((row) => row.id === pickerForId) ?? null
+    : null;
+
   const modal = (
     <>
       <div
         className={`fixed inset-0 z-[80] bg-black/55 ${backdropAnim}`}
-        onClick={exiting ? undefined : onClose}
+        onClick={exiting || pickerForId ? undefined : onClose}
       />
       <div
         className={`study-split-modal ${panelAnim}`}
@@ -196,6 +206,7 @@ export function StudySplitCustomizeModal({
             aria-label={t("common.cancel")}
             onClick={() => {
               emitTapFeedback("light");
+              setPickerForId(null);
               onClose();
             }}
           >
@@ -218,13 +229,13 @@ export function StudySplitCustomizeModal({
           >
             <ul className="study-split-modal__rows">
               {rows.map((row, index) => {
-                const subjectLabel = resolveStudySplitSubjectLabel(
+                const subjectLabel = labelFor(
                   row,
-                  subjects,
-                  (name) => translateSubject(name, locale),
                   t("studySplit.pickSubject")
                 );
-                const picking = pickerForId === row.id;
+                const hasSubject = Boolean(
+                  row.subjectId || row.customSubject.trim()
+                );
                 return (
                   <li key={row.id} className="study-split-modal__row">
                     <span className="study-split-modal__node" aria-hidden />
@@ -263,14 +274,18 @@ export function StudySplitCustomizeModal({
 
                         <button
                           type="button"
-                          className="study-split-modal__subject-btn"
-                          aria-expanded={picking}
+                          className={`study-split-modal__subject-btn${
+                            hasSubject
+                              ? " study-split-modal__subject-btn--selected"
+                              : ""
+                          }`}
+                          aria-expanded={pickerForId === row.id}
                           aria-label={t("studySplit.subjectAria", {
                             n: index + 1,
                           })}
                           onClick={() => {
-                            emitTapFeedback("light");
-                            setPickerForId(picking ? null : row.id);
+                            emitTapFeedback("study");
+                            setPickerForId(row.id);
                           }}
                         >
                           <span className="study-split-modal__subject-label">
@@ -287,53 +302,6 @@ export function StudySplitCustomizeModal({
                           −
                         </button>
                       </div>
-
-                      {picking ? (
-                        <div className="study-split-modal__picker">
-                          <div className="study-split-modal__chips">
-                            {subjects.map((subject) => {
-                              const active = row.subjectId === subject.id;
-                              return (
-                                <button
-                                  key={subject.id}
-                                  type="button"
-                                  className={`study-split-modal__chip${
-                                    active
-                                      ? " study-split-modal__chip--on"
-                                      : ""
-                                  }`}
-                                  onClick={() => {
-                                    emitTapFeedback("reward");
-                                    updateRow(row.id, {
-                                      subjectId: subject.id,
-                                      customSubject: "",
-                                    });
-                                    setPickerForId(null);
-                                  }}
-                                >
-                                  {translateSubject(subject.name, locale)}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <input
-                            type="text"
-                            className="study-split-modal__custom"
-                            maxLength={40}
-                            placeholder={t("studySplit.customPlaceholder")}
-                            value={row.customSubject}
-                            aria-label={t("studySplit.customAria", {
-                              n: index + 1,
-                            })}
-                            onChange={(e) =>
-                              updateRow(row.id, {
-                                customSubject: e.target.value,
-                                subjectId: null,
-                              })
-                            }
-                          />
-                        </div>
-                      ) : null}
                     </div>
                   </li>
                 );
@@ -370,6 +338,34 @@ export function StudySplitCustomizeModal({
           </div>
         </div>
       </div>
+
+      <AfterTaskSubjectSheet
+        open={pickerForId != null}
+        elevated
+        subjects={subjects}
+        selectedId={
+          pickingRow?.subjectId &&
+          (subjects.some((s) => s.id === pickingRow.subjectId) ||
+            isAfterTaskOtherSubjectId(pickingRow.subjectId))
+            ? pickingRow.subjectId
+            : null
+        }
+        onSelect={(id) => {
+          if (!pickerForId) return;
+          updateRow(pickerForId, {
+            subjectId: id,
+            customSubject: "",
+          });
+        }}
+        onClear={() => {
+          if (!pickerForId) return;
+          updateRow(pickerForId, {
+            subjectId: null,
+            customSubject: "",
+          });
+        }}
+        onClose={() => setPickerForId(null)}
+      />
     </>
   );
 

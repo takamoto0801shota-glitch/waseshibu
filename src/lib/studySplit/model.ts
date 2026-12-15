@@ -1,3 +1,4 @@
+import { isAfterTaskOtherSubjectId } from "@/lib/breakAfterTasks";
 import {
   STUDY_SPLIT_DEFAULT_MINUTES,
   STUDY_SPLIT_MAX_MINUTES,
@@ -121,11 +122,16 @@ export function resolveStudySplitSubjectLabel(
   row: StudySplitRow,
   subjects: { id: string; name: string }[],
   translateName: (name: string) => string,
-  fallback: string
+  fallback: string,
+  /** 「その他」ラベル（勉強内容シートと同じ id のとき） */
+  otherLabel?: string
 ): string {
   const custom = row.customSubject.trim();
   if (custom) return custom;
   if (row.subjectId) {
+    if (isAfterTaskOtherSubjectId(row.subjectId) && otherLabel) {
+      return otherLabel;
+    }
     const found = subjects.find((s) => s.id === row.subjectId);
     if (found) return translateName(found.name);
   }

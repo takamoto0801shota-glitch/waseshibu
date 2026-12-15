@@ -1725,6 +1725,11 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   font-weight: 650;
 }
 
+.study-split-modal__subject-btn--selected {
+  border-color: color-mix(in srgb, var(--color-sun) 45%, transparent);
+  color: #ffe9b8;
+}
+
 .study-split-modal__subject-label {
   display: block;
   overflow: hidden;

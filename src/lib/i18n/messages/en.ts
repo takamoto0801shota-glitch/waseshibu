@@ -861,6 +861,7 @@ export const en: MessageTree = {
     breakBadgeAria: "Break (row {n})",
     addStudy: "+ Add study",
     addBreak: "+ Add break",
+    emptyHint: "No blocks yet. Add one with the buttons below.",
     removeRow: "Remove this split",
     clear: "Clear",
     save: "Save & schedule",

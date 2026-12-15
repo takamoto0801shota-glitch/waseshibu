@@ -903,68 +903,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   background-image: none !important;
 }
 
-/* ホーム：予約カード直上のテスト日カウントダウン（締切を目立たせる） */
-/* Slice 2: ホーム継続シグナル */
-.home-retention-cue {
-  margin: 0 0 0.85rem;
-  padding: 0.85rem 0.95rem 0.95rem;
-  border-radius: 1.15rem;
-  border: 1px solid rgba(140, 190, 255, 0.22);
-  background: rgba(10, 18, 36, 0.55);
-}
-
-.home-retention-cue__message {
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 600;
-  line-height: 1.45;
-  color: rgba(235, 245, 255, 0.94);
-}
-
-.home-retention-cue__test {
-  margin: 0.45rem 0 0;
-  font-size: 0.72rem;
-  font-weight: 500;
-  line-height: 1.4;
-  color: rgba(190, 210, 235, 0.78);
-}
-
-.home-retention-cue__cta {
-  appearance: none;
-  margin-top: 0.7rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: color-mix(in srgb, var(--color-boost) 88%, #fff);
-  font-size: 0.8rem;
-  font-weight: 650;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.home-retention-cue--returning {
-  border-color: rgba(245, 200, 120, 0.35);
-  box-shadow: 0 0 0 1px rgba(245, 200, 120, 0.12);
-}
-
-.home-retention-cue__open-banner {
-  margin: 0 0 0.65rem;
-  padding: 0.45rem 0.65rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(245, 200, 120, 0.32);
-  background: linear-gradient(
-    120deg,
-    rgba(245, 190, 90, 0.16),
-    rgba(40, 70, 120, 0.28)
-  );
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1.4;
-  color: #ffe7b0;
-}
-
 /* Focus shield + studying focus stage */
 .focus-session-shield {
   margin: 0 auto;
@@ -2154,23 +2092,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   color: rgba(190, 210, 235, 0.78);
 }
 
-.home-retention-cue__return-hint {
-  margin: 0.35rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: rgba(210, 225, 255, 0.62);
-}
-
-.home-retention-cue__cta--return {
-  background: linear-gradient(
-    120deg,
-    rgba(245, 190, 90, 0.22),
-    rgba(80, 140, 220, 0.18)
-  );
-  border-color: rgba(245, 200, 120, 0.4);
-  color: #ffe7b0;
-}
-
 .pickup-card__memory-hint {
   margin: 0.35rem 0 0;
   font-size: 0.68rem;
@@ -2188,27 +2109,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   color: rgba(210, 230, 255, 0.9);
   font-size: 0.75rem;
   font-weight: 600;
-}
-
-.pickup-card--cue-flash-strong {
-  animation: pickup-cue-flash-strong 1.8s ease;
-}
-
-@keyframes pickup-cue-flash-strong {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(245, 200, 120, 0);
-  }
-  30% {
-    box-shadow: 0 0 0 3px rgba(245, 200, 120, 0.45);
-  }
-}
-
-.pickup-card--cue-flash {
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-boost) 45%, transparent),
-    0 0 22px color-mix(in srgb, var(--color-boost) 28%, transparent);
-  transition: box-shadow 0.35s ease;
 }
 
 .home-test-date-banner {

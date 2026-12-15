@@ -9,7 +9,6 @@ import { isAfterTaskOtherSubjectId } from "@/lib/breakAfterTasks";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { translateSubject } from "@/lib/i18n/catalog";
 import {
-  STUDY_SPLIT_DEFAULT_MINUTES,
   STUDY_SPLIT_LONG_PRESS_MOVE_PX,
   STUDY_SPLIT_LONG_PRESS_MS,
   STUDY_SPLIT_MAX_MINUTES,
@@ -73,6 +72,10 @@ export function StudySplitCustomizeModal({
   const [mounted, setMounted] = useState(false);
   const { present, exiting } = useSheetPresence(open);
   const [rows, setRows] = useState<StudySplitRow[]>(initialRows);
+  /** 分数入力の下書き（空欄を許す。blur / 保存で確定） */
+  const [minutesDraftById, setMinutesDraftById] = useState<
+    Record<string, string>
+  >({});
   const [pickerForId, setPickerForId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -117,6 +120,7 @@ export function StudySplitCustomizeModal({
         ? refreshStudySplitRowsForDisplay(initialRows, anchor)
         : []
     );
+    setMinutesDraftById({});
     setPickerForId(null);
     setDrag(null);
     setTranslateY(0);
@@ -297,6 +301,31 @@ export function StudySplitCustomizeModal({
     );
   };
 
+  const minutesInputValue = (row: StudySplitRow) =>
+    Object.prototype.hasOwnProperty.call(minutesDraftById, row.id)
+      ? minutesDraftById[row.id]!
+      : String(row.durationMinutes);
+
+  const commitMinutesDraft = (row: StudySplitRow) => {
+    if (!Object.prototype.hasOwnProperty.call(minutesDraftById, row.id)) {
+      return row.durationMinutes;
+    }
+    const raw = minutesDraftById[row.id] ?? "";
+    const next = Number(raw);
+    if (raw.trim() === "" || !Number.isFinite(next)) {
+      return row.durationMinutes;
+    }
+    return clampStudySplitMinutes(next);
+  };
+
+  const flushMinutesDrafts = (source: StudySplitRow[]): StudySplitRow[] =>
+    source.map((row) => {
+      if (!Object.prototype.hasOwnProperty.call(minutesDraftById, row.id)) {
+        return row;
+      }
+      return { ...row, durationMinutes: commitMinutesDraft(row) };
+    });
+
   const addRow = (kind: StudySplitKind) => {
     if (rows.length >= STUDY_SPLIT_MAX_ROWS) return;
     emitTapFeedback("light");
@@ -313,6 +342,11 @@ export function StudySplitCustomizeModal({
   const removeRow = (id: string) => {
     emitTapFeedback("light");
     setRows((prev) => prev.filter((row) => row.id !== id));
+    setMinutesDraftById((prev) => {
+      if (!Object.prototype.hasOwnProperty.call(prev, id)) return prev;
+      const { [id]: _removed, ...rest } = prev;
+      return rest;
+    });
     if (pickerForId === id) setPickerForId(null);
   };
 
@@ -432,7 +466,10 @@ export function StudySplitCustomizeModal({
     setSaving(true);
     emitTapFeedback("study");
     try {
-      const cleaned = sanitizeStudySplitRows(rows, anchorStartedAt);
+      const committed = flushMinutesDrafts(rows);
+      setRows(committed);
+      setMinutesDraftById({});
+      const cleaned = sanitizeStudySplitRows(committed, anchorStartedAt);
       if (cleaned.length === 0) {
         clearStudySplitState();
         const { cancelStudySplitLocalNotifications } = await import(
@@ -599,20 +636,34 @@ export function StudySplitCustomizeModal({
                               inputMode="numeric"
                               min={STUDY_SPLIT_MIN_MINUTES}
                               max={STUDY_SPLIT_MAX_MINUTES}
-                              value={row.durationMinutes}
+                              value={minutesInputValue(row)}
                               disabled={Boolean(drag)}
                               aria-label={t("studySplit.minutesAria", {
                                 n: index + 1,
                               })}
                               onChange={(e) => {
-                                const next = Number(e.target.value);
-                                const minutes = clampStudySplitMinutes(
-                                  Number.isFinite(next)
-                                    ? next
-                                    : STUDY_SPLIT_DEFAULT_MINUTES
-                                );
+                                const raw = e.target.value;
+                                setMinutesDraftById((prev) => ({
+                                  ...prev,
+                                  [row.id]: raw,
+                                }));
+                              }}
+                              onBlur={() => {
+                                if (
+                                  !Object.prototype.hasOwnProperty.call(
+                                    minutesDraftById,
+                                    row.id
+                                  )
+                                ) {
+                                  return;
+                                }
+                                const minutes = commitMinutesDraft(row);
                                 updateRow(row.id, {
                                   durationMinutes: minutes,
+                                });
+                                setMinutesDraftById((prev) => {
+                                  const { [row.id]: _removed, ...rest } = prev;
+                                  return rest;
                                 });
                               }}
                             />

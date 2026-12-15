@@ -1072,17 +1072,26 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   animation: focus-shield-pulse 2.4s ease-out infinite;
 }
 
-/* 集中シールド直下：登録済み予定の「あと何分」レール */
+/* 集中シールド直下：登録済み予定の「あと何分」レール（モーダルと同系のガラス） */
 .study-split-live-rail {
   position: relative;
   z-index: 1;
   width: min(100%, 20rem);
   margin: 0.15rem auto 0;
-  padding: 0.55rem 0.7rem 0.6rem;
-  border-radius: 0.95rem;
-  border: 1px solid rgba(125, 200, 255, 0.22);
-  background: rgba(8, 18, 40, 0.55);
-  backdrop-filter: blur(8px);
+  padding: 0.55rem 0.75rem 0.65rem;
+  border-radius: 1.05rem;
+  border: 1px solid rgba(120, 200, 255, 0.32);
+  background:
+    linear-gradient(
+      160deg,
+      rgba(18, 34, 62, 0.55) 0%,
+      rgba(8, 16, 32, 0.48) 100%
+    );
+  box-shadow:
+    0 0 20px rgba(56, 170, 255, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
   text-align: left;
   animation: studying-focus-in 560ms ease-out 30ms both;
 }
@@ -1577,7 +1586,20 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   }
 }
 
-/* Study-split modal (dark panel + gold timeline) */
+/* Study-split modal — ホーム寄りの宇宙ガラス（ドラッグクラスは維持） */
+.study-split-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background:
+    radial-gradient(
+      ellipse 70% 50% at 50% 30%,
+      rgba(30, 50, 90, 0.35),
+      transparent 65%
+    ),
+    rgba(2, 6, 16, 0.62);
+}
+
 .study-split-modal {
   position: fixed;
   inset: 0;
@@ -1606,47 +1628,115 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .study-split-modal__glow {
   position: absolute;
-  width: 5.5rem;
-  height: 5.5rem;
+  width: 7.5rem;
+  height: 7.5rem;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--color-sun) 75%, #fff) 0%,
-    color-mix(in srgb, var(--color-boost) 35%, transparent) 55%,
+    color-mix(in srgb, var(--color-sun) 55%, transparent) 0%,
+    color-mix(in srgb, #5a8cff 28%, transparent) 42%,
     transparent 72%
   );
-  filter: blur(1px);
-  opacity: 0.85;
-  animation: studying-customize-pulse 3.4s ease-in-out infinite;
+  filter: blur(8px);
+  opacity: 0.7;
+  animation: studying-customize-pulse 4.2s ease-in-out infinite;
   pointer-events: none;
 }
 
 .study-split-modal__glow--left {
-  left: max(0.2rem, calc(50% - 11.2rem));
-  top: 28%;
+  left: max(0.1rem, calc(50% - 12rem));
+  top: 22%;
 }
 
 .study-split-modal__glow--right {
-  right: max(0.2rem, calc(50% - 11.2rem));
-  top: 58%;
-  animation-delay: 0.7s;
+  right: max(0.1rem, calc(50% - 12rem));
+  top: 62%;
+  animation-delay: 0.85s;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, #7ec8ff 40%, transparent) 0%,
+    color-mix(in srgb, var(--color-boost) 22%, transparent) 48%,
+    transparent 74%
+  );
 }
 
 .study-split-modal__panel {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   width: min(100%, 22.5rem);
   height: min(92dvh, 40rem);
   max-height: min(92dvh, 40rem);
   overflow: hidden;
-  border-radius: 1.35rem;
-  border: 1px solid rgba(120, 160, 210, 0.22);
-  background: linear-gradient(180deg, #152743 0%, #0f1b33 55%, #0c1628 100%);
+  border-radius: 1.55rem;
+  border: 1.5px solid rgba(120, 200, 255, 0.38);
+  /* 半透明＋星空。iOS は弱い blur、不透明寄りでも成立する層 */
+  background:
+    linear-gradient(
+      160deg,
+      rgba(18, 34, 62, 0.82) 0%,
+      rgba(10, 20, 40, 0.78) 48%,
+      rgba(6, 12, 26, 0.88) 100%
+    );
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  padding: 1.05rem 1rem 0.95rem;
+    0 0 32px rgba(56, 170, 255, 0.18),
+    0 22px 56px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  padding: 1.1rem 1rem 1rem;
+}
+
+.study-split-modal__panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.7;
+  background-image:
+    radial-gradient(1px 1px at 8% 12%, rgba(255, 255, 255, 0.65), transparent),
+    radial-gradient(1px 1px at 22% 28%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.4px 1.4px at 40% 16%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 58% 24%, rgba(255, 255, 255, 0.55), transparent),
+    radial-gradient(1px 1px at 76% 10%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1.3px 1.3px at 88% 34%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 14% 58%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(1px 1px at 48% 68%, rgba(255, 255, 255, 0.42), transparent),
+    radial-gradient(1.2px 1.2px at 72% 78%, rgba(255, 255, 255, 0.38), transparent),
+    radial-gradient(1px 1px at 92% 88%, rgba(255, 255, 255, 0.32), transparent);
+}
+
+.study-split-modal__panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 55% 40% at 85% 18%,
+      rgba(90, 120, 220, 0.16),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 45% 35% at 12% 82%,
+      rgba(40, 140, 210, 0.12),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      transparent 18%,
+      transparent 82%,
+      rgba(0, 0, 0, 0.18) 100%
+    );
+}
+
+.study-split-modal__panel > * {
+  position: relative;
+  z-index: 1;
 }
 
 .study-split-modal__panel--in .study-split-modal__panel,
@@ -1656,41 +1746,46 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .study-split-modal__close {
   position: absolute;
-  top: 0.55rem;
-  right: 0.65rem;
-  z-index: 2;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
+  top: 0.6rem;
+  right: 0.7rem;
+  z-index: 3;
+  width: 2.05rem;
+  height: 2.05rem;
+  border: 1px solid rgba(255, 140, 140, 0.28);
   border-radius: 999px;
-  background: transparent;
-  color: #ef5b5b;
-  font-size: 1.45rem;
+  background: rgba(20, 12, 18, 0.35);
+  color: #ff8e8e;
+  font-size: 1.35rem;
   font-weight: 700;
   line-height: 1;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .study-split-modal__header {
   flex: 0 0 auto;
-  padding-right: 1.8rem;
-  margin-bottom: 0.55rem;
+  padding-right: 2rem;
+  margin-bottom: 0.65rem;
   text-align: left;
 }
 
 .study-split-modal__eyebrow {
   margin: 0;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: rgba(190, 210, 235, 0.55);
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.22em;
+  color: rgba(180, 210, 240, 0.55);
 }
 
 .study-split-modal__title {
-  margin: 0.25rem 0 0;
+  margin: 0.35rem 0 0;
   font-family: var(--font-display);
-  font-size: 1.15rem;
+  font-size: 1.22rem;
   font-weight: 750;
-  color: #f3f7ff;
+  letter-spacing: -0.01em;
+  color: #f5f8ff;
+  text-shadow: 0 0 24px rgba(120, 180, 255, 0.22);
 }
 
 .study-split-modal__timeline {
@@ -1698,14 +1793,18 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  padding: 0.15rem 0.1rem 0.25rem 0.15rem;
+  padding: 0.2rem 0.05rem 0.3rem 0.1rem;
+  border-radius: 1.05rem;
+  border: 1px solid rgba(120, 190, 255, 0.16);
+  background: rgba(6, 12, 26, 0.28);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
 }
 
 .study-split-modal__rows {
   position: relative;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0.15rem 0.35rem 0.15rem 0.2rem;
   height: 100%;
   min-height: 0;
   display: flex;
@@ -1717,26 +1816,29 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 .study-split-modal__rows::before {
   content: "";
   position: absolute;
-  left: 0.1rem;
-  top: 0.7rem;
-  bottom: 0.7rem;
-  width: 3px;
+  left: 0.28rem;
+  top: 0.75rem;
+  bottom: 0.75rem;
+  width: 2px;
   border-radius: 999px;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--color-sun) 88%, #fff),
-    color-mix(in srgb, var(--color-boost) 70%, #b8860b)
+    color-mix(in srgb, var(--color-sun) 92%, #fff),
+    color-mix(in srgb, var(--color-boost) 65%, #c47a18) 55%,
+    rgba(120, 180, 255, 0.35)
   );
-  box-shadow: 0 0 12px color-mix(in srgb, var(--color-sun) 40%, transparent);
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--color-sun) 45%, transparent),
+    0 0 1px color-mix(in srgb, var(--color-sun) 40%, transparent);
   pointer-events: none;
 }
 
 .study-split-modal__empty {
-  margin: 1.4rem 0.4rem;
+  margin: 1.5rem 0.6rem;
   text-align: center;
   font-size: 0.82rem;
   line-height: 1.55;
-  color: rgba(190, 210, 235, 0.72);
+  color: rgba(200, 220, 245, 0.72);
 }
 
 .study-split-modal__rows--dragging {
@@ -1745,9 +1847,9 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .study-split-modal__rows--dragging::before {
   box-shadow:
-    0 0 16px color-mix(in srgb, var(--color-sun) 55%, transparent),
+    0 0 18px color-mix(in srgb, var(--color-sun) 60%, transparent),
     0 0 0 1px color-mix(in srgb, var(--color-sun) 35%, transparent);
-  filter: brightness(1.12);
+  filter: brightness(1.15);
 }
 
 .study-split-modal__row {
@@ -1758,7 +1860,7 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   gap: 0;
   flex: 1 1 0;
   min-height: 0;
-  padding-left: 0.55rem;
+  padding-left: 0.7rem;
   transition:
     transform 0.12s ease-out,
     opacity 0.12s ease-out;
@@ -1766,84 +1868,33 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 }
 
 .study-split-modal__row--holding .study-split-modal__bar {
-  border-color: color-mix(in srgb, var(--color-sun) 55%, transparent);
+  border-color: color-mix(in srgb, var(--color-sun) 60%, transparent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-sun) 22%, transparent) inset,
-    0 0 18px color-mix(in srgb, var(--color-sun) 28%, transparent);
-  transform: scale(1.01);
+    0 0 0 1px color-mix(in srgb, var(--color-sun) 28%, transparent) inset,
+    0 0 22px color-mix(in srgb, var(--color-sun) 32%, transparent);
+  transform: scale(1.015);
 }
 
 .study-split-modal__row--dragging {
   z-index: 20;
   transition: none;
   opacity: 1;
-  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.42));
 }
 
 .study-split-modal__row--dragging .study-split-modal__bar {
-  border-color: color-mix(in srgb, var(--color-sun) 70%, transparent);
+  border-color: color-mix(in srgb, var(--color-sun) 72%, transparent);
   background:
     linear-gradient(
       145deg,
-      color-mix(in srgb, #1a2c4c 92%, #2a4068) 0%,
-      color-mix(in srgb, #101c34 90%, #1a3050) 100%
+      rgba(40, 56, 92, 0.72) 0%,
+      rgba(18, 30, 54, 0.78) 100%
     );
   transform: scale(1.03);
 }
 
 .study-split-modal__row--dimmed {
-  opacity: 0.55;
-}
-
-.study-split-modal__handle {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.12rem;
-  margin: 0;
-  /* Larger hit target for long-press */
-  min-width: 2.55rem;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.25rem;
-  border: 0;
-  border-radius: 0.7rem;
-  background: transparent;
-  touch-action: none;
-  cursor: grab;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-.study-split-modal__handle--active {
-  cursor: grabbing;
-  background: color-mix(in srgb, var(--color-sun) 12%, transparent);
-}
-
-.study-split-modal__node {
-  position: relative;
-  z-index: 1;
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--color-sun) 80%, #fff);
-  background: color-mix(in srgb, var(--color-sun) 45%, transparent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--color-sun) 45%, transparent);
-  flex: 0 0 auto;
-  pointer-events: none;
-}
-
-.study-split-modal__grip {
-  pointer-events: none;
-  font-size: 0.55rem;
-  letter-spacing: -0.08em;
-  line-height: 1;
-  color: rgba(190, 210, 235, 0.55);
-}
-
-.study-split-modal__handle--active .study-split-modal__grip {
-  color: color-mix(in srgb, var(--color-sun) 80%, #fff);
+  opacity: 0.5;
 }
 
 .study-split-modal__row-body {
@@ -1855,25 +1906,27 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   justify-content: center;
 }
 
-/* One continuous bar: 「◯分間　教科／休憩」— バー本体を長押しで並べ替え */
+/* ガラス行バー — 長押しドラッグ入口（touch-action 維持） */
 .study-split-modal__bar {
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) 1.7rem;
   align-items: center;
   gap: 0;
-  min-height: 2.55rem;
-  padding: 0.2rem 0.25rem 0.2rem 0.35rem;
-  border-radius: 0.95rem;
-  border: 1px solid rgba(160, 190, 230, 0.28);
+  min-height: 2.6rem;
+  padding: 0.22rem 0.28rem 0.22rem 0.4rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(140, 200, 255, 0.32);
   background:
     linear-gradient(
       145deg,
-      color-mix(in srgb, #121e36 94%, #1c2e4e) 0%,
-      color-mix(in srgb, #0a1426 92%, #15243e) 100%
+      rgba(28, 44, 76, 0.55) 0%,
+      rgba(12, 22, 42, 0.48) 100%
     );
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
-    0 6px 16px rgba(0, 0, 0, 0.22);
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+    0 8px 20px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1890,12 +1943,12 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 }
 
 .study-split-modal__row--break .study-split-modal__bar {
-  border-color: rgba(140, 190, 210, 0.32);
+  border-color: rgba(130, 210, 230, 0.34);
   background:
     linear-gradient(
       145deg,
-      color-mix(in srgb, #123040 92%, #1a3a4c) 0%,
-      color-mix(in srgb, #0c1c28 90%, #142830) 100%
+      rgba(24, 52, 64, 0.52) 0%,
+      rgba(10, 28, 38, 0.48) 100%
     );
 }
 
@@ -1903,7 +1956,7 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   display: inline-flex;
   align-items: center;
   gap: 0.18rem;
-  color: rgba(210, 225, 245, 0.88);
+  color: rgba(210, 230, 255, 0.88);
   font-size: 0.68rem;
   font-weight: 650;
   padding-right: 0.15rem;
@@ -1911,15 +1964,16 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .study-split-modal__minutes input {
   width: 2.45rem;
-  border-radius: 0.45rem;
+  border-radius: 0.5rem;
   border: 0;
   background: transparent;
   color: #f7fbff;
   font-family: var(--font-display);
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 750;
   text-align: center;
   padding: 0.2rem 0.05rem;
+  text-shadow: 0 0 12px rgba(255, 214, 120, 0.18);
 }
 
 .study-split-modal__minutes-suffix {
@@ -1929,8 +1983,13 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 .study-split-modal__bar-divider {
   width: 1px;
   align-self: stretch;
-  margin: 0.35rem 0.45rem;
-  background: rgba(160, 190, 230, 0.22);
+  margin: 0.4rem 0.45rem;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(160, 210, 255, 0.35),
+    transparent
+  );
 }
 
 .study-split-modal__subject-btn {
@@ -1938,7 +1997,7 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   border-radius: 0;
   border: 0;
   background: transparent;
-  color: #e8f0ff;
+  color: #eaf2ff;
   text-align: left;
   padding: 0.35rem 0.35rem;
   font-size: 0.8rem;
@@ -1947,6 +2006,7 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .study-split-modal__subject-btn--selected {
   color: #ffe9b8;
+  text-shadow: 0 0 14px rgba(255, 200, 80, 0.25);
 }
 
 .study-split-modal__subject-label {
@@ -1964,36 +2024,39 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   white-space: nowrap;
   border: 0;
   background: transparent;
-  color: #c8e8f0;
+  color: #c8eef6;
   text-align: left;
   padding: 0.35rem 0.35rem;
   font-size: 0.8rem;
   font-weight: 650;
 }
 
-.study-split-modal__node--break {
-  background: color-mix(in srgb, #7ec8d8 70%, #fff);
-  box-shadow: 0 0 0 3px rgba(100, 180, 200, 0.18);
-}
-
 .study-split-modal__remove {
   width: 1.55rem;
   height: 1.55rem;
   border-radius: 999px;
-  border: 1px solid rgba(180, 200, 230, 0.18);
-  background: rgba(12, 20, 36, 0.55);
-  color: rgba(210, 225, 245, 0.75);
+  border: 1px solid rgba(180, 210, 255, 0.22);
+  background: rgba(8, 16, 32, 0.4);
+  color: rgba(210, 230, 255, 0.78);
   font-size: 1rem;
   line-height: 1;
   justify-self: end;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .study-split-modal__picker {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
   min-height: 0;
   overflow: hidden;
+  margin-top: 0.35rem;
+  padding: 0.55rem 0.55rem 0.45rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(120, 190, 255, 0.22);
+  background: rgba(8, 16, 32, 0.42);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
 }
 
 .study-split-modal__chips {
@@ -2006,28 +2069,31 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .study-split-modal__chip {
   border-radius: 999px;
-  border: 1px solid rgba(160, 190, 230, 0.25);
-  background: rgba(12, 22, 42, 0.85);
-  color: rgba(210, 225, 245, 0.88);
+  border: 1px solid rgba(140, 200, 255, 0.28);
+  background: rgba(12, 24, 46, 0.55);
+  color: rgba(220, 235, 255, 0.9);
   font-size: 0.68rem;
   font-weight: 650;
-  padding: 0.22rem 0.55rem;
+  padding: 0.24rem 0.58rem;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .study-split-modal__chip--on {
-  border-color: color-mix(in srgb, var(--color-sun) 55%, transparent);
-  background: color-mix(in srgb, var(--color-sun) 22%, rgba(20, 30, 50, 0.9));
+  border-color: color-mix(in srgb, var(--color-sun) 58%, transparent);
+  background: color-mix(in srgb, var(--color-sun) 24%, rgba(20, 30, 50, 0.55));
   color: #ffe9b8;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-sun) 28%, transparent);
 }
 
 .study-split-modal__custom {
   width: 100%;
-  border-radius: 0.65rem;
-  border: 1px solid rgba(160, 190, 230, 0.25);
-  background: rgba(8, 14, 28, 0.55);
+  border-radius: 0.75rem;
+  border: 1px solid rgba(140, 200, 255, 0.28);
+  background: rgba(6, 12, 26, 0.45);
   color: #f3f7ff;
   font-size: 0.78rem;
-  padding: 0.4rem 0.55rem;
+  padding: 0.45rem 0.6rem;
 }
 
 .study-split-modal__footer {
@@ -2035,9 +2101,9 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  margin-top: 0.45rem;
-  padding-top: 0.35rem;
-  border-top: 1px solid rgba(140, 170, 210, 0.16);
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(140, 190, 255, 0.16);
 }
 
 .study-split-modal__add-row {
@@ -2051,18 +2117,21 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   align-self: flex-start;
   border: 0;
   background: transparent;
-  color: color-mix(in srgb, var(--color-sun) 85%, #fff);
+  color: color-mix(in srgb, var(--color-sun) 88%, #fff);
   font-size: 0.8rem;
   font-weight: 700;
   padding: 0.2rem 0;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--color-sun) 35%, transparent);
 }
 
 .study-split-modal__add--break {
-  color: color-mix(in srgb, #8fd0e0 80%, #fff);
+  color: color-mix(in srgb, #8fd0e0 85%, #fff);
+  text-shadow: 0 0 12px rgba(120, 200, 230, 0.28);
 }
 
 .study-split-modal__add:disabled {
   opacity: 0.4;
+  text-shadow: none;
 }
 
 .study-split-modal__actions {
@@ -2072,27 +2141,32 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 }
 
 .study-split-modal__clear {
-  border-radius: 0.85rem;
-  border: 1px solid rgba(160, 190, 230, 0.22);
-  background: rgba(16, 26, 46, 0.9);
-  color: rgba(200, 215, 235, 0.75);
+  border-radius: 0.95rem;
+  border: 1px solid rgba(140, 200, 255, 0.26);
+  background: rgba(12, 22, 42, 0.45);
+  color: rgba(210, 228, 248, 0.8);
   font-size: 0.82rem;
   font-weight: 650;
-  padding: 0.72rem 0.5rem;
+  padding: 0.75rem 0.5rem;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .study-split-modal__save {
-  border-radius: 0.85rem;
+  border-radius: 0.95rem;
   border: 0;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--color-sun) 90%, #fff),
-    color-mix(in srgb, var(--color-boost) 75%, #c47a18)
+    color-mix(in srgb, var(--color-sun) 92%, #fff),
+    color-mix(in srgb, var(--color-boost) 78%, #c47a18)
   );
   color: #1a1420;
   font-size: 0.9rem;
   font-weight: 800;
-  padding: 0.72rem 0.5rem;
+  padding: 0.75rem 0.5rem;
+  box-shadow:
+    0 0 20px color-mix(in srgb, var(--color-sun) 35%, transparent),
+    0 8px 18px rgba(0, 0, 0, 0.25);
 }
 
 /* Session result card */

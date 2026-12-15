@@ -222,158 +222,76 @@ export function StudyingView({
     onFinishDay();
   };
 
+  const focusRunning = isRunning && !showTimerEnded;
+
   return (
     <>
       <div
         className={`w-full max-w-md mx-auto text-center px-1${
-          isRunning && !showTimerEnded ? " studying-view--shielded" : ""
+          focusRunning ? " studying-view--shielded" : ""
         }`}
       >
-        {isRunning && !showTimerEnded ? (
-          <FocusSessionShield mode="chip" />
-        ) : null}
-        {COSMOS_UI_ENABLED ? (
-          <div
-            className="mb-3 cosmos-home-planet studying-cosmos-planet"
-            style={{ height: planetSize }}
-          >
-            <div className="cosmos-home-planet__hit">
-              <PlanetVisual
-                id={focusId}
-                progress={Math.max(0.02, planetProgress)}
-                size={planetSize}
-                active
-                living
-                interactive
-                onTap={() => router.push(resolveCosmosMapHref())}
-              />
-              <span className="cosmos-home-planet__hours cosmos-home-planet__hours--study">
-                {hoursLabel}
-              </span>
-            </div>
-          </div>
-        ) : null}
-
-        {showTimerEnded ? (
-          <div className="study-goal-reached-block">
-            <div className="mb-4 px-2 py-2 min-h-[6.5rem] flex flex-col items-center justify-center">
-              <div className="study-goal-reached">
-                {planetComplete ? null : (
-                  <p className="study-goal-reached__eyebrow">
-                    {t("session.overtimeLabel")}
-                  </p>
-                )}
-                <p className="study-goal-reached__time tabular-nums">
-                  {overtimeLabel}
-                </p>
-                <p className="study-goal-reached__title v4-title-gradient whitespace-pre-line">
-                  {planetComplete
-                    ? t("session.planetCompleteTitle", {
-                        name: focusBodyName,
-                      })
-                    : t("session.studyTimerEndedTitle")}
-                </p>
-                {planetComplete ? (
-                  <p className="study-goal-reached__hint">
-                    {t("session.planetCompleteNextHint")}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="study-goal-reached__actions">
-              <button
-                type="button"
-                onClick={() => {
-                  emitTapFeedback("study");
-                  setExtendSheetOpen(true);
-                }}
-                className="study-goal-reached__btn-extend v4-btn-tap v4-btn-tap--study w-full"
+        {focusRunning ? (
+          <div className="studying-focus-stage">
+            <div className="studying-focus-stage__aura" aria-hidden />
+            <FocusSessionShield mode="chip" />
+            {COSMOS_UI_ENABLED ? (
+              <div
+                className="mb-2 cosmos-home-planet studying-cosmos-planet"
+                style={{ height: planetSize }}
               >
-                {t("session.extendStudyTimer")}
-              </button>
+                <div className="cosmos-home-planet__hit">
+                  <PlanetVisual
+                    id={focusId}
+                    progress={Math.max(0.02, planetProgress)}
+                    size={planetSize}
+                    active
+                    living
+                    interactive
+                    onTap={() => router.push(resolveCosmosMapHref())}
+                  />
+                  <span className="cosmos-home-planet__hours cosmos-home-planet__hours--study">
+                    {hoursLabel}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+            <div className="studying-focus-hero">
+              <div className="studying-focus-hero__rings" aria-hidden>
+                <span className="studying-focus-hero__ring studying-focus-hero__ring--outer" />
+                <span className="studying-focus-hero__ring studying-focus-hero__ring--inner" />
+              </div>
+              <p className="studying-focus-hero__time tabular-nums">
+                {displayTime}
+              </p>
+              <p className="studying-focus-hero__label">
+                {displayIsTimer
+                  ? t("session.timerRemainingLabel")
+                  : t("session.elapsedLabel")}
+              </p>
+            </div>
+            <div className="studying-focus-actions">
+              <p className="studying-focus-actions__copy">
+                {t("session.progressSaved")}
+              </p>
               <button
                 type="button"
                 onClick={() => {
                   emitTapFeedback("reward");
                   setFreeTimeSheetOpen(true);
                 }}
-                className="v4-btn-gradient-reward v4-btn-tap v4-btn-tap--reward study-goal-reached__btn-primary w-full"
+                className="v4-btn-gradient-reward v4-btn-tap v4-btn-tap--reward studying-focus-actions__primary w-full"
               >
                 {t("session.enterFreeTime")}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  emitTapFeedback("light");
-                  onFinishDay();
-                }}
-                className="study-goal-reached__btn-quiet v4-btn-tap w-full"
+                onClick={requestFinishDay}
+                className="studying-view__done-quiet v4-btn-tap w-full"
               >
                 {t("session.doneForToday")}
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="mb-4 px-2 py-2 min-h-[6.5rem] flex flex-col items-center justify-center">
-            <>
-              <p className="text-7xl font-bold tabular-nums text-text leading-none mb-2">
-                {displayTime}
-              </p>
-              <p className="text-sm font-semibold text-muted">
-                {displayIsTimer
-                  ? t("session.timerRemainingLabel")
-                  : t("session.elapsedLabel")}
-              </p>
-            </>
-          </div>
-        )}
-
-        {showTimerEnded ? null : isRunning ? (
-          <div className="flex flex-col gap-3 studying-view__focus-actions">
-            <div className="text-center px-1 mb-0.5 studying-view__focus-actions-copy">
-              <p className="text-base font-semibold leading-snug text-muted">
-                {t("session.progressSaved")}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                emitTapFeedback("reward");
-                setFreeTimeSheetOpen(true);
-              }}
-              className="v4-btn-gradient-reward v4-btn-tap v4-btn-tap--reward w-full py-4 text-base"
-            >
-              {t("session.enterFreeTime")}
-            </button>
-            <button
-              type="button"
-              onClick={requestFinishDay}
-              className="studying-view__done-quiet v4-btn-tap w-full py-3 text-sm font-semibold text-white/55"
-            >
-              {t("session.doneForToday")}
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 text-left">
-            <StudyTimingModePicker
-              mode={null}
-              onSelectElapsed={beginStudying}
-            />
-            {canContinueFromBefore ? (
-              <button
-                type="button"
-                onClick={handleContinue}
-                className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
-              >
-                {t("study.continueFromBefore")}
-              </button>
-            ) : null}
-          </div>
-        )}
-
-        {(isRunning || showTimerEnded) ? (
-          <div className="studying-session__bottom-band">
             {showNextTease && nextStageTease ? (
               <div className="studying-next-tease" aria-live="polite">
                 <p className="studying-next-tease__line">
@@ -384,7 +302,121 @@ export function StudyingView({
               </div>
             ) : null}
           </div>
-        ) : null}
+        ) : (
+          <>
+            {COSMOS_UI_ENABLED ? (
+              <div
+                className="mb-3 cosmos-home-planet studying-cosmos-planet"
+                style={{ height: planetSize }}
+              >
+                <div className="cosmos-home-planet__hit">
+                  <PlanetVisual
+                    id={focusId}
+                    progress={Math.max(0.02, planetProgress)}
+                    size={planetSize}
+                    active
+                    living
+                    interactive
+                    onTap={() => router.push(resolveCosmosMapHref())}
+                  />
+                  <span className="cosmos-home-planet__hours cosmos-home-planet__hours--study">
+                    {hoursLabel}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            {showTimerEnded ? (
+              <div className="study-goal-reached-block">
+                <div className="mb-4 px-2 py-2 min-h-[6.5rem] flex flex-col items-center justify-center">
+                  <div className="study-goal-reached">
+                    {planetComplete ? null : (
+                      <p className="study-goal-reached__eyebrow">
+                        {t("session.overtimeLabel")}
+                      </p>
+                    )}
+                    <p className="study-goal-reached__time tabular-nums">
+                      {overtimeLabel}
+                    </p>
+                    <p className="study-goal-reached__title v4-title-gradient whitespace-pre-line">
+                      {planetComplete
+                        ? t("session.planetCompleteTitle", {
+                            name: focusBodyName,
+                          })
+                        : t("session.studyTimerEndedTitle")}
+                    </p>
+                    {planetComplete ? (
+                      <p className="study-goal-reached__hint">
+                        {t("session.planetCompleteNextHint")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="study-goal-reached__actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitTapFeedback("study");
+                      setExtendSheetOpen(true);
+                    }}
+                    className="study-goal-reached__btn-extend v4-btn-tap v4-btn-tap--study w-full"
+                  >
+                    {t("session.extendStudyTimer")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitTapFeedback("reward");
+                      setFreeTimeSheetOpen(true);
+                    }}
+                    className="v4-btn-gradient-reward v4-btn-tap v4-btn-tap--reward study-goal-reached__btn-primary w-full"
+                  >
+                    {t("session.enterFreeTime")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitTapFeedback("light");
+                      onFinishDay();
+                    }}
+                    className="study-goal-reached__btn-quiet v4-btn-tap w-full"
+                  >
+                    {t("session.doneForToday")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-3 text-left">
+                <StudyTimingModePicker
+                  mode={null}
+                  onSelectElapsed={beginStudying}
+                />
+                {canContinueFromBefore ? (
+                  <button
+                    type="button"
+                    onClick={handleContinue}
+                    className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
+                  >
+                    {t("study.continueFromBefore")}
+                  </button>
+                ) : null}
+              </div>
+            )}
+
+            {showTimerEnded && showNextTease && nextStageTease ? (
+              <div className="studying-session__bottom-band">
+                <div className="studying-next-tease" aria-live="polite">
+                  <p className="studying-next-tease__line">
+                    {t("closing.nextEvolutionMins", {
+                      n: nextStageTease.minutesToNextStage,
+                    })}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
 
       <FreeTimeDurationSheet

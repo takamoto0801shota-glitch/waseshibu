@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_JP } from "next/font/google";
+import { Noto_Sans_JP, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
 import { AccountAvatar } from "@/components/AccountAvatar";
@@ -28,6 +28,13 @@ const notoSansJp = Noto_Sans_JP({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
   variable: "--font-noto-sans-jp",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
@@ -60,7 +67,11 @@ export default function RootLayout({
   const { url, anonKey } = getSupabaseConfig();
 
   return (
-    <html lang="ja" className={notoSansJp.variable} suppressHydrationWarning>
+    <html
+      lang="ja"
+      className={`${notoSansJp.variable} ${spaceGrotesk.variable}`}
+      suppressHydrationWarning
+    >
       <body className={notoSansJp.className}>
         <Script
           id="af-early-boot-recovery"

@@ -69,6 +69,8 @@
   /* モック準拠：クリーンなゴシック（Noto Sans JP） */
   --font-sans: var(--font-noto-sans-jp), "Hiragino Sans", "Hiragino Kaku Gothic ProN",
     "Segoe UI", system-ui, sans-serif;
+  /* タイマー等の英数ヒーロー用 */
+  --font-display: var(--font-space-grotesk), var(--font-sans);
 }
 
 * { box-sizing: border-box; }
@@ -1031,40 +1033,207 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   color: #ffe7b0;
 }
 
-/* Focus shield */
+/* Focus shield + studying focus stage */
 .focus-session-shield {
-  margin: 0 auto 0.85rem;
+  margin: 0 auto;
   max-width: 18rem;
   text-align: center;
+  animation: studying-focus-in 520ms ease-out both;
 }
 
-.focus-session-shield__chip {
+.focus-session-shield__brand {
   margin: 0;
-  display: inline-block;
-  padding: 0.22rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid rgba(140, 190, 255, 0.28);
-  background: rgba(12, 22, 42, 0.65);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(200, 220, 245, 0.88);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: rgba(180, 210, 240, 0.55);
+}
+
+.focus-session-shield__status {
+  margin: 0.55rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  color: rgba(210, 230, 250, 0.9);
+}
+
+.focus-session-shield__pulse {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-sun);
+  box-shadow:
+    0 0 0 0 color-mix(in srgb, var(--color-sun) 45%, transparent),
+    0 0 12px color-mix(in srgb, var(--color-sun) 55%, transparent);
+  animation: focus-shield-pulse 2.4s ease-out infinite;
 }
 
 .focus-session-shield__hint {
-  margin: 0.4rem 0 0;
-  font-size: 0.78rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.82rem;
   font-weight: 550;
-  line-height: 1.4;
+  line-height: 1.45;
   color: rgba(190, 210, 235, 0.72);
+}
+
+.studying-focus-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: min(70vh, 36rem);
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0 0.15rem;
+}
+
+.studying-focus-stage__aura {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(22rem, 92vw);
+  height: min(22rem, 92vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      color-mix(in srgb, var(--color-sun) 22%, transparent) 0%,
+      color-mix(in srgb, var(--color-boost) 12%, transparent) 38%,
+      transparent 68%
+    );
+  filter: blur(2px);
+  animation: studying-aura-breathe 5.5s ease-in-out infinite;
+}
+
+.studying-focus-hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 11rem;
+  width: 100%;
+  animation: studying-focus-in 640ms ease-out 40ms both;
+}
+
+.studying-focus-hero__rings {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(16.5rem, 78vw);
+  height: min(16.5rem, 78vw);
+  transform: translate(-50%, -52%);
+  pointer-events: none;
+}
+
+.studying-focus-hero__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+}
+
+.studying-focus-hero__ring--outer {
+  border-color: color-mix(in srgb, var(--color-boost) 22%, transparent);
+  box-shadow:
+    inset 0 0 24px color-mix(in srgb, var(--color-boost) 8%, transparent),
+    0 0 28px color-mix(in srgb, var(--color-boost) 10%, transparent);
+  animation: studying-ring-spin 42s linear infinite;
+}
+
+.studying-focus-hero__ring--inner {
+  inset: 12%;
+  border-color: color-mix(in srgb, var(--color-sun) 28%, transparent);
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--color-sun) 10%, transparent);
+  animation: studying-ring-spin 28s linear infinite reverse;
+}
+
+.studying-focus-hero__time {
+  margin: 0;
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: clamp(4.25rem, 18vw, 5.6rem);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: #f7fbff;
+  text-shadow:
+    0 0 36px color-mix(in srgb, var(--color-boost) 34%, transparent),
+    0 0 64px color-mix(in srgb, var(--color-sun) 18%, transparent),
+    0 14px 36px rgba(0, 0, 0, 0.4);
+}
+
+.studying-focus-hero__label {
+  margin: 0.85rem 0 0;
+  position: relative;
+  z-index: 1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(190, 210, 235, 0.7);
+}
+
+.studying-focus-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 22rem;
+  margin-top: auto;
+  animation: studying-focus-in 700ms ease-out 90ms both;
+}
+
+.studying-focus-actions__copy {
+  margin: 0 0 0.15rem;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: rgba(200, 218, 240, 0.78);
+}
+
+.studying-focus-actions__primary {
+  padding: 1.05rem 1.1rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 14px 36px color-mix(in srgb, var(--color-sun) 42%, transparent),
+    0 0 0 1px color-mix(in srgb, #fff 16%, transparent) inset;
 }
 
 .studying-view--shielded .studying-view__done-quiet {
   border: 0;
   background: transparent;
+  padding: 0.85rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgba(210, 225, 245, 0.55);
   text-decoration: underline;
-  text-underline-offset: 0.18em;
-  opacity: 0.85;
+  text-underline-offset: 0.2em;
+  text-decoration-color: rgba(210, 225, 245, 0.28);
+}
+
+.studying-next-tease {
+  margin-top: 0.35rem;
+}
+
+.studying-next-tease__line {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: rgba(180, 205, 235, 0.65);
 }
 
 .focus-session-holdback {
@@ -1076,38 +1245,61 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   justify-content: center;
   padding: 1rem;
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  background: rgba(4, 8, 18, 0.62);
-  backdrop-filter: blur(6px);
+}
+
+.focus-session-holdback__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 70% 50% at 50% 100%,
+      color-mix(in srgb, var(--color-boost) 14%, transparent),
+      transparent 60%
+    ),
+    rgba(4, 8, 18, 0.72);
+  backdrop-filter: blur(8px);
 }
 
 .focus-session-holdback__card {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 22rem;
-  padding: 1.15rem 1.1rem 1.2rem;
-  border-radius: 1.25rem;
-  border: 1px solid rgba(140, 190, 255, 0.3);
-  background: rgba(10, 18, 36, 0.94);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  padding: 1.25rem 1.15rem 1.3rem;
+  border-radius: 1.35rem;
+  border: 1px solid color-mix(in srgb, var(--color-boost) 28%, transparent);
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--color-boost) 10%, rgba(10, 18, 36, 0.96)),
+      rgba(8, 14, 28, 0.97) 55%
+    );
+  box-shadow:
+    0 22px 56px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  animation: studying-focus-in 380ms ease-out both;
 }
 
 .focus-session-holdback__brand {
   margin: 0;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: rgba(180, 205, 235, 0.7);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: rgba(180, 205, 235, 0.65);
 }
 
 .focus-session-holdback__title {
-  margin: 0.45rem 0 0;
-  font-size: 1.25rem;
+  margin: 0.5rem 0 0;
+  font-size: 1.3rem;
   font-weight: 750;
+  letter-spacing: -0.02em;
   color: rgba(245, 248, 255, 0.96);
 }
 
 .focus-session-holdback__body {
-  margin: 0.45rem 0 0;
-  font-size: 0.88rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
   line-height: 1.5;
   color: rgba(200, 218, 240, 0.82);
 }
@@ -1116,7 +1308,82 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  margin-top: 1rem;
+  margin-top: 1.1rem;
+}
+
+.focus-session-holdback__leave {
+  color: rgba(190, 210, 235, 0.7);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-color: rgba(190, 210, 235, 0.28);
+}
+
+@keyframes focus-shield-pulse {
+  0% {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--color-sun) 42%, transparent),
+      0 0 10px color-mix(in srgb, var(--color-sun) 50%, transparent);
+  }
+  70% {
+    box-shadow:
+      0 0 0 10px transparent,
+      0 0 14px color-mix(in srgb, var(--color-sun) 25%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 transparent,
+      0 0 10px color-mix(in srgb, var(--color-sun) 40%, transparent);
+  }
+}
+
+@keyframes studying-aura-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+
+@keyframes studying-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes studying-focus-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-session-shield,
+  .studying-focus-hero,
+  .studying-focus-actions,
+  .focus-session-holdback__card {
+    animation: none;
+  }
+
+  .focus-session-shield__pulse,
+  .studying-focus-stage__aura,
+  .studying-focus-hero__ring--outer,
+  .studying-focus-hero__ring--inner {
+    animation: none;
+  }
 }
 
 /* Session result card */
@@ -1189,16 +1456,14 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   color: #ffe7b0;
 }
 
-.pickup-card__memory-hint,
-.book-next-memory-hint {
+.pickup-card__memory-hint {
   margin: 0.35rem 0 0;
   font-size: 0.68rem;
   line-height: 1.4;
   color: rgba(180, 210, 255, 0.7);
 }
 
-.pickup-card__memory-cta,
-.book-next-memory-cta {
+.pickup-card__memory-cta {
   margin-top: 0.45rem;
   width: 100%;
   padding: 0.55rem 0.75rem;
@@ -1833,208 +2098,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .session-reflection-note__input:focus {
   border-color: color-mix(in srgb, var(--color-boost) 55%, transparent);
-}
-
-/* 勉強後の次予約（/book-next） */
-.book-next-page {
-  --book-next-card: rgba(12, 22, 42, 0.72);
-  --book-next-border: rgba(140, 190, 255, 0.28);
-}
-
-.book-next-hero {
-  margin-top: 0.35rem;
-  margin-bottom: 0.35rem;
-}
-
-.book-next-hero__brand {
-  margin: 0 0 0.35rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: rgba(180, 205, 235, 0.72);
-}
-
-.book-next-hero__title {
-  margin: 0;
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  color: #fff;
-}
-
-.book-next-hero__sub {
-  margin: 0.55rem 0 0;
-  font-size: 0.78rem;
-  font-weight: 500;
-  line-height: 1.45;
-  color: rgba(190, 210, 235, 0.78);
-}
-
-.book-next-booked {
-  margin-bottom: 0.85rem;
-  padding: 0.85rem 1rem;
-  border-radius: 1.15rem;
-  border: 1px solid rgba(255, 200, 120, 0.35);
-  background: rgba(40, 28, 10, 0.45);
-  text-align: center;
-}
-
-.book-next-booked__eyebrow {
-  margin: 0;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: rgba(255, 210, 140, 0.85);
-}
-
-.book-next-booked__remain {
-  margin: 0.35rem 0 0;
-  font-size: 1.45rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #ffe7b0;
-}
-
-.book-next-days {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.65rem;
-  margin-bottom: 1rem;
-}
-
-.book-next-day {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 3.4rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: 1rem;
-  border: 1.5px solid var(--book-next-border);
-  background: var(--book-next-card);
-  color: #fff;
-  font-size: 1.05rem;
-  font-weight: 600;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.book-next-day--active {
-  border-color: color-mix(in srgb, var(--color-boost) 70%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-boost) 25%, transparent),
-    0 0 18px color-mix(in srgb, var(--color-boost) 22%, transparent);
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--color-boost) 16%, transparent),
-    rgba(10, 18, 36, 0.82)
-  );
-}
-
-.book-next-block {
-  margin-bottom: 0.85rem;
-}
-
-.book-next-block__label {
-  margin: 0 0 0.45rem 0.15rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: rgba(200, 218, 240, 0.88);
-}
-
-.book-next-row {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 3.55rem;
-  padding: 0.7rem 0.95rem;
-  border-radius: 1.05rem;
-  border: 1.5px solid var(--book-next-border);
-  background: var(--book-next-card);
-  color: #fff;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.book-next-row--set {
-  border-color: color-mix(in srgb, var(--color-boost) 55%, transparent);
-}
-
-.book-next-row__icon {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: rgba(235, 245, 255, 0.92);
-}
-
-.book-next-row__main {
-  flex: 1;
-  min-width: 0;
-}
-
-.book-next-row__value {
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  color: rgba(245, 250, 255, 0.94);
-}
-
-.book-next-row__chevron {
-  flex-shrink: 0;
-  color: rgba(170, 190, 220, 0.55);
-}
-
-.book-next-tasks-cta {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 3.4rem;
-  padding: 0.85rem 1.05rem;
-  border-radius: 1.05rem;
-  border: 1.5px solid var(--book-next-border);
-  background: var(--book-next-card);
-  color: #fff;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.book-next-tasks-cta--set {
-  border-color: color-mix(in srgb, var(--color-boost) 55%, transparent);
-}
-
-.book-next-tasks-cta__label {
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.book-next-tasks-cta__arrow {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: rgba(180, 205, 235, 0.75);
-}
-
-.book-next-error {
-  margin: 0.25rem 0 0;
-  text-align: center;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: color-mix(in srgb, var(--color-boost) 70%, #ff8a65);
-}
-
-.book-next-field--invalid {
-  border-color: color-mix(in srgb, var(--color-boost) 70%, #ff6b6b) !important;
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--color-boost) 35%, transparent),
-    0 0 18px color-mix(in srgb, #ff8a65 28%, transparent);
 }
 
 /* 休憩設定：このあとやる勉強（科目＋やること × 3） */

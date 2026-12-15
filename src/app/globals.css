@@ -2129,18 +2129,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   color: rgba(180, 210, 255, 0.7);
 }
 
-.pickup-card__memory-cta {
-  margin-top: 0.45rem;
-  width: 100%;
-  padding: 0.55rem 0.75rem;
-  border-radius: 0.85rem;
-  border: 1px solid rgba(140, 190, 255, 0.28);
-  background: rgba(20, 36, 64, 0.55);
-  color: rgba(210, 230, 255, 0.9);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
 .home-test-date-banner {
   display: flex;
   flex-wrap: wrap;

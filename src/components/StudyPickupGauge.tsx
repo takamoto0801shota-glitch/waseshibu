@@ -265,15 +265,6 @@ export function StudyPickupGauge() {
             </span>
             <ChevronIcon />
           </button>
-          {booking.canSuggestTasks ? (
-            <button
-              type="button"
-              className="pickup-card__memory-cta v4-btn-tap"
-              onClick={() => booking.applyMemoryTasks()}
-            >
-              {t("studyPickup.memoryTasksCta")}
-            </button>
-          ) : null}
         </div>
 
         {booking.isBooked ? (

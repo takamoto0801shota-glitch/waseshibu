@@ -187,7 +187,6 @@ export const ja: MessageTree = {
     title: "今日の記録",
     studyMinsLabel: "分できた",
     testPace: "テストまであと{left}日 · 直近7日で{week}日",
-    noTestDate: "テスト日はあとから設定できるよ",
   },
   records: {
     history: "これまでの記録",

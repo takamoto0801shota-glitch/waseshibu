@@ -190,7 +190,6 @@ export const en: MessageTree = {
     title: "Today's record",
     studyMinsLabel: "min done",
     testPace: "{left} days to the test · studied {week} of the last 7",
-    noTestDate: "You can set a test day later",
   },
   records: {
     history: "History",

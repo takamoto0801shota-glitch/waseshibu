@@ -53,11 +53,7 @@ export function SessionResultCard({ studyMinutes }: SessionResultCardProps) {
             week: summary.weekStudyDays,
           })}
         </p>
-      ) : (
-        <p className="session-result-card__pace">
-          {t("sessionResult.noTestDate")}
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }

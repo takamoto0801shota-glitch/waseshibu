@@ -29,7 +29,7 @@ function ElapsedIcon() {
   );
 }
 
-/** 勉強セットアップ：経過時間モード（時間を測る） */
+/** 勉強セットアップ：経過時間モード（勉強へ進む） */
 export function StudyTimingModePicker({
   mode,
   onSelectElapsed,

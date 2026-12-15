@@ -281,7 +281,7 @@ export const ja: MessageTree = {
     titleSuffix: "を始めましょう",
     subtitle: "スマホをおいて、早速取り掛かってください",
     scheduledTime: "設定時間",
-    continueStudy: "時間を測る",
+    continueStudy: "勉強へ進む",
     restMore: "もう少し休憩する",
   },
   sessionReflection: {
@@ -486,7 +486,7 @@ export const ja: MessageTree = {
     afterTasksClear: "取り消し",
   },
   study: {
-    chip: "⏱ 時間を測る",
+    chip: "⏱ 勉強へ進む",
     title: "さぁ勉強",
     titleAccent: "しよう。",
     afterBreak: "休憩おわり。\nいまから、机に向かおう。",
@@ -502,7 +502,7 @@ export const ja: MessageTree = {
     continueFromBefore: "続きから",
     startFromBeginning: "最初から",
     elapsedMode: "経過時間モード",
-    timerMode: "時間を測る",
+    timerMode: "勉強へ進む",
     timerModeDesc: "作業時間を記録する",
     elapsedModeDesc: "作業時間を記録する",
     timingPickerAria: "勉強の進め方",
@@ -558,7 +558,7 @@ export const ja: MessageTree = {
     titleSuffix: "を始めましょう",
     subtitle: "スマホをおいて、早速取り掛かってください",
     restedTime: "休憩した時間",
-    continueStudy: "時間を測る",
+    continueStudy: "勉強へ進む",
     restMore: "もう少し休憩する",
   },
   complete: {

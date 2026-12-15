@@ -252,7 +252,7 @@ export default function SessionPage() {
     if (user) persistSessionSnapshot(user.uid);
     // 勉強中の自由時間から戻る → StudyingView の再開UIへ
     if (continueMode === "resume-study") return;
-    // 「時間を測る」→ 経過時間モードを即スタート
+    // 「勉強へ進む」→ 経過時間モードを即スタート
     setRestFirstPath(false);
     startStudying({
       timingMode: "elapsed",

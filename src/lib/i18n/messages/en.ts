@@ -224,7 +224,6 @@ export const en: MessageTree = {
     openCustomAria: "Customize the upcoming study timetable",
     setupButton: "Decide what to study",
     openContentAria: "Decide what to study",
-    memoryTasksCta: "Use last study plan",
     memoryTimeHint: "Last time {time}",
     startButton: "Start",
     bookedButton: "Booked",

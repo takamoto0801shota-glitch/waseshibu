@@ -12,7 +12,6 @@ import {
 } from "@/lib/notifications/notificationService";
 import {
   formatMemoryClockLabel,
-  memoryHasSuggestableTasks,
   resolveSuggestedClock,
   resolveSuggestedTasks,
 } from "@/lib/studyBookingMemory";
@@ -201,11 +200,6 @@ export function useStudyPickupBooking() {
   const hasTime = timeTouched && hour != null && minute != null;
   const hasTasks = hasCompleteAfterTaskRow(studyPickupTasks);
 
-  const canSuggestTasks =
-    !isBooked &&
-    !hasTasks &&
-    memoryHasSuggestableTasks(studyBookingMemory);
-
   const incomplete = useMemo(() => {
     const fields: IncompleteField[] = [];
     if (!hasDay) fields.push("day");
@@ -285,19 +279,6 @@ export function useStudyPickupBooking() {
     emitTapFeedback("study");
     setContentOpen(true);
     setShowIncomplete(false);
-  };
-
-  const applyMemoryTasks = () => {
-    const suggested = resolveSuggestedTasks(
-      studyBookingMemory,
-      studyPickupTasks
-    );
-    if (!suggested) return false;
-    emitTapFeedback("study");
-    setStudyPickupTasks(suggested);
-    setMemoryTasksApplied(true);
-    setShowIncomplete(false);
-    return true;
   };
 
   const bookReservation = () => {
@@ -425,9 +406,6 @@ export function useStudyPickupBooking() {
     draftForSheet,
     memoryClockLabel,
     memoryTimeApplied,
-    memoryTasksApplied,
-    canSuggestTasks,
-    applyMemoryTasks,
     selectDay,
     openScheduleSheet,
     openContentSheet,

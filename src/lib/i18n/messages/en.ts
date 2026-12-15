@@ -872,5 +872,11 @@ export const en: MessageTree = {
     notifyBodyGeneric: "It's a split — switch to your next subject",
     notifyTitleBreak: "Break time",
     notifyBodyBreak: "Take a short break, then come back",
+    liveRailAria: "Upcoming study blocks",
+    liveRailEyebrow: "Up next",
+    liveNow: "Now",
+    liveRemaining: "{n} min left",
+    liveIn: "in {n} min",
+    liveDurationHint: "{n} min",
   },
 };

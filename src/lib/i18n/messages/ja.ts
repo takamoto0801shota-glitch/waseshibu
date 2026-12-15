@@ -862,5 +862,11 @@ export const ja: MessageTree = {
     notifyBodyGeneric: "区切りの時間です。次の教科へ移りましょう",
     notifyTitleBreak: "休憩の時間です",
     notifyBodyBreak: "少し休んで、また戻りましょう",
+    liveRailAria: "このあとの予定",
+    liveRailEyebrow: "このあと",
+    liveNow: "いま",
+    liveRemaining: "あと{n}分",
+    liveIn: "あと{n}分で",
+    liveDurationHint: "{n}分間",
   },
 };

@@ -1072,6 +1072,99 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   animation: focus-shield-pulse 2.4s ease-out infinite;
 }
 
+/* 集中シールド直下：登録済み予定の「あと何分」レール */
+.study-split-live-rail {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 20rem);
+  margin: 0.15rem auto 0;
+  padding: 0.55rem 0.7rem 0.6rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(125, 200, 255, 0.22);
+  background: rgba(8, 18, 40, 0.55);
+  backdrop-filter: blur(8px);
+  text-align: left;
+  animation: studying-focus-in 560ms ease-out 30ms both;
+}
+
+.study-split-live-rail__eyebrow {
+  margin: 0 0 0.4rem;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(180, 210, 240, 0.55);
+}
+
+.study-split-live-rail__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.study-split-live-rail__row {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, auto) 1fr auto;
+  align-items: baseline;
+  gap: 0.45rem 0.55rem;
+  padding: 0.28rem 0.4rem;
+  border-radius: 0.55rem;
+  color: rgba(210, 230, 250, 0.82);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.study-split-live-rail__row--active {
+  background: rgba(48, 32, 6, 0.55);
+  color: #ffe566;
+  box-shadow: 0 0 0 1px rgba(255, 183, 3, 0.28);
+}
+
+.study-split-live-rail__row--break {
+  color: rgba(190, 220, 255, 0.78);
+}
+
+.study-split-live-rail__row--active.study-split-live-rail__row--break {
+  color: #ffe7b0;
+}
+
+.study-split-live-rail__timing {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: inherit;
+  opacity: 0.92;
+}
+
+.study-split-live-rail__now {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.study-split-live-rail__sep {
+  margin: 0 0.2rem;
+  opacity: 0.55;
+}
+
+.study-split-live-rail__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 750;
+}
+
+.study-split-live-rail__hint {
+  justify-self: end;
+  font-size: 0.68rem;
+  font-weight: 600;
+  opacity: 0.62;
+  white-space: nowrap;
+}
+
 .studying-focus-stage {
   position: relative;
   display: flex;
@@ -1365,6 +1458,7 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 @media (prefers-reduced-motion: reduce) {
   .focus-session-shield,
+  .study-split-live-rail,
   .studying-focus-hero,
   .studying-focus-actions,
   .focus-session-holdback__card {

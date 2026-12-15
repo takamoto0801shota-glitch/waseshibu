@@ -8,6 +8,7 @@ import {
 import { FocusSessionShield } from "@/components/FocusSessionShield";
 import { PlanetVisual } from "@/components/cosmos/PlanetVisual";
 import { StudySplitCustomizeModal } from "@/components/StudySplitCustomizeModal";
+import { StudySplitLiveRail } from "@/components/StudySplitLiveRail";
 import { StudyTimingModePicker } from "@/components/StudyTimingModePicker";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale, useTranslation } from "@/components/LocaleProvider";
@@ -334,6 +335,13 @@ export function StudyingView({
             </button>
             <div className="studying-focus-stage__aura" aria-hidden />
             <FocusSessionShield mode="chip" />
+            {splitArmed ? (
+              <StudySplitLiveRail
+                rows={splitRows}
+                nowMs={now}
+                subjects={subjectOptions}
+              />
+            ) : null}
             {COSMOS_UI_ENABLED ? (
               <div
                 className="mb-2 cosmos-home-planet studying-cosmos-planet"

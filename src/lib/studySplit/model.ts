@@ -187,3 +187,64 @@ export function resolveStudySplitSubjectLabel(
   }
   return fallback;
 }
+
+/** ライブ予定表のフェーズ（Local Notify の fireAtMs と同じ境界） */
+export type StudySplitLivePhase = "upcoming" | "active" | "done";
+
+export type StudySplitLiveRow = {
+  row: StudySplitRow;
+  phase: StudySplitLivePhase;
+  /**
+   * 通知／ブロック開始までの分（ceil）。
+   * fireAtMs と Local Notifications の発火境界を共有。active/done は 0。
+   */
+  minutesUntilStart: number;
+  /**
+   * そのブロックを「あと何分やるか」（ceil(end - now)）。
+   * upcoming では duration 全量。done は 0。
+   */
+  minutesRemainingToDo: number;
+};
+
+/**
+ * セッション中の予定表ライブ状態。
+ * fireAtMs は sanitize / refresh / syncStudySplitLocalNotifications と同じ累積。
+ */
+export function studySplitLiveRows(
+  rows: StudySplitRow[],
+  nowMs: number
+): StudySplitLiveRow[] {
+  return rows.map((row) => {
+    const durationMinutes = clampStudySplitMinutes(row.durationMinutes);
+    const start = row.fireAtMs;
+    const end = start + durationMinutes * 60_000;
+
+    if (nowMs >= end) {
+      return {
+        row,
+        phase: "done" as const,
+        minutesUntilStart: 0,
+        minutesRemainingToDo: 0,
+      };
+    }
+
+    if (nowMs >= start) {
+      return {
+        row,
+        phase: "active" as const,
+        minutesUntilStart: 0,
+        minutesRemainingToDo: Math.max(
+          0,
+          Math.ceil((end - nowMs) / 60_000)
+        ),
+      };
+    }
+
+    return {
+      row,
+      phase: "upcoming" as const,
+      minutesUntilStart: Math.max(1, Math.ceil((start - nowMs) / 60_000)),
+      minutesRemainingToDo: durationMinutes,
+    };
+  });
+}

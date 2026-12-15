@@ -1,10 +1,18 @@
 import { filterUnits } from "./exclusions";
+import { getI18nLocale, translate } from "./i18n";
+import {
+  getRewardCapForMode,
+  getScheduleHeadTiming,
+  planRewardBlockMinutes,
+  planStudyBlockMinutes,
+  planStudyBlocksForRewards,
+  ROADMAP_STUDY_MIN,
+} from "./roadmapPlanner";
 import {
   DailyPlan,
   MODE_BASELINE,
   MODE_CYCLE,
   MODE_STUDY_REWARD_RATIO,
-  MoodCheck,
   RhythmState,
   StudyMode,
   ScheduleBlock,
@@ -41,17 +49,57 @@ export function normalizeMode(mode: string): StudyMode {
 const STUDY_MIN = 15;
 const STUDY_MAX = 90;
 const REWARD_MIN = 5;
-const REWARD_MAX = 30;
+const REWARD_MAX = 10;
 
 function roundToNiceMinutes(value: number): number {
   if (value <= 5) return Math.max(5, Math.round(value));
   return Math.round(value / 5) * 5;
 }
 
-/** モード比率に沿ったキリのいい交互時間 */
+/** モード比率に沿ったキリのいい交互時間（モード別フリータイム上限あり） */
 export function rhythmFromRatio(mode: StudyMode, studyMinutes: number): number {
   const ratio = MODE_STUDY_REWARD_RATIO[mode];
-  return roundToNiceMinutes((studyMinutes / ratio.study) * ratio.reward);
+  const raw = roundToNiceMinutes((studyMinutes / ratio.study) * ratio.reward);
+  return Math.max(
+    REWARD_MIN,
+    Math.min(getRewardCapForMode(mode), raw)
+  );
+}
+
+/** 目標学習時間だけからモード比率で自由時間総量を算出 */
+export function rewardFromStudyRatio(
+  mode: StudyMode,
+  studyMinutes: number
+): number {
+  return rhythmFromRatio(mode, studyMinutes);
+}
+
+/** これから挟むフリータイムの回数（ロードマップと同じ分割ロジック） */
+export function countRemainingRewardSlots(
+  remainingStudyMinutes: number,
+  remainingReward: number,
+  rhythm: RhythmState,
+  mode: StudyMode
+): number {
+  return planStudyBlocksForRewards(
+    remainingStudyMinutes,
+    remainingReward,
+    rhythm.studyMinutes,
+    mode
+  ).length;
+}
+
+/**
+ * 全ての勉強の間に5分以上のフリータイムを挟めるか判定し、
+ * 足りない場合はユーザー設定の自由時間を無視してモード比率で再計算
+ */
+export function resolveEffectiveRewardBudget(
+  mode: StudyMode,
+  studyBudget: number,
+  userRewardBudget: number,
+  _rhythm: RhythmState
+): number {
+  return userRewardBudget;
 }
 
 export function getBaselineRhythm(mode: StudyMode): RhythmState {
@@ -77,46 +125,38 @@ export function optimizeRhythmForBudget(
     study = Math.max(STUDY_MIN, roundToNiceMinutes(study * 0.75));
     reward = rhythmFromRatio(mode, study);
   }
-  while (reward > rewardBudget && reward > 5) {
-    reward = Math.max(5, roundToNiceMinutes(reward * 0.75));
-    study = roundToNiceMinutes((reward / MODE_STUDY_REWARD_RATIO[mode].reward) * MODE_STUDY_REWARD_RATIO[mode].study);
+  while (reward > rewardBudget && reward > REWARD_MIN) {
+    reward = Math.max(REWARD_MIN, roundToNiceMinutes(reward * 0.75));
+    study = roundToNiceMinutes(
+      (reward / MODE_STUDY_REWARD_RATIO[mode].reward) *
+        MODE_STUDY_REWARD_RATIO[mode].study
+    );
   }
 
   study = Math.min(study, Math.max(STUDY_MIN, studyBudget));
-  reward = Math.min(rhythmFromRatio(mode, study), Math.max(5, rewardBudget));
-  reward = Math.max(5, Math.min(reward, REWARD_MAX));
 
-  return {
+  const draft: RhythmState = {
     studyMinutes: study,
     rewardMinutes: reward,
     consecutiveTough: 0,
   };
-}
-
-export function adjustRhythm(
-  rhythm: RhythmState,
-  mood: MoodCheck
-): RhythmState {
-  if (mood === "great") {
-    return {
-      studyMinutes: Math.min(STUDY_MAX, rhythm.studyMinutes + 15),
-      rewardMinutes: rhythm.rewardMinutes,
-      consecutiveTough: 0,
-    };
-  }
-
-  if (mood === "normal") {
-    return { ...rhythm, consecutiveTough: 0 };
-  }
-
-  const nextTough = rhythm.consecutiveTough + 1;
-  const shortened = Math.max(STUDY_MIN, rhythm.studyMinutes - 15);
-  const extraReward = nextTough >= 2 ? 10 : 0;
+  const effectiveReward = resolveEffectiveRewardBudget(
+    mode,
+    studyBudget,
+    rewardBudget,
+    draft
+  );
+  const timing = getScheduleHeadTiming(
+    studyBudget,
+    effectiveReward,
+    study,
+    mode
+  );
 
   return {
-    studyMinutes: shortened,
-    rewardMinutes: Math.min(REWARD_MAX, rhythm.rewardMinutes + extraReward),
-    consecutiveTough: nextTough,
+    studyMinutes: timing.studyMinutes,
+    rewardMinutes: timing.rewardMinutes,
+    consecutiveTough: 0,
   };
 }
 
@@ -156,10 +196,29 @@ export function pickNextSubject(
 
 export function computeRewardMinutes(
   rhythm: RhythmState,
-  remainingTotal: number
+  remainingReward: number,
+  remainingStudy: number | undefined,
+  mode: StudyMode
 ): number {
-  if (remainingTotal <= 0) return 0;
-  return Math.min(rhythm.rewardMinutes, remainingTotal);
+  if (remainingReward <= 0) return 0;
+
+  const rewardCap = getRewardCapForMode(mode);
+
+  if (remainingStudy === undefined || remainingStudy <= 0) {
+    return Math.min(rhythm.rewardMinutes, remainingReward, rewardCap);
+  }
+
+  const rewardSlots = countRemainingRewardSlots(
+    remainingStudy,
+    remainingReward,
+    rhythm,
+    mode
+  );
+  if (rewardSlots <= 0) return 0;
+
+  const blocks = planRewardBlockMinutes(remainingReward, rewardSlots, mode);
+  const minutes = blocks[0] ?? rhythm.rewardMinutes;
+  return Math.max(REWARD_MIN, Math.min(rewardCap, minutes, remainingReward));
 }
 
 export function peekNextSubjectName(
@@ -191,12 +250,9 @@ export function buildStudyBlock(
   subject: SubjectConfig,
   minutes: number,
   sessionCount: number,
-  isReview = false
+  _isReview = false
 ): ScheduleBlock {
-  const task = isReview
-    ? REVIEW_TASKS[Math.floor(Math.random() * REVIEW_TASKS.length)]
-    : pickTask(subject.name, subject.units);
-  const label = `${subject.name} ${minutes}分（${task}）`;
+  const label = `${subject.name} ${minutes}分`;
 
   return {
     id: `study-${sessionCount}-${Date.now()}`,
@@ -215,11 +271,12 @@ export function formatRewardLabel(
   minutes: number,
   sessionCount = 0
 ): string {
-  if (minutes <= 0) return "フリータイム";
+  const locale = getI18nLocale();
+  if (minutes <= 0) return translate("roadmap.freeTime", undefined, locale);
   const variants = [
-    `フリータイム ${minutes}分`,
-    `フリータイム`,
-    `${minutes}分のフリータイム`,
+    translate("roadmap.freeTimeMinutes", { n: minutes }, locale),
+    translate("roadmap.freeTime", undefined, locale),
+    translate("roadmap.freeTimeMinutes", { n: minutes }, locale),
   ];
   return variants[sessionCount % variants.length];
 }
@@ -247,38 +304,36 @@ export function computeNextStudyMinutes(
   if (remainingStudyMinutes <= 0) {
     return { minutes: 0, isReview: false };
   }
-  if (remainingStudyMinutes < rhythm.studyMinutes) {
-    return { minutes: remainingStudyMinutes, isReview: true };
+
+  const blocks = planStudyBlockMinutes(
+    remainingStudyMinutes,
+    rhythm.studyMinutes
+  );
+  if (blocks.length === 0) {
+    return { minutes: 0, isReview: false };
   }
-  return { minutes: rhythm.studyMinutes, isReview: false };
+
+  const minutes = blocks[0];
+  const isReview =
+    blocks.length === 1 &&
+    remainingStudyMinutes < Math.max(ROADMAP_STUDY_MIN, rhythm.studyMinutes);
+
+  return { minutes, isReview };
 }
 
 export function rhythmHint(rhythm: RhythmState): string {
-  return `${rhythm.studyMinutes}分勉強 → ${rhythm.rewardMinutes}分自由`;
+  return translate(
+    "roadmap.rhythmHint",
+    { study: rhythm.studyMinutes, reward: rhythm.rewardMinutes },
+    getI18nLocale()
+  );
 }
 
-export function moodCoachMessage(mood: MoodCheck, rhythm: RhythmState): string {
-  if (mood === "great") {
-    return `絶好調！次は ${rhythm.studyMinutes}分チャレンジ`;
-  }
-  if (mood === "normal") {
-    return `このリズムで続けよう（${rhythmHint(rhythm)}）`;
-  }
-  if (rhythm.consecutiveTough >= 2) {
-    return `きついね。次は ${rhythm.studyMinutes}分＋自由${rhythm.rewardMinutes}分`;
-  }
-  return `次は ${rhythm.studyMinutes}分に短縮`;
-}
-
-export function logEntryFromBlock(
-  block: ScheduleBlock,
-  mood?: MoodCheck
-): SessionLogEntry {
+export function logEntryFromBlock(block: ScheduleBlock): SessionLogEntry {
   return {
     id: block.id,
     type: block.type,
     label: block.label,
     durationMinutes: block.durationMinutes,
-    mood,
   };
 }

@@ -3,7 +3,7 @@ import { requireUser, unauthorized } from "@/lib/supabase/api-auth";
 import { sendWebPush } from "@/lib/push/sendWebPush";
 import { isVapidConfigured } from "@/lib/push/vapid";
 
-/** 自分の端末へテスト Push（即時） */
+/** 自分の端末へテスト Push（即時）— 全購読へ送る */
 export async function POST() {
   const auth = await requireUser();
   if (!auth) return unauthorized();
@@ -18,8 +18,9 @@ export async function POST() {
 
   const { data: subs, error } = await supabase
     .from("push_subscriptions")
-    .select("id, endpoint, p256dh, auth")
-    .eq("user_id", user.id);
+    .select("id, endpoint, p256dh, auth, updated_at")
+    .eq("user_id", user.id)
+    .order("updated_at", { ascending: false });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -32,6 +33,7 @@ export async function POST() {
   }
 
   let sent = 0;
+  let anyOk = false;
   let removed = 0;
   const errors: string[] = [];
 
@@ -51,6 +53,7 @@ export async function POST() {
     );
     if (result.ok) {
       sent += 1;
+      anyOk = true;
     } else if (result.gone) {
       await supabase.from("push_subscriptions").delete().eq("id", sub.id);
       removed += 1;
@@ -60,7 +63,7 @@ export async function POST() {
   }
 
   return NextResponse.json({
-    ok: sent > 0,
+    ok: anyOk,
     sent,
     removed,
     errors,

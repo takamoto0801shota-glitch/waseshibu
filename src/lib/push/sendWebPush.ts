@@ -12,6 +12,13 @@ export type PushPayload = {
   body: string;
   url?: string;
   tag?: string;
+  /**
+   * 予定表スロット識別子（scheduled_pushes.kind）。
+   * SW の安定表示 tag に使う。soft と soft_backup を別通知にするために必須。
+   */
+  kind?: string;
+  /** false のとき同一 tag の再表示でバナーを立て直さない（同文 soft 用） */
+  renotify?: boolean;
 };
 
 export type SendResult =
@@ -32,7 +39,12 @@ function ensureWebPush(): boolean {
 
 export async function sendWebPush(
   subscription: PushSubscriptionKeys,
-  payload: PushPayload
+  payload: PushPayload,
+  options?: {
+    /** 既定 high。購読 probe は very-low */
+    urgency?: "very-low" | "low" | "normal" | "high";
+    ttlSeconds?: number;
+  }
 ): Promise<SendResult> {
   if (!ensureWebPush()) {
     return { ok: false, gone: false, message: "VAPID not configured" };
@@ -52,10 +64,15 @@ export async function sendWebPush(
         body: payload.body,
         url: payload.url ?? "/",
         tag: payload.tag ?? "astrofocus",
+        ...(typeof payload.kind === "string" && payload.kind
+          ? { kind: payload.kind }
+          : {}),
+        ...(payload.renotify === false ? { renotify: false } : {}),
+        ...(payload.renotify === true ? { renotify: true } : {}),
       }),
       {
-        TTL: 60 * 60,
-        urgency: "high",
+        TTL: options?.ttlSeconds ?? 60 * 60,
+        urgency: options?.urgency ?? "high",
       }
     );
     return { ok: true };

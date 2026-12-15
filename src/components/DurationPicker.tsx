@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/components/LocaleProvider";
 import { DURATION_OPTIONS } from "@/lib/desires";
 
 interface DurationPickerProps {
@@ -8,6 +9,8 @@ interface DurationPickerProps {
 }
 
 export function DurationPicker({ value, onChange }: DurationPickerProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex gap-2">
       {DURATION_OPTIONS.map((min) => (
@@ -21,7 +24,7 @@ export function DurationPicker({ value, onChange }: DurationPickerProps) {
               : "border-border bg-card"
           }`}
         >
-          {min}分
+          {t("common.minUnit", { n: min })}
         </button>
       ))}
     </div>

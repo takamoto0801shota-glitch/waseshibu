@@ -1,20 +1,29 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { AstrofocusSpinner } from "@/components/AstrofocusSpinner";
+import { useAppRouter } from "@/hooks/useAppRouter";
+import { useTranslation } from "@/components/LocaleProvider";
 import { HOME_PATH } from "@/lib/onboardingGate";
 
 /** ルート `/` はホームへ転送 */
 export default function RootRedirectPage() {
-  const router = useRouter();
+  const router = useAppRouter();
+  const { t } = useTranslation();
 
   useEffect(() => {
     router.replace(HOME_PATH);
   }, [router]);
 
   return (
-    <div className="min-h-dvh bg-bg flex items-center justify-center">
-      <p className="text-sm text-muted">移動中...</p>
+    <div
+      className="app-screen-shell app-screen-shell--center cosmos-navy-bg gap-3"
+      role="status"
+      aria-busy="true"
+      aria-label={t("common.navigating")}
+    >
+      <AstrofocusSpinner size="lg" />
+      <p className="text-sm text-muted">{t("common.navigating")}</p>
     </div>
   );
 }

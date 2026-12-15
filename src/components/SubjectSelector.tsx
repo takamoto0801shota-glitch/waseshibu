@@ -1,39 +1,35 @@
 "use client";
 
+import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
+import { useLocale, useTranslation } from "@/components/LocaleProvider";
+import { translateSubject } from "@/lib/i18n/catalog";
 import {
   getCatalogSubjects,
-  needsCourseTrack,
   subjectCatalogId,
+  type CanonicalSubjectId,
 } from "@/lib/subjectCatalog";
-import { CourseTrack, SubjectConfig } from "@/lib/types";
+import { SubjectConfig } from "@/lib/types";
 
 interface SubjectSelectorProps {
-  grade: string;
-  courseTrack: CourseTrack;
-  onCourseTrackChange: (track: CourseTrack) => void;
   subjects: SubjectConfig[];
   onChange: (subjects: SubjectConfig[]) => void;
 }
 
-export function SubjectSelector({
-  grade,
-  courseTrack,
-  onCourseTrackChange,
-  subjects,
-  onChange,
-}: SubjectSelectorProps) {
-  const catalog = getCatalogSubjects(grade, courseTrack);
-  const selectedNames = new Set(subjects.map((s) => s.name));
+export function SubjectSelector({ subjects, onChange }: SubjectSelectorProps) {
+  const { t } = useTranslation();
+  const { locale } = useLocale();
+  const catalog = getCatalogSubjects();
+  const selectedIds = new Set(subjects.map((s) => s.name));
 
-  const toggle = (name: string) => {
-    if (selectedNames.has(name)) {
-      onChange(subjects.filter((s) => s.name !== name));
+  const toggle = (subjectId: CanonicalSubjectId) => {
+    if (selectedIds.has(subjectId)) {
+      onChange(subjects.filter((s) => s.name !== subjectId));
     } else {
       onChange([
         ...subjects,
         {
-          id: subjectCatalogId(grade, name),
-          name,
+          id: subjectCatalogId(subjectId),
+          name: subjectId,
           units: [],
           strength: "normal",
         },
@@ -41,62 +37,31 @@ export function SubjectSelector({
     }
   };
 
-  if (!grade) {
-    return (
-      <p className="text-sm text-muted text-center py-6">
-        先に学年を選んでください
-      </p>
-    );
-  }
-
   return (
     <div className="space-y-4">
-      {needsCourseTrack(grade) && (
-        <div className="flex gap-2">
-          {(
-            [
-              { value: "arts" as const, label: "文系" },
-              { value: "science" as const, label: "理系" },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => onCourseTrackChange(t.value)}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg border-2 ${
-                courseTrack === t.value
-                  ? "border-primary bg-primary text-white"
-                  : "border-border bg-card"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="flex flex-wrap gap-1.5">
-        {catalog.map((name) => {
-          const active = selectedNames.has(name);
+        {catalog.map((subjectId) => {
+          const active = selectedIds.has(subjectId);
           return (
             <button
-              key={name}
+              key={subjectId}
               type="button"
-              onClick={() => toggle(name)}
-              className={`px-2.5 py-1.5 text-xs rounded-lg border transition-colors ${
-                active
-                  ? "border-primary bg-primary/10 text-primary font-bold"
-                  : "border-border bg-card text-text"
+              onClick={() => {
+                emitTapFeedback("light");
+                toggle(subjectId);
+              }}
+              className={`v4-btn-tap v4-subject-chip ${
+                active ? "v4-subject-chip-active" : ""
               }`}
             >
-              {name}
+              {translateSubject(subjectId, locale)}
             </button>
           );
         })}
       </div>
 
       <p className="text-xs text-muted text-center">
-        {subjects.length} 科目選択中
+        {t("common.subjectsSelected", { n: subjects.length })}
       </p>
     </div>
   );

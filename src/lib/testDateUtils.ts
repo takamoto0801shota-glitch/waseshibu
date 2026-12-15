@@ -1,3 +1,5 @@
+import { getI18nLocale, translate } from "./i18n";
+
 /** 月日だけから今年または来年の ISO 日付を決定 */
 export function resolveTestDate(month: number, day: number): string {
   const today = new Date();
@@ -32,6 +34,14 @@ export function parseTestDate(iso: string): {
 export function formatTestDateLabel(iso: string): string {
   const parsed = parseTestDate(iso);
   if (!parsed) return "";
+  const locale = getI18nLocale();
+  if (locale === "en") {
+    return translate(
+      "testDate.dateLabel",
+      { month: parsed.month, day: parsed.day },
+      locale
+    );
+  }
   return `${parsed.month}月${parsed.day}日`;
 }
 

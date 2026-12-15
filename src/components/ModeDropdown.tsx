@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MODE_HINTS, MODE_LABELS, StudyMode } from "@/lib/types";
+import { MODE_LABELS, StudyMode } from "@/lib/types";
 
 const MODES: StudyMode[] = ["light", "self_study", "serious", "top_grade"];
 
@@ -9,12 +9,14 @@ interface ModeDropdownProps {
   value: StudyMode;
   onChange: (mode: StudyMode) => void;
   align?: "left" | "right";
+  className?: string;
 }
 
 export function ModeDropdown({
   value,
   onChange,
   align = "left",
+  className = "",
 }: ModeDropdownProps) {
   const [open, setOpen] = useState(false);
 
@@ -22,7 +24,7 @@ export function ModeDropdown({
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="sketch-border bg-card px-4 py-2 text-sm font-semibold"
+        className={`sketch-border bg-card px-4 py-2 text-sm font-semibold ${className}`}
       >
         {MODE_LABELS[value]} ▾
       </button>
@@ -45,10 +47,7 @@ export function ModeDropdown({
                   mode === value ? "font-bold text-primary" : ""
                 }`}
               >
-                <span className="text-sm block">{MODE_LABELS[mode]}</span>
-                <span className="text-[10px] text-muted">
-                  {MODE_HINTS[mode]}
-                </span>
+                <span className="text-sm">{MODE_LABELS[mode]}</span>
               </button>
             ))}
           </div>

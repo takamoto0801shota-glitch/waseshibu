@@ -4,35 +4,150 @@ import {
   isPlanComplete,
   normalizeDailyPlan,
 } from "./planGenerator";
+import { isTensionBonusBlockId, TENSION_BONUS_STEP_ID, getPlanScheduleMode } from "./studyTension";
 import {
-  computeNextStudyMinutes,
-  computeRewardMinutes,
-  pickNextSubject,
-} from "./rhythmCoach";
+  buildProjectedSchedule,
+  MERGED_REWARD_STEP_ID,
+  mergeAdjacentRewardSteps,
+  sanitizeRoadmapSteps,
+  shouldIncludeTensionBonus,
+} from "./roadmapPlanner";
+import { getI18nLocale, translate } from "./i18n";
+import {
+  applyOpenEndedStudyRampToSegments,
+  buildOpenEndedRampProjectedSchedule,
+  nextOpenEndedRampStudyBlockIndex,
+  OPEN_ENDED_CYCLE_NOTICE_ID,
+  shouldApplyOpenEndedStudyRamp,
+} from "./openEndedPlan";
+import {
+  hasStrengthVariance,
+  pickStudySubjectForBlock,
+} from "./studySubjectAssign";
+import {
+  undecidedStudyLabel,
+} from "./todaySubjects";
+import { translateSubject } from "./i18n/catalog";
 import {
   DailyPlan,
   RoadmapStep,
   ScheduleBlock,
-  SessionPhase,
   UserProfile,
 } from "./types";
 
-const MAX_PROJECTED = 24;
-
 function studyLabel(subjectName: string, minutes: number): string {
-  return `${subjectName}${minutes}分`;
+  const locale = getI18nLocale();
+  const subject = translateSubject(subjectName, locale);
+  return translate("roadmap.subjectMinutes", { subject, minutes }, locale);
 }
 
 function rewardLabel(minutes: number): string {
-  return minutes > 0 ? `フリータイム${minutes}分` : "フリータイム";
+  const locale = getI18nLocale();
+  if (minutes > 0) {
+    return translate("roadmap.freeTimeMinutes", { n: minutes }, locale);
+  }
+  return translate("roadmap.freeTime", undefined, locale);
 }
 
 function simplifyLogLabel(label: string, type: "study" | "reward"): string {
+  const locale = getI18nLocale();
   if (type === "reward") {
-    const m = label.match(/(\d+)分/);
-    return m ? `フリータイム${m[1]}分` : "フリータイム";
+    const m = label.match(/(\d+)/);
+    return m
+      ? translate("roadmap.freeTimeMinutes", { n: m[1] }, locale)
+      : translate("roadmap.freeTime", undefined, locale);
   }
   return label.replace(/（[^）]+）$/, "").replace(/\s+/g, "");
+}
+
+function hasActiveHeadReward(steps: RoadmapStep[], stepId: string): boolean {
+  return steps.some((step) => step.id === stepId && step.status !== "done");
+}
+
+function buildScheduledUpcomingSteps(
+  profile: UserProfile,
+  activeIds: string[],
+  remStudy: number,
+  remReward: number,
+  rhythm: DailyPlan["rhythm"],
+  mode: DailyPlan["mode"],
+  sessionIndex: number,
+  markFirstUpcoming: boolean,
+  plan: DailyPlan,
+  startStudyBlockIndex: number,
+  subjectsDeferred: boolean
+): RoadmapStep[] {
+  const extendForStrength = hasStrengthVariance(profile, activeIds);
+  const segments = shouldApplyOpenEndedStudyRamp(plan)
+    ? buildOpenEndedRampProjectedSchedule(
+        plan,
+        remStudy,
+        remReward,
+        startStudyBlockIndex
+      )
+    : applyOpenEndedStudyRampToSegments(
+        plan,
+        buildProjectedSchedule(
+          remStudy,
+          remReward,
+          rhythm.studyMinutes,
+          mode,
+          false,
+          extendForStrength
+        ),
+        startStudyBlockIndex
+      );
+  const steps: RoadmapStep[] = [];
+  let idx = sessionIndex;
+  let first = markFirstUpcoming;
+  let studyBlockIndex = 0;
+  const studyMinutes = segments
+    .filter((segment) => segment.type === "study")
+    .map((segment) => segment.minutes);
+
+  for (const seg of segments) {
+    if (seg.type === "study") {
+      if (subjectsDeferred) {
+        studyBlockIndex += 1;
+        steps.push({
+          id: `proj-study-${idx}-${studyBlockIndex - 1}`,
+          type: "study",
+          label: undecidedStudyLabel(seg.minutes),
+          status: first ? "current" : "upcoming",
+          minutes: seg.minutes,
+        });
+      } else {
+        const subject = pickStudySubjectForBlock(
+          profile,
+          activeIds,
+          studyMinutes,
+          studyBlockIndex,
+          sessionIndex
+        );
+        studyBlockIndex += 1;
+        steps.push({
+          id: `proj-study-${idx}-${studyBlockIndex - 1}`,
+          type: "study",
+          label: studyLabel(subject.name, seg.minutes),
+          status: first ? "current" : "upcoming",
+          minutes: seg.minutes,
+        });
+      }
+      if (first) first = false;
+    } else {
+      steps.push({
+        id: `proj-reward-${idx}`,
+        type: "reward",
+        label: rewardLabel(seg.minutes),
+        status: first ? "current" : "upcoming",
+        minutes: seg.minutes,
+      });
+      if (first) first = false;
+      idx++;
+    }
+  }
+
+  return steps;
 }
 
 export function buildRoadmap(
@@ -41,12 +156,13 @@ export function buildRoadmap(
   options: {
     todaySubjectIds: string[];
     currentBlock?: ScheduleBlock | null;
-    sessionPhase?: SessionPhase | null;
   }
 ): RoadmapStep[] {
   const normalized = normalizeDailyPlan(plan);
   const steps: RoadmapStep[] = [];
   const activeIds = normalized.todaySubjectIds ?? options.todaySubjectIds;
+  const subjectsDeferred =
+    !!normalized.subjectsDeferred && activeIds.length === 0;
 
   for (const entry of normalized.log) {
     steps.push({
@@ -63,129 +179,127 @@ export function buildRoadmap(
   let sessionIndex = normalized.sessionCount;
   const rhythm = normalized.rhythm;
 
-  const { currentBlock, sessionPhase } = options;
+  const { currentBlock } = options;
 
-  let projected = 0;
   let markFirstUpcoming =
     !steps.some((s) => s.status === "current") &&
     steps.every((s) => s.status === "done");
 
-  if (sessionPhase === "mood_check") {
-    steps.push({
-      id: "current-mood",
-      type: "checkpoint",
-      label: "調子チェック",
-      status: "current",
-    });
-    markFirstUpcoming = false;
-
-    const rewardMins = computeRewardMinutes(rhythm, remReward);
-    if (rewardMins > 0) {
-      steps.push({
-        id: `proj-reward-${sessionIndex}`,
-        type: "reward",
-        label: rewardLabel(rewardMins),
-        status: "upcoming",
-        minutes: rewardMins,
-      });
-      remReward -= rewardMins;
-      sessionIndex++;
-      projected++;
-    }
-  } else if (currentBlock) {
+  if (currentBlock) {
     steps.push({
       id: currentBlock.id,
       type: currentBlock.type,
-      label: simplifyLogLabel(
-        currentBlock.label,
-        currentBlock.type
-      ),
+      label: simplifyLogLabel(currentBlock.label, currentBlock.type),
       status: "current",
       minutes: currentBlock.durationMinutes,
     });
+    markFirstUpcoming = false;
     if (currentBlock.type === "study") {
       remStudy = Math.max(0, remStudy - currentBlock.durationMinutes);
-    } else {
+    } else if (currentBlock.id === MERGED_REWARD_STEP_ID) {
+      remReward = Math.max(
+        0,
+        remReward - (currentBlock.rewardPortionMinutes ?? 0)
+      );
+      sessionIndex += 1;
+    } else if (!isTensionBonusBlockId(currentBlock.id)) {
       remReward = Math.max(0, remReward - currentBlock.durationMinutes);
       sessionIndex += 1;
     }
   }
 
-  while (
-    (remStudy > 0 || remReward > 0) &&
-    projected < MAX_PROJECTED
+  if (
+    shouldIncludeTensionBonus(normalized) &&
+    !hasActiveHeadReward(steps, TENSION_BONUS_STEP_ID)
   ) {
-    if (remStudy > 0) {
-      const { minutes, isReview } = computeNextStudyMinutes(
-        rhythm,
-        remStudy
-      );
-      if (minutes <= 0) break;
-
-      const subject = isReview
-        ? pickNextSubject(profile, 0, activeIds)
-        : pickNextSubject(profile, sessionIndex, activeIds);
-      const status = markFirstUpcoming ? "current" : "upcoming";
+    const bonusMinutes =
+      (normalized.tensionBonusMinutes ?? 0) -
+      (normalized.tensionBonusDoneMinutes ?? 0);
+    if (bonusMinutes > 0) {
       steps.push({
-        id: `proj-study-${sessionIndex}-${projected}`,
-        type: "study",
-        label: isReview
-          ? `${subject.name}${minutes}分（復習）`
-          : studyLabel(subject.name, minutes),
-        status,
-        minutes,
+        id: TENSION_BONUS_STEP_ID,
+        type: "reward",
+        label: rewardLabel(bonusMinutes),
+        status: markFirstUpcoming ? "current" : "upcoming",
+        minutes: bonusMinutes,
       });
       if (markFirstUpcoming) markFirstUpcoming = false;
-      remStudy -= minutes;
-      projected++;
-    } else {
-      break;
     }
-
-    if (remReward <= 0) continue;
-
-    const rewardMins = computeRewardMinutes(rhythm, remReward);
-    if (rewardMins <= 0) break;
-
-    steps.push({
-      id: `proj-reward-${sessionIndex}`,
-      type: "reward",
-      label: rewardLabel(rewardMins),
-      status: "upcoming",
-      minutes: rewardMins,
-    });
-    remReward -= rewardMins;
-    sessionIndex++;
-    projected++;
   }
 
-  if (isPlanComplete(normalized) || (remStudy <= 0 && remReward <= 0)) {
+  if (remStudy > 0) {
+    const prefix = steps.filter(
+      (step) =>
+        step.status === "done" ||
+        step.status === "current" ||
+        step.id === TENSION_BONUS_STEP_ID
+    );
+    const suffix = steps.filter(
+      (step) => step.type === "checkpoint" || step.type === "goal"
+    );
+    const markFirst =
+      !prefix.some((step) => step.status === "current") && markFirstUpcoming;
+    const upcoming = buildScheduledUpcomingSteps(
+      profile,
+      activeIds,
+      remStudy,
+      remReward,
+      rhythm,
+      getPlanScheduleMode(normalized),
+      sessionIndex,
+      markFirst,
+      normalized,
+      nextOpenEndedRampStudyBlockIndex(normalized, currentBlock),
+      subjectsDeferred
+    );
+    steps.length = 0;
+    steps.push(...prefix, ...upcoming, ...suffix);
+    markFirstUpcoming = false;
+  }
+
+  if (!normalized.openEnded && (isPlanComplete(normalized) || remStudy <= 0)) {
     steps.push({
       id: "goal",
       type: "goal",
-      label: "完了",
-      status: steps.some((s) => s.status === "current") ? "upcoming" : "current",
+      label: translate("plan.goalComplete"),
+      status: steps.some((s) => s.status === "current")
+        ? "upcoming"
+        : "current",
+    });
+  } else if (normalized.openEnded && !normalized.openEndedFinished) {
+    steps.push({
+      id: OPEN_ENDED_CYCLE_NOTICE_ID,
+      type: "checkpoint",
+      label: translate("coach.openEndedCycle"),
+      status: "upcoming",
     });
   } else {
     steps.push({
       id: "goal",
       type: "goal",
-      label: "完了",
+      label: translate("plan.goalComplete"),
       status: "upcoming",
     });
   }
 
   if (
     !currentBlock &&
-    sessionPhase !== "mood_check" &&
     steps.length > 0 &&
     !steps.some((s) => s.status === "current")
   ) {
-    const first = steps.find((s) => s.status === "upcoming" && s.type !== "goal");
+    const first = steps.find(
+      (s) =>
+        s.status === "upcoming" &&
+        s.type !== "goal" &&
+        s.type !== "checkpoint"
+    );
     if (first) first.status = "current";
   }
 
-  return steps;
+  return sanitizeRoadmapSteps(
+    mergeAdjacentRewardSteps(steps),
+    normalized.mode
+  );
 }
 
 export function countStepsUntilGoal(steps: RoadmapStep[]): number {

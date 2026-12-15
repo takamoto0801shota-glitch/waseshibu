@@ -1,50 +1,75 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { useAppRouter } from "@/hooks/useAppRouter";
 import { useAuth } from "@/components/AuthProvider";
-import { HOME_PATH } from "@/lib/onboardingGate";
+import { useTranslation } from "@/components/LocaleProvider";
+import { copyCurrentUrl, detectInAppBrowser } from "@/lib/inAppBrowser";
+import { resolvePostAuthPath } from "@/lib/onboardingGate";
+import { useAppStore } from "@/store/useAppStore";
 
-export default function LoginPage() {
+function LoginShell({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-dvh bg-bg flex items-center justify-center">
-          <p className="text-sm text-muted">読み込み中...</p>
-        </div>
-      }
-    >
-      <LoginContent />
-    </Suspense>
+    <div className="app-screen-shell app-screen-shell--center cosmos-navy-bg px-5">
+      <div className="max-w-sm w-full text-center">{children}</div>
+    </div>
   );
 }
 
-function LoginContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { user, loading, configError, signInWithGoogle } = useAuth();
+export default function LoginPage() {
+  const router = useAppRouter();
+  const { t } = useTranslation();
+  const { user, isGuest, loading, hydrateComplete, configError, signInWithGoogle, startGuestSession } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
+  const [inAppBrowser, setInAppBrowser] = useState<{
+    isInApp: boolean;
+    appName: string | null;
+  }>({ isInApp: false, appName: null });
+  const [urlCopied, setUrlCopied] = useState(false);
 
   useEffect(() => {
-    if (!loading && user) router.replace(HOME_PATH);
-  }, [loading, user, router]);
+    setInAppBrowser(detectInAppBrowser());
+  }, []);
 
   useEffect(() => {
-    const err = searchParams.get("error");
-    const msg = searchParams.get("message");
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get("error");
+    const msg = params.get("message");
     if (err === "config" && msg) {
       setError(decodeURIComponent(msg));
     } else if (err === "auth") {
       setError(
         msg
           ? decodeURIComponent(msg)
-          : "ログインに失敗しました。Supabase の Redirect URL 設定を確認してください。"
+          : t("login.signInFailed")
       );
     }
-  }, [searchParams]);
+  }, [t]);
+
+  useEffect(() => {
+    if (loading || isGuest) return;
+    if (!user || !hydrateComplete) return;
+    router.replace(
+      resolvePostAuthPath(user.uid, useAppStore.getState().profile, useAppStore.getState())
+    );
+  }, [loading, user, isGuest, hydrateComplete, router]);
+
+  const handleStartGuest = () => {
+    startGuestSession();
+    router.replace("/home");
+  };
+
+  if (loading || (user && !hydrateComplete)) {
+    return (
+      <LoginShell>
+        <p className="text-sm text-muted">{t("common.loading")}</p>
+      </LoginShell>
+    );
+  }
 
   const handleLogin = async () => {
+    if (inAppBrowser.isInApp) return;
     if (configError) {
       setError(configError);
       return;
@@ -58,24 +83,55 @@ function LoginContent() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-dvh bg-bg flex items-center justify-center">
-        <p className="text-sm text-muted">読み込み中...</p>
-      </div>
-    );
-  }
+  const handleCopyUrl = async () => {
+    const ok = await copyCurrentUrl();
+    setUrlCopied(ok);
+    if (ok) {
+      window.setTimeout(() => setUrlCopied(false), 3000);
+    }
+  };
 
   return (
-    <div className="min-h-dvh bg-bg px-5 flex flex-col items-center justify-center">
-      <div className="max-w-sm w-full text-center">
-        <h1 className="text-2xl font-bold mb-10">Atlas</h1>
+    <LoginShell>
+      <h1 className="text-2xl font-bold mb-10">AstroFocus</h1>
 
-        <div className="sketch-border bg-card p-8 mb-6">
-          <p className="text-sm mb-6">
-            Googleアカウントで
-            <br />
-            すぐに始められます
+      {inAppBrowser.isInApp ? (
+        <div className="sketch-border bg-card p-6 mb-4 text-left">
+          <p className="text-sm font-bold text-foreground mb-3 whitespace-pre-line">
+            {t("login.inAppNoGoogle", {
+              app: inAppBrowser.appName ?? t("common.app"),
+            })}
+          </p>
+          <p className="text-xs text-muted leading-relaxed mb-4">
+            {t("login.inAppPolicy")}
+          </p>
+          <button
+            type="button"
+            onClick={handleStartGuest}
+            className="v4-btn-gradient-study v4-btn-tap w-full py-3.5 text-sm font-bold mb-4"
+          >
+            {t("login.startWithoutSignInArrow")}
+          </button>
+          <p className="text-xs text-muted leading-relaxed mb-3">
+            {t("login.openInSafari")}
+          </p>
+          <ol className="text-xs text-muted leading-relaxed space-y-2 mb-5 list-decimal list-inside">
+            <li>{t("login.stepMenu")}</li>
+            <li>{t("login.stepSafari")}</li>
+            <li>{t("login.stepGoogle")}</li>
+          </ol>
+          <button
+            type="button"
+            onClick={handleCopyUrl}
+            className="sketch-btn w-full py-3 text-sm font-semibold"
+          >
+            {urlCopied ? t("login.urlCopied") : t("login.copyUrl")}
+          </button>
+        </div>
+      ) : (
+        <div className="sketch-border bg-card p-8 mb-4">
+          <p className="text-sm mb-6 whitespace-pre-line">
+            {t("login.startWithGoogle")}
           </p>
           <button
             onClick={handleLogin}
@@ -83,21 +139,31 @@ function LoginContent() {
             className="sketch-btn sketch-btn-primary w-full py-4 text-base flex items-center justify-center gap-3 disabled:opacity-50"
           >
             <GoogleIcon />
-            {signingIn ? "Googleへ移動中..." : "Googleでログイン"}
+            {signingIn ? t("login.redirectingToGoogle") : t("login.signInWithGoogle")}
           </button>
         </div>
+      )}
 
-        {(configError || error) && (
-          <p className="text-xs text-red-600 mb-4 px-2">
-            {configError ?? error}
-          </p>
-        )}
+      {!inAppBrowser.isInApp ? (
+        <button
+          type="button"
+          onClick={handleStartGuest}
+          className="sketch-btn w-full py-3.5 text-sm font-semibold text-muted mb-4"
+        >
+          {t("login.startWithoutSignIn")}
+        </button>
+      ) : null}
 
-        <p className="text-xs text-muted">
-          パスワード登録は不要です
+      {(configError || error) && !inAppBrowser.isInApp && (
+        <p className="text-xs text-red-600 mb-4 px-2">
+          {configError ? t(configError) : error}
         </p>
-      </div>
-    </div>
+      )}
+
+      <p className="text-xs text-muted">
+        {t("login.guestDataWarning")}
+      </p>
+    </LoginShell>
   );
 }
 

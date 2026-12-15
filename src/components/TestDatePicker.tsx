@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/components/LocaleProvider";
 import {
   daysInMonth,
   formatTestDateLabel,
@@ -12,6 +13,8 @@ interface TestDatePickerProps {
   onChange: (isoDate: string) => void;
   compact?: boolean;
   onSkip?: () => void;
+  /** onSkip ボタンのラベル。未指定時は common.skip */
+  skipLabel?: string;
 }
 
 export function TestDatePicker({
@@ -19,7 +22,9 @@ export function TestDatePicker({
   onChange,
   compact = false,
   onSkip,
+  skipLabel,
 }: TestDatePickerProps) {
+  const { t } = useTranslation();
   const parsed = parseTestDate(value);
   const month = parsed?.month ?? 0;
   const day = parsed?.day ?? 0;
@@ -37,14 +42,14 @@ export function TestDatePicker({
   const maxDay = month > 0 ? daysInMonth(month) : 31;
 
   const selectClass = compact
-    ? "sketch-border bg-card w-full py-2 px-2 text-sm text-center font-bold outline-none appearance-none"
-    : "sketch-border bg-card w-full py-3 px-2 text-lg text-center font-bold outline-none appearance-none";
+    ? "w-full py-2.5 px-2 text-sm text-center font-bold outline-none appearance-none rounded-xl border border-white/12 bg-white/[0.06] text-[var(--text-main)]"
+    : "w-full py-3 px-2 text-lg text-center font-bold outline-none appearance-none rounded-xl border border-white/12 bg-white/[0.06] text-[var(--text-main)]";
 
   return (
     <div>
       <div className={`flex gap-2 items-center justify-center ${compact ? "" : "gap-3"}`}>
         <div className="flex-1">
-          <label className="text-xs text-muted block mb-1 text-center">月</label>
+          <label className="text-xs text-muted block mb-1 text-center">{t("common.month")}</label>
           <select
             value={month || ""}
             onChange={(e) => handleMonth(Number(e.target.value))}
@@ -55,7 +60,7 @@ export function TestDatePicker({
             </option>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>
-                {m}月
+                {t("common.monthOption", { n: m })}
               </option>
             ))}
           </select>
@@ -68,7 +73,7 @@ export function TestDatePicker({
         </span>
 
         <div className="flex-1">
-          <label className="text-xs text-muted block mb-1 text-center">日</label>
+          <label className="text-xs text-muted block mb-1 text-center">{t("common.day")}</label>
           <select
             value={day || ""}
             onChange={(e) => handleDay(Number(e.target.value))}
@@ -80,7 +85,7 @@ export function TestDatePicker({
             </option>
             {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>
-                {d}日
+                {t("common.dayOption", { n: d })}
               </option>
             ))}
           </select>
@@ -98,7 +103,7 @@ export function TestDatePicker({
       )}
       {!compact && (
         <p className="text-center text-xs text-muted mt-2">
-          年は入力不要です（今年または来年を自動で設定）
+          {t("testDate.yearAuto")}
         </p>
       )}
       {onSkip && (
@@ -108,7 +113,7 @@ export function TestDatePicker({
             onClick={onSkip}
             className="text-[10px] text-muted underline underline-offset-2"
           >
-            スキップ
+            {skipLabel ?? t("common.skip")}
           </button>
         </div>
       )}

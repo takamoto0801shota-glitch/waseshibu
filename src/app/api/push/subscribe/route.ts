@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/supabase/api-auth";
+import { createServiceClient } from "@/lib/supabase/service";
 
 type Body = {
   endpoint?: string;
@@ -28,6 +29,16 @@ export async function POST(request: Request) {
       { error: "endpoint / keys.p256dh / keys.auth が必要です" },
       { status: 400 }
     );
+  }
+
+  // 別ユーザーが同じ endpoint を持っていると RLS で upsert が失敗し購読不能になる
+  const service = createServiceClient();
+  if (service) {
+    await service
+      .from("push_subscriptions")
+      .delete()
+      .eq("endpoint", endpoint)
+      .neq("user_id", user.id);
   }
 
   const { error } = await supabase.from("push_subscriptions").upsert(

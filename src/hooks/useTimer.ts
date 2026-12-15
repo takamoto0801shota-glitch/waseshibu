@@ -1,26 +1,25 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { isSessionTimerDisplayPath } from "@/lib/activeSessionPath";
 import { useAppStore } from "@/store/useAppStore";
 
+/** 壁時計ベースで1秒ごとに残り時間を同期（タイマー表示画面のみ） */
 export function useTimer() {
+  const pathname = usePathname();
   const isRunning = useAppStore((s) => s.isRunning);
-  const tick = useAppStore((s) => s.tick);
-  const setRunning = useAppStore((s) => s.setRunning);
+  const syncTimerFromWallClock = useAppStore((s) => s.syncTimerFromWallClock);
+  const onTimerScreen = isSessionTimerDisplayPath(pathname ?? "");
 
   useEffect(() => {
-    if (!isRunning) return;
+    if (!isRunning || !onTimerScreen) return;
 
+    syncTimerFromWallClock();
     const id = setInterval(() => {
-      const { remainingSeconds } = useAppStore.getState();
-      if (remainingSeconds <= 1) {
-        tick();
-        setRunning(false);
-        return;
-      }
-      tick();
+      syncTimerFromWallClock();
     }, 1000);
 
     return () => clearInterval(id);
-  }, [isRunning, tick, setRunning]);
+  }, [isRunning, onTimerScreen, syncTimerFromWallClock]);
 }

@@ -5,6 +5,9 @@ import {
   createDefaultStudySplitRow,
   reorderStudySplitRows,
   sanitizeStudySplitRows,
+  shiftStudySplitGap,
+  studySplitGapDeltaFromDragPx,
+  studySplitTotalGapMinutes,
   studySplitLiveRows,
   studySplitTimelinePositions,
 } from "./model";
@@ -122,5 +125,108 @@ const afterFirst = studySplitLiveRows(
 assert.equal(afterFirst[0]?.phase, "done");
 assert.equal(afterFirst[1]?.phase, "active");
 assert.equal(afterFirst[1]?.minutesRemainingToDo, 10);
+
+// --- 空き時間（gapBeforeMinutes）---
+const gapRows = sanitizeStudySplitRows(
+  [
+    {
+      id: "g1",
+      durationMinutes: 40,
+      gapBeforeMinutes: 5,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: "math",
+      customSubject: "",
+    },
+    {
+      id: "g2",
+      durationMinutes: 10,
+      gapBeforeMinutes: 15,
+      fireAtMs: 0,
+      kind: "break",
+      subjectId: null,
+      customSubject: "",
+    },
+    {
+      id: "g3",
+      durationMinutes: 20,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: null,
+      customSubject: "x",
+    },
+  ],
+  sessionStart
+);
+assert.equal(gapRows[0]?.fireAtMs, sessionStart + 5 * 60_000);
+assert.equal(gapRows[1]?.fireAtMs, sessionStart + (5 + 40 + 15) * 60_000);
+assert.equal(gapRows[2]?.fireAtMs, sessionStart + (5 + 40 + 15 + 10) * 60_000);
+assert.equal(gapRows[2]?.gapBeforeMinutes, 0);
+
+// 範囲外・不正値は丸める
+const clampedGap = sanitizeStudySplitRows(
+  [
+    {
+      id: "c1",
+      durationMinutes: 10,
+      gapBeforeMinutes: 9999,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: null,
+      customSubject: "",
+    },
+    {
+      id: "c2",
+      durationMinutes: 10,
+      gapBeforeMinutes: -5,
+      fireAtMs: 0,
+      kind: "study",
+      subjectId: null,
+      customSubject: "",
+    },
+  ],
+  sessionStart
+);
+assert.equal(clampedGap[0]?.gapBeforeMinutes, 60);
+assert.equal(clampedGap[1]?.gapBeforeMinutes, 0);
+
+// 入れ替えても空きは「位置」に残る
+const swapped = reorderStudySplitRows(gapRows, 0, 1);
+assert.equal(swapped[0]?.id, "g2");
+assert.equal(swapped[0]?.gapBeforeMinutes, 5);
+assert.equal(swapped[1]?.id, "g1");
+assert.equal(swapped[1]?.gapBeforeMinutes, 15);
+
+// 微調整: 後ろへずらす／前へ戻す（0 未満にならない）
+const later = shiftStudySplitGap(gapRows, 2, 7);
+assert.equal(later[2]?.gapBeforeMinutes, 7);
+const refreshed = applyCumulativeFireAts(later, sessionStart);
+assert.equal(
+  refreshed[2]?.fireAtMs,
+  (gapRows[2]?.fireAtMs ?? 0) + 7 * 60_000
+);
+const earlier = shiftStudySplitGap(later, 2, -100);
+assert.equal(earlier[2]?.gapBeforeMinutes, 0);
+assert.equal(shiftStudySplitGap(gapRows, 2, 0), gapRows);
+
+// 全体合計の上限（90分）
+const big = shiftStudySplitGap(gapRows, 2, 60);
+assert.equal(big[2]?.gapBeforeMinutes, 60);
+assert.equal(studySplitTotalGapMinutes(big), 80);
+const capped = shiftStudySplitGap(big, 0, 50);
+assert.equal(capped[0]?.gapBeforeMinutes, 15);
+assert.equal(studySplitTotalGapMinutes(capped), 90);
+
+// ドラッグ量→分（不感帯 10px、2px/分）
+assert.equal(studySplitGapDeltaFromDragPx(0), 0);
+assert.equal(studySplitGapDeltaFromDragPx(9), 0);
+assert.equal(studySplitGapDeltaFromDragPx(-10), 0);
+assert.equal(studySplitGapDeltaFromDragPx(30), 10);
+assert.equal(studySplitGapDeltaFromDragPx(-30), -10);
+
+// 空き中は「あと◯分で」が空き分を含む
+const inGap = studySplitLiveRows(gapRows, sessionStart + 60_000);
+assert.equal(inGap[0]?.phase, "upcoming");
+assert.equal(inGap[0]?.minutesUntilStart, 4);
 
 console.log("studySplit/model.test.ts ok");

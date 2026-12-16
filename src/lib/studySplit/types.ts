@@ -11,6 +11,11 @@ export type StudySplitRow = {
    * sessionStartedAt + 先行行の duration 累積。保存・通知時に確定。
    */
   fireAtMs: number;
+  /**
+   * 前のブロック終了（先頭行はセッション開始）から、このブロック開始までの空き（分）。
+   * 未指定・0 は従来どおり隙間なし。バーを時間軸上でずらして置くための値。
+   */
+  gapBeforeMinutes?: number;
   /** study = 教科、break = 休憩。未指定の保存データは study 扱い */
   kind: StudySplitKind;
   /** 既存科目 id。自由入力のみ／休憩のときは null */

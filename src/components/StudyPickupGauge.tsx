@@ -8,6 +8,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/components/LocaleProvider";
 import { useStudyPickupBooking } from "@/hooks/useStudyPickupBooking";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
+import { reservationFireAtMs } from "@/lib/studyPickup";
 import { loadStudySplitState } from "@/lib/studySplit/storage";
 import type { StudySplitRow } from "@/lib/studySplit/types";
 import { useAppStore } from "@/store/useAppStore";
@@ -341,6 +342,11 @@ export function StudyPickupGauge() {
         onClose={() => setCustomOpen(false)}
         userId={splitUserId}
         sessionStartedAt={activeSessionStartedAt}
+        startClockAtMs={
+          booking.draftForSheet && (booking.isBooked || booking.hasTime)
+            ? reservationFireAtMs(booking.draftForSheet)
+            : null
+        }
         initialRows={customRows}
         subjects={subjectOptions}
         onSaved={(rows) => {

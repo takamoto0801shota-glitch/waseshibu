@@ -27,7 +27,9 @@ import {
   shiftStudySplitGap,
   studySplitGapDeltaFromDragPx,
   studySplitGapOf,
+  studySplitNominalStartMs,
 } from "@/lib/studySplit/model";
+import { formatStudySplitClock } from "@/lib/studySplit/clockLabel";
 import { syncStudySplitLocalNotifications } from "@/lib/studySplit/notifications";
 import { buildStudySplitNotifyCopy } from "@/lib/studySplit/notifyCopy";
 import {
@@ -57,6 +59,11 @@ interface StudySplitCustomizeModalProps {
    * （プラン保存のみ・ローカル通知は張らない）。
    */
   sessionStartedAt: number | null;
+  /**
+   * 予約画面で先頭バーの開始時刻表示に使う基準（予約時刻など, ms）。
+   * 勉強中は sessionStartedAt、どちらも無ければ画面を開いた時刻を使う。
+   */
+  startClockAtMs?: number | null;
   initialRows: StudySplitRow[];
   subjects: SubjectOption[];
   onSaved: (rows: StudySplitRow[]) => void;
@@ -67,6 +74,7 @@ export function StudySplitCustomizeModal({
   onClose,
   userId,
   sessionStartedAt,
+  startClockAtMs = null,
   initialRows,
   subjects,
   onSaved,
@@ -304,6 +312,9 @@ export function StudySplitCustomizeModal({
   const panelAnim = exiting
     ? "study-split-modal__panel--out"
     : "study-split-modal__panel--in";
+
+  const clockBaseMs = sessionStartedAt ?? startClockAtMs ?? displayAnchorAt;
+  const nominalStarts = studySplitNominalStartMs(rows, clockBaseMs);
 
   const otherLabel = t("break.afterTasksOther");
   const labelFor = (row: StudySplitRow, fallback: string) =>
@@ -680,6 +691,12 @@ export function StudySplitCustomizeModal({
                           onPointerUp={onBarPointerUp}
                           onPointerCancel={onBarPointerUp}
                         >
+                          <span className="study-split-modal__start-time tabular-nums">
+                            {formatStudySplitClock(
+                              nominalStarts[index] ?? clockBaseMs,
+                              locale
+                            )}
+                          </span>
                           <label className="study-split-modal__minutes">
                             <input
                               type="number"

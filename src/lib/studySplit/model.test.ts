@@ -7,6 +7,7 @@ import {
   sanitizeStudySplitRows,
   shiftStudySplitGap,
   studySplitGapDeltaFromDragPx,
+  studySplitNominalStartMs,
   studySplitTotalGapMinutes,
   studySplitLiveRows,
   studySplitTimelinePositions,
@@ -223,6 +224,15 @@ assert.equal(studySplitGapDeltaFromDragPx(9), 0);
 assert.equal(studySplitGapDeltaFromDragPx(-10), 0);
 assert.equal(studySplitGapDeltaFromDragPx(30), 10);
 assert.equal(studySplitGapDeltaFromDragPx(-30), -10);
+
+// 表示開始時刻は空きを無視して長さだけ積む
+const nominal = studySplitNominalStartMs(gapRows, sessionStart);
+assert.deepEqual(nominal, [
+  sessionStart,
+  sessionStart + 40 * 60_000,
+  sessionStart + 50 * 60_000,
+]);
+assert.deepEqual(studySplitNominalStartMs([], sessionStart), []);
 
 // 空き中は「あと◯分で」が空き分を含む
 const inGap = studySplitLiveRows(gapRows, sessionStart + 60_000);

@@ -177,6 +177,22 @@ export function studySplitGapDeltaFromDragPx(px: number): number {
   return Math.sign(px) * Math.round(magnitude / STUDY_SPLIT_GAP_PX_PER_MINUTE);
 }
 
+/**
+ * 予定表UI用の表示開始時刻（ms）。先頭 = baseMs、以降は並び順で前のバーの長さを足す。
+ * 位置調整の空き（gapBeforeMinutes）は表示上は無視する（仕様）。実際の発火時刻は fireAtMs。
+ */
+export function studySplitNominalStartMs(
+  rows: StudySplitRow[],
+  baseMs: number
+): number[] {
+  let cursor = baseMs;
+  return rows.map((row) => {
+    const start = cursor;
+    cursor += clampStudySplitMinutes(row.durationMinutes) * 60_000;
+    return start;
+  });
+}
+
 /** 予定表全体の空き時間合計（分） */
 export function studySplitTotalGapMinutes(rows: StudySplitRow[]): number {
   return rows.reduce((sum, row) => sum + studySplitGapOf(row), 0);

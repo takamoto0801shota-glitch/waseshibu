@@ -2,7 +2,11 @@ import { isAfterTaskOtherSubjectId } from "@/lib/breakAfterTasks";
 import {
   STUDY_SPLIT_DEFAULT_BREAK_MINUTES,
   STUDY_SPLIT_DEFAULT_MINUTES,
+  STUDY_SPLIT_GAP_DEAD_ZONE_PX,
+  STUDY_SPLIT_GAP_PX_PER_MINUTE,
+  STUDY_SPLIT_MAX_GAP_MINUTES,
   STUDY_SPLIT_MAX_MINUTES,
+  STUDY_SPLIT_MAX_TOTAL_GAP_MINUTES,
   STUDY_SPLIT_MAX_ROWS,
   STUDY_SPLIT_MIN_MINUTES,
 } from "./constants";
@@ -23,6 +27,18 @@ export function clampStudySplitMinutes(value: number): number {
   );
 }
 
+export function clampStudySplitGapMinutes(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.max(
+    0,
+    Math.min(STUDY_SPLIT_MAX_GAP_MINUTES, Math.round(value))
+  );
+}
+
+export function studySplitGapOf(row: StudySplitRow): number {
+  return clampStudySplitGapMinutes(row.gapBeforeMinutes);
+}
+
 export function normalizeStudySplitKind(
   value: unknown
 ): StudySplitKind {
@@ -37,7 +53,8 @@ export function defaultDurationForKind(kind: StudySplitKind): number {
 
 /**
  * 行順を保ったまま、開始時刻からの累積で fireAtMs を付ける。
- * 行 i の開始 = sessionStartedAt + sum(duration[0..i-1])
+ * 行 i の開始 = sessionStartedAt + sum(gap[0..i] + duration[0..i-1])
+ * （gap = gapBeforeMinutes。未指定は 0）
  */
 export function applyCumulativeFireAts(
   rows: StudySplitRow[],
@@ -46,11 +63,13 @@ export function applyCumulativeFireAts(
   let cursor = sessionStartedAt;
   return rows.map((row) => {
     const durationMinutes = clampStudySplitMinutes(row.durationMinutes);
-    const fireAtMs = cursor;
-    cursor += durationMinutes * 60_000;
+    const gapBeforeMinutes = studySplitGapOf(row);
+    const fireAtMs = cursor + gapBeforeMinutes * 60_000;
+    cursor = fireAtMs + durationMinutes * 60_000;
     return {
       ...row,
       durationMinutes,
+      gapBeforeMinutes,
       fireAtMs,
     };
   });
@@ -66,6 +85,7 @@ export function createDefaultStudySplitRow(
   return {
     id: createStudySplitId(),
     durationMinutes: minutes,
+    gapBeforeMinutes: 0,
     fireAtMs: sessionStartedAt,
     kind: isBreak ? "break" : "study",
     subjectId: null,
@@ -139,7 +159,53 @@ export function reorderStudySplitRows(
   const [moved] = next.splice(fromIndex, 1);
   if (!moved) return rows;
   next.splice(toIndex, 0, moved);
-  return next;
+  // 空き時間は「位置」に紐づける（入れ替えても時間軸上の隙間は動かさない）
+  return next.map((row, index) => ({
+    ...row,
+    gapBeforeMinutes: studySplitGapOf(rows[index]!),
+  }));
+}
+
+/**
+ * ドラッグ中のバーの縦ずれ（px・下が正）を、空き時間の増減（分）へ換算する。
+ * 不感帯の内側は 0。外側は連続（不感帯ぶん差し引いて 1px 単位で追従）。
+ */
+export function studySplitGapDeltaFromDragPx(px: number): number {
+  if (!Number.isFinite(px)) return 0;
+  const magnitude = Math.abs(px) - STUDY_SPLIT_GAP_DEAD_ZONE_PX;
+  if (magnitude <= 0) return 0;
+  return Math.sign(px) * Math.round(magnitude / STUDY_SPLIT_GAP_PX_PER_MINUTE);
+}
+
+/** 予定表全体の空き時間合計（分） */
+export function studySplitTotalGapMinutes(rows: StudySplitRow[]): number {
+  return rows.reduce((sum, row) => sum + studySplitGapOf(row), 0);
+}
+
+/**
+ * index 行の「前の空き」を delta 分だけ増減する（時間軸上でバーを前後へ微調整）。
+ * 行ごとの上限・全体合計の上限・0 未満をクランプ。後続のバーは累積で連動して動く。
+ */
+export function shiftStudySplitGap(
+  rows: StudySplitRow[],
+  index: number,
+  deltaMinutes: number
+): StudySplitRow[] {
+  const target = rows[index];
+  if (!target || !Number.isFinite(deltaMinutes)) return rows;
+  const delta = Math.round(deltaMinutes);
+  if (delta === 0) return rows;
+  const current = studySplitGapOf(target);
+  const othersTotal = studySplitTotalGapMinutes(rows) - current;
+  const budget = Math.max(0, STUDY_SPLIT_MAX_TOTAL_GAP_MINUTES - othersTotal);
+  const next = Math.max(
+    0,
+    Math.min(STUDY_SPLIT_MAX_GAP_MINUTES, budget, current + delta)
+  );
+  if (next === current) return rows;
+  return rows.map((row, i) =>
+    i === index ? { ...row, gapBeforeMinutes: next } : row
+  );
 }
 
 /** タイムライン上の相対位置 0..1（累積時間ベース。単一行は上部寄り） */

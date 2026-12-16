@@ -1,5 +1,5 @@
 import { STUDY_SPLIT_STORAGE_KEY } from "./constants";
-import { normalizeStudySplitKind } from "./model";
+import { clampStudySplitGapMinutes, normalizeStudySplitKind } from "./model";
 import type { StudySplitRow, StudySplitSessionState } from "./types";
 
 type LegacyRow = Partial<StudySplitRow> & {
@@ -39,6 +39,7 @@ function normalizeRow(row: LegacyRow): StudySplitRow {
   return {
     id: row.id!,
     durationMinutes,
+    gapBeforeMinutes: clampStudySplitGapMinutes(row.gapBeforeMinutes),
     fireAtMs,
     kind,
     subjectId: isBreak ? null : (row.subjectId ?? null),

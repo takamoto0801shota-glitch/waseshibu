@@ -240,13 +240,6 @@ export function StudyPickupGauge() {
             </span>
             <ChevronIcon />
           </button>
-          {booking.memoryTimeApplied && booking.memoryClockLabel ? (
-            <p className="pickup-card__memory-hint">
-              {t("studyPickup.memoryTimeHint", {
-                time: booking.memoryClockLabel,
-              })}
-            </p>
-          ) : null}
 
           <button
             type="button"

@@ -71,14 +71,10 @@ export default function BreakPage() {
   const initRestFirstSpecialFreeTime = useAppStore(
     (s) => s.initRestFirstSpecialFreeTime
   );
-  const proceedAfterFreeTimeComplete = useAppStore(
-    (s) => s.proceedAfterFreeTimeComplete
-  );
   const extendFreeTimeAfterComplete = useAppStore(
     (s) => s.extendFreeTimeAfterComplete
   );
   const startSession = useAppStore((s) => s.startSession);
-  const startStudying = useAppStore((s) => s.startStudying);
   const setRestFirstPath = useAppStore((s) => s.setRestFirstPath);
   const setRunning = useAppStore((s) => s.setRunning);
   const completeRewardBlock = useAppStore((s) => s.completeRewardBlock);
@@ -88,7 +84,6 @@ export default function BreakPage() {
 
   const [selection, setSelection] = useState<BreakSelection | null>(null);
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
-  const [isLeavingToStudy, setIsLeavingToStudy] = useState(false);
   const [showAfterTasksHint, setShowAfterTasksHint] = useState(false);
   const [showMinBreakHint, setShowMinBreakHint] = useState(false);
   const openedExtendFromQuery = useRef(false);
@@ -322,46 +317,20 @@ export default function BreakPage() {
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
-  const handleProceedToStudy = () => {
-    const continueMode = useAppStore.getState().freeTimeContinueMode;
-    proceedAfterFreeTimeComplete();
-    emitV4Event("free_time_return");
-    if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
-    // 勉強中の自由時間から戻る場合は /session の再開UIへ
-    if (continueMode === "resume-study") {
-      router.replace("/session");
-      return;
-    }
-    // 「勉強へ進む」→ 経過時間モードを即スタート
-    setRestFirstPath(false);
-    startStudying({
-      timingMode: "elapsed",
-      preserveProgress: false,
-      autoStart: true,
-    });
-    setIsLeavingToStudy(true);
-    if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
-    router.replace("/session");
-  };
-
   const handleExtendCommit = (minutes: number) => {
     emitV4Event("free_time_start", { freeTimeMinutes: minutes });
     extendFreeTimeAfterComplete(minutes);
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
-  if (isLeavingToStudy) {
-    return <LoadingScreen />;
-  }
-
-  // 勉強セッション側の完了待ち・タイマーは /session へ（リダイレクト待ち）
+  // 勉強セッション側の自由時間タイマーは /session へ（完了待ちは下で左上ホーム）
   if (
-    (freeTimeAwaitingContinue && freeTimeContinueMode === "resume-study") ||
-    (currentBlock?.type === "reward" &&
-      isStudying &&
-      !restFirstPath &&
-      !restFirstSpecialFreeTimeOnly &&
-      !restFirstExtensionActive)
+    currentBlock?.type === "reward" &&
+    isStudying &&
+    !restFirstPath &&
+    !restFirstSpecialFreeTimeOnly &&
+    !restFirstExtensionActive &&
+    !freeTimeAwaitingContinue
   ) {
     return <LoadingScreen />;
   }
@@ -380,7 +349,6 @@ export default function BreakPage() {
       <>
         <RestFirstBreakCompleteView
           completedMinutes={freeTimeCompletedMinutes}
-          onProceedToStudy={handleProceedToStudy}
           onExtend={() => setExtendSheetOpen(true)}
         />
         <FreeTimeDurationSheet

@@ -9,7 +9,6 @@ import { FocusSessionShield } from "@/components/FocusSessionShield";
 import { PlanetVisual } from "@/components/cosmos/PlanetVisual";
 import { StudySplitCustomizeModal } from "@/components/StudySplitCustomizeModal";
 import { StudySplitLiveRail } from "@/components/StudySplitLiveRail";
-import { StudyTimingModePicker } from "@/components/StudyTimingModePicker";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale, useTranslation } from "@/components/LocaleProvider";
 import { useAppRouter } from "@/hooks/useAppRouter";
@@ -90,15 +89,12 @@ export function StudyingView({
   const studyTimerEnded = useAppStore((s) => s.studyTimerEnded);
   const markStudyTimerEnded = useAppStore((s) => s.markStudyTimerEnded);
   const extendStudyTimer = useAppStore((s) => s.extendStudyTimer);
-  const startStudying = useAppStore((s) => s.startStudying);
-  const continueStudyingSession = useAppStore((s) => s.continueStudyingSession);
   const [now, setNow] = useState(() => Date.now());
   const visibility = usePageVisibility();
   const endHandledRef = useRef<number | null>(null);
 
   const isTimerMode = studyTimingMode === "timer";
   const isRunning = studyingStartedAt != null && !studyTimerEnded;
-  const canContinueFromBefore = studyingElapsedSeconds > 0;
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 250);
@@ -206,23 +202,6 @@ export function StudyingView({
     : formatElapsedStudyTime(elapsedSeconds);
 
   useV4StudyMilestones(isRunning && !showTimerEnded ? elapsedSeconds : 0);
-
-  const beginStudying = () => {
-    emitTapFeedback("study");
-    emitV4Event("study_start");
-    startStudying({
-      timingMode: "elapsed",
-      // 「勉強する（リセット）」は経過を0:00から。続きは continueStudyingSession
-      preserveProgress: false,
-      autoStart: true,
-    });
-  };
-
-  const handleContinue = () => {
-    emitTapFeedback("study");
-    emitV4Event("study_start");
-    continueStudyingSession();
-  };
 
   const showNextTease =
     COSMOS_UI_ENABLED &&
@@ -487,19 +466,16 @@ export function StudyingView({
               </div>
             ) : (
               <div className="flex flex-col gap-3 text-left">
-                <StudyTimingModePicker
-                  mode={null}
-                  onSelectElapsed={beginStudying}
-                />
-                {canContinueFromBefore ? (
-                  <button
-                    type="button"
-                    onClick={handleContinue}
-                    className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
-                  >
-                    {t("study.continueFromBefore")}
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    emitTapFeedback("light");
+                    onFinishDay();
+                  }}
+                  className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
+                >
+                  {t("session.doneForToday")}
+                </button>
               </div>
             )}
 

@@ -13,17 +13,14 @@ import { emitV4Event } from "@/lib/feedback/emitV4Event";
 import { shouldPersistAppData } from "@/lib/guestMode";
 import {
   cancelAllCrisisForExtend,
-  cancelStudyPickupNotification,
   invalidateCrisisLocalStateForExtend,
   scheduleCrisisNoReturnWipeBurst,
-  scheduleStudyPickupOnTimePraise,
 } from "@/lib/notifications/notificationService";
 import { ONBOARDING_PATH } from "@/lib/onboardingGate";
 import { persistSessionSnapshot } from "@/lib/sessionRestore";
 import {
   formatPickupClock,
   isReservationPast,
-  reservationFireAtMs,
 } from "@/lib/studyPickup";
 import { useAppStore } from "@/store/useAppStore";
 import "@/app/cosmos-planet.css";
@@ -43,9 +40,6 @@ export default function PickupCompletePage() {
   const setStudyPickupAwaitingContinue = useAppStore(
     (s) => s.setStudyPickupAwaitingContinue
   );
-  const setStudyPickupReservation = useAppStore(
-    (s) => s.setStudyPickupReservation
-  );
   const setRestFirstPath = useAppStore((s) => s.setRestFirstPath);
   const initRestFirstSpecialFreeTime = useAppStore(
     (s) => s.initRestFirstSpecialFreeTime
@@ -54,7 +48,6 @@ export default function PickupCompletePage() {
     (s) => s.ensureFreeTimeLadderForExtend
   );
   const startSession = useAppStore((s) => s.startSession);
-  const startStudying = useAppStore((s) => s.startStudying);
 
   useEffect(() => {
     if (loading || !appReady) return;
@@ -110,15 +103,6 @@ export default function PickupCompletePage() {
 
   const scheduledClock = formatPickupClock(studyPickup);
 
-  const clearPickup = () => {
-    void cancelStudyPickupNotification({
-      force: true,
-      reason: "pickup-complete-clear",
-    });
-    setStudyPickupReservation(null);
-    setStudyPickupAwaitingContinue(false);
-  };
-
   const handleExtendCommit = (minutes: number) => {
     emitV4Event("free_time_start", { freeTimeMinutes: minutes });
     // 予約は消さない。延長終了後も /pickup-complete の予約フローに戻す
@@ -150,19 +134,6 @@ export default function PickupCompletePage() {
       </div>
       <StudyPickupCompleteView
         scheduledClock={scheduledClock}
-        onProceedToStudy={() => {
-          leavingRef.current = true;
-          const fireAt = reservationFireAtMs(studyPickup);
-          setRestFirstPath(false);
-          startStudying({
-            timingMode: "elapsed",
-            preserveProgress: false,
-            autoStart: true,
-          });
-          clearPickup();
-          void scheduleStudyPickupOnTimePraise(fireAt, "/session");
-          router.replace("/session");
-        }}
         onExtend={() => setExtendSheetOpen(true)}
       />
       <FreeTimeDurationSheet

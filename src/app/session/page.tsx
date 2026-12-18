@@ -84,19 +84,12 @@ export default function SessionPage() {
   );
   const freeTimeAwaitingContinue = useAppStore((s) => s.freeTimeAwaitingContinue);
   const freeTimeCompletedMinutes = useAppStore((s) => s.freeTimeCompletedMinutes);
-  const proceedAfterFreeTimeComplete = useAppStore(
-    (s) => s.proceedAfterFreeTimeComplete
-  );
   const extendFreeTimeAfterComplete = useAppStore(
     (s) => s.extendFreeTimeAfterComplete
   );
-  const startStudying = useAppStore((s) => s.startStudying);
-  const setRestFirstPath = useAppStore((s) => s.setRestFirstPath);
   const pendingStudySetup = plan?.pendingStudySetup;
 
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
-  const [isLeavingFreeTimeComplete, setIsLeavingFreeTimeComplete] =
-    useState(false);
   const openedExtendFromQuery = useRef(false);
   const searchParams = useSearchParams();
 
@@ -245,23 +238,6 @@ export default function SessionPage() {
     if (user) persistSessionSnapshot(user.uid);
   };
 
-  const handleProceedToStudySetup = () => {
-    const continueMode = useAppStore.getState().freeTimeContinueMode;
-    proceedAfterFreeTimeComplete();
-    emitV4Event("free_time_return");
-    if (user) persistSessionSnapshot(user.uid);
-    // 勉強中の自由時間から戻る → StudyingView の再開UIへ
-    if (continueMode === "resume-study") return;
-    // 「勉強へ進む」→ 経過時間モードを即スタート
-    setRestFirstPath(false);
-    startStudying({
-      timingMode: "elapsed",
-      preserveProgress: false,
-      autoStart: true,
-    });
-    if (user) persistSessionSnapshot(user.uid);
-  };
-
   const handleFinishStudyingDay = () => {
     finishStudyingDay();
     if (user) persistSessionSnapshot(user.uid);
@@ -292,21 +268,14 @@ export default function SessionPage() {
     return null;
   }
 
-  if (isLeavingFreeTimeComplete) {
-    return <SessionRecovering />;
-  }
-
   if (
     freeTimeAwaitingContinue &&
     !currentBlock
   ) {
-    const onProceed = handleProceedToStudySetup;
-
     return (
       <>
         <RestFirstBreakCompleteView
           completedMinutes={freeTimeCompletedMinutes}
-          onProceedToStudy={onProceed}
           onExtend={() => setExtendSheetOpen(true)}
         />
         <FreeTimeDurationSheet

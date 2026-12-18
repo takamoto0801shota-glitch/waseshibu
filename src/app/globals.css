@@ -1645,27 +1645,8 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   animation: studying-focus-in 420ms ease-out both;
 }
 
-.study-split-modal__close {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.7rem;
-  z-index: 3;
-  width: 2.05rem;
-  height: 2.05rem;
-  border: 1px solid rgba(255, 140, 140, 0.28);
-  border-radius: 999px;
-  background: rgba(20, 12, 18, 0.35);
-  color: #ff8e8e;
-  font-size: 1.35rem;
-  font-weight: 700;
-  line-height: 1;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
 .study-split-modal__header {
   flex: 0 0 auto;
-  padding-right: 2rem;
   margin-bottom: 0.65rem;
   text-align: left;
 }
@@ -2181,7 +2162,7 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   gap: 0.45rem;
 }
 
-.study-split-modal__clear {
+.study-split-modal__back {
   border-radius: 0.95rem;
   border: 1px solid rgba(140, 200, 255, 0.26);
   background: rgba(12, 22, 42, 0.45);

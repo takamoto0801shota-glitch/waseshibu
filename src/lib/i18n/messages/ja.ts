@@ -837,7 +837,7 @@ export const ja: MessageTree = {
     emptyRequired: "予定を1つ以上追加してから保存してください",
     minutesRequired: "ピンクの欄に分数を入れてから保存してください",
     removeRow: "この区切りを削除",
-    clear: "クリア",
+    back: "戻る",
     save: "この内容で予約",
     /** @deprecated AR-19 以降は studyEnded* / breakEnded* を使用 */
     notifyTitle: "勉強の区切りです",

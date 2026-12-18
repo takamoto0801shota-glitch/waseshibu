@@ -6,8 +6,6 @@ export {
   getLadderFiveMinuteBackupMessage as getFreeTimeFiveMinuteBackupMessage,
   getLadderThreeMinuteMessage as getFreeTimeThreeMinuteMessage,
   getLadderThreeMinuteSoftMessage as getFreeTimeThreeMinuteSoftMessage,
-  getLadderOneMinuteMessage as getFreeTimeOneMinuteMessage,
-  getLadderOneMinuteSoftMessage as getFreeTimeOneMinuteSoftMessage,
   getLadderThirtySecondsMessage as getFreeTimeThirtySecondsMessage,
   getLadderStartMessage as pickFreeTimeEndMessage,
   getLadderStartSoftMessage as getFreeTimeEndSoftMessage,

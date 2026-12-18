@@ -3,7 +3,6 @@ import { playTimerEndChime } from "@/lib/feedback/timerEndChime";
 import {
   getFreeTimeFiveMinuteMessage,
   getFreeTimeThreeMinuteMessage,
-  getFreeTimeOneMinuteMessage,
   getFreeTimeThirtySecondsMessage,
   pickFreeTimeEndMessage,
 } from "@/lib/notifications/freeTimeMessages";
@@ -76,17 +75,6 @@ export function deliverFreeTimeThreeMinuteAlert(): void {
   void showLadderOsNotification({
     ...msg,
     tag: "astrofocus-ladder-3min",
-    url: ladderUrl(),
-  });
-}
-
-/** 自由時間：残り1分（フォアグラウンド） */
-export function deliverFreeTimeOneMinuteAlert(): void {
-  emitV4Event("free_time_last_minute");
-  const msg = getFreeTimeOneMinuteMessage();
-  void showLadderOsNotification({
-    ...msg,
-    tag: "astrofocus-ladder-1min",
     url: ladderUrl(),
   });
 }

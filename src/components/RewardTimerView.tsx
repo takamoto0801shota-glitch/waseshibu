@@ -12,7 +12,6 @@ import { RoadmapMinuteEditSheet } from "@/components/RoadmapMinuteEditSheet";
 import {
   deliverFreeTimeEndAlert,
   deliverFreeTimeFiveMinuteAlert,
-  deliverFreeTimeOneMinuteAlert,
   deliverFreeTimeThirtySecondsAlert,
   deliverFreeTimeThreeMinuteAlert,
 } from "@/lib/notifications/foregroundAlerts";
@@ -72,7 +71,6 @@ export function RewardTimerView({
         ),
       }),
     onThreeMinutes: deliverFreeTimeThreeMinuteAlert,
-    onOneMinute: deliverFreeTimeOneMinuteAlert,
     onThirtySeconds: deliverFreeTimeThirtySecondsAlert,
     onEnd: deliverFreeTimeEndAlert,
   });

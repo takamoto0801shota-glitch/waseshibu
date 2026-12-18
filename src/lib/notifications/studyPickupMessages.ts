@@ -3,8 +3,6 @@ import {
   getLadderFiveMinuteBackupMessage,
   getLadderThreeMinuteMessage,
   getLadderThreeMinuteSoftMessage,
-  getLadderOneMinuteMessage,
-  getLadderOneMinuteSoftMessage,
   getLadderThirtySecondsMessage,
   getLadderStartMessage,
   getLadderStartSoftMessage,
@@ -37,16 +35,6 @@ export function getStudyPickup3minMessage() {
 /** 3分前 soft — 予約・普通共通 */
 export function getStudyPickup3minSoftMessage() {
   return getLadderThreeMinuteSoftMessage();
-}
-
-/** 1分半 — 予約・普通共通 */
-export function getStudyPickup1minMessage() {
-  return getLadderOneMinuteMessage();
-}
-
-/** 1分半 soft — 本命と同文 */
-export function getStudyPickup1minSoftMessage() {
-  return getLadderOneMinuteSoftMessage();
 }
 
 /** 45秒枠 — 予約・普通共通 */

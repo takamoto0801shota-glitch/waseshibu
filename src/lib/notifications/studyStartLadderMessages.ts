@@ -4,7 +4,8 @@ import { formatCrisisPlanLines } from "./crisisMessages";
 
 /**
  * 予約・普通の休憩で共通の「勉強開始前ラダー」
- * 5分(5:00+backup) → 3分(3:30+soft+7s) → 1分半(1:30+soft同文+7s) → 1:00 → 開始(+soft)
+ * 5分(5:00+backup) → 3分(3:30+soft+7s) → 1:00 → 開始(+soft)
+ * （旧 1分半枠は廃止）
  */
 
 function planLine(locale: Locale): string {
@@ -67,25 +68,6 @@ export function getLadderThreeMinuteSoftMessage(): {
     title: translate("notification.ladder3minSoftTitle", undefined, locale),
     body: translate("notification.ladder3minSoftBody", undefined, locale),
   };
-}
-
-/** 1分半 — 準備（soft も同文） */
-export function getLadderOneMinuteMessage(): {
-  title: string;
-  body: string;
-} {
-  const locale = getI18nLocale();
-  const title = translate("notification.ladder1minTitle", undefined, locale);
-  const bodyCore = translate("notification.ladder1minBody", undefined, locale);
-  return { title, body: appendPlan(bodyCore, locale) };
-}
-
-/** 1分半 soft — 本命と同文（本命+7s） */
-export function getLadderOneMinuteSoftMessage(): {
-  title: string;
-  body: string;
-} {
-  return getLadderOneMinuteMessage();
 }
 
 /** 45秒枠（表示名30秒） */

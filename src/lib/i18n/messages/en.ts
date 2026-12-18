@@ -843,7 +843,7 @@ export const en: MessageTree = {
     emptyRequired: "Add at least one block before saving",
     minutesRequired: "Fill in the pink minutes field before saving",
     removeRow: "Remove this split",
-    clear: "Clear",
+    back: "Back",
     save: "Save & schedule",
     /** @deprecated Prefer studyEnded* / breakEnded* since AR-19 */
     notifyTitle: "Study split",

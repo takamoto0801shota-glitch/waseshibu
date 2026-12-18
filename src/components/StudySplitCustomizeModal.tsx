@@ -69,7 +69,7 @@ interface StudySplitCustomizeModalProps {
   subjects: SubjectOption[];
   onSaved: (rows: StudySplitRow[]) => void;
   /**
-   * 予約フロー用: 空の予定表では保存確定できない（クリアは別ボタン）。
+   * 予約フロー用: 空の予定表では保存確定できない（戻るは別ボタン）。
    * 勉強中カスタマイズでは未指定のまま（空保存＝クリア相当を許容）。
    */
   requireNonEmptySave?: boolean;
@@ -661,14 +661,9 @@ export function StudySplitCustomizeModal({
     }
   };
 
-  const handleClear = async () => {
+  const handleBack = () => {
     emitTapFeedback("light");
-    clearStudySplitState();
-    const { cancelStudySplitLocalNotifications } = await import(
-      "@/lib/studySplit/notifications"
-    );
-    await cancelStudySplitLocalNotifications();
-    onSaved([]);
+    setPickerForId(null);
     onClose();
   };
 
@@ -697,19 +692,6 @@ export function StudySplitCustomizeModal({
           aria-hidden
         />
         <div className="study-split-modal__panel">
-          <button
-            type="button"
-            className="study-split-modal__close"
-            aria-label={t("common.cancel")}
-            onClick={() => {
-              emitTapFeedback("light");
-              setPickerForId(null);
-              onClose();
-            }}
-          >
-            ×
-          </button>
-
           <header className="study-split-modal__header">
             <p className="study-split-modal__eyebrow">
               {t("studySplit.eyebrow")}
@@ -965,11 +947,11 @@ export function StudySplitCustomizeModal({
             <div className="study-split-modal__actions">
               <button
                 type="button"
-                className="study-split-modal__clear"
+                className="study-split-modal__back"
                 disabled={Boolean(drag)}
-                onClick={() => void handleClear()}
+                onClick={handleBack}
               >
-                {t("studySplit.clear")}
+                {t("studySplit.back")}
               </button>
               <button
                 type="button"

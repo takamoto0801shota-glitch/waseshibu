@@ -639,7 +639,7 @@ export const en: MessageTree = {
     ladder3minTitle: "Did you sit down?",
     ladder3minBody: "Next, go get your study materials.",
     ladder3minSoftTitle: "Get your study materials ready.",
-    ladder3minSoftBody: "You can still look at your phone for now.",
+    ladder3minSoftBody: "Then open the page and get everything ready so all that's left is to start.",
     ladder30sTitle: "Are you ready to go?",
     ladder30sBody: "1 minute left! Please take your seat.",
     ladderStartTitle: "It's time!",

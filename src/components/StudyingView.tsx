@@ -7,10 +7,7 @@ import {
 } from "@/components/FreeTimeDurationSheet";
 import { FocusSessionShield } from "@/components/FocusSessionShield";
 import { PlanetVisual } from "@/components/cosmos/PlanetVisual";
-import { StudySplitCustomizeModal } from "@/components/StudySplitCustomizeModal";
-import { StudySplitLiveRail } from "@/components/StudySplitLiveRail";
-import { useAuth } from "@/components/AuthProvider";
-import { useLocale, useTranslation } from "@/components/LocaleProvider";
+import { useTranslation } from "@/components/LocaleProvider";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import { useCosmosPlanetSize } from "@/hooks/useCosmosPlanetSize";
 import { useV4StudyMilestones } from "@/hooks/useV4StudyMilestones";
@@ -33,22 +30,8 @@ import {
   startPlanetCompleteConfettiLoop,
   stopPlanetCompleteConfettiLoop,
 } from "@/lib/feedback/dayCompleteFanfare";
-import { emitTapFeedback, emitV4Event } from "@/lib/feedback/emitV4Event";
-import { translateSubject } from "@/lib/i18n/catalog";
-import {
-  refreshStudySplitRowsForDisplay,
-  resolveStudySplitSubjectLabel,
-} from "@/lib/studySplit/model";
-import {
-  cancelStudySplitLocalNotifications,
-  syncStudySplitLocalNotifications,
-} from "@/lib/studySplit/notifications";
-import { buildStudySplitNotifyCopy } from "@/lib/studySplit/notifyCopy";
-import {
-  loadStudySplitState,
-  saveStudySplitState,
-} from "@/lib/studySplit/storage";
-import type { StudySplitRow } from "@/lib/studySplit/types";
+import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
+import { cancelStudySplitLocalNotifications } from "@/lib/studySplit/notifications";
 import { formatElapsedStudyTime, formatTime } from "@/lib/timeFormat";
 import {
   resolveStudyingElapsedSeconds,
@@ -69,16 +52,11 @@ export function StudyingView({
 }: StudyingViewProps) {
   const router = useAppRouter();
   const { t } = useTranslation();
-  const { locale } = useLocale();
-  const { user } = useAuth();
   const [freeTimeSheetOpen, setFreeTimeSheetOpen] = useState(false);
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
   const [holdbackOpen, setHoldbackOpen] = useState(false);
-  const [splitModalOpen, setSplitModalOpen] = useState(false);
-  const [splitRows, setSplitRows] = useState<StudySplitRow[]>([]);
 
   const cosmos = useAppStore((s) => s.cosmos);
-  const profileSubjects = useAppStore((s) => s.profile.subjects);
   const studyingStartedAt = useAppStore((s) => s.studyingStartedAt);
   const studyingElapsedSeconds = useAppStore((s) => s.studyingElapsedSeconds);
   const studyTimingMode = useAppStore((s) => s.studyTimingMode);
@@ -225,58 +203,11 @@ export function StudyingView({
   };
 
   const focusRunning = isRunning && !showTimerEnded;
-  const splitUserId = user?.uid ?? "guest";
-  /** 区切りを保存・予約済みなら armed（派手塗り） */
-  const splitArmed = splitRows.length > 0;
-  const subjectOptions = useMemo(
-    () =>
-      profileSubjects
-        .filter((s) => s.name.trim())
-        .map((s) => ({ id: s.id, name: s.name })),
-    [profileSubjects]
-  );
 
+  // 旧カスタム予定表のローカル通知だけ掃除（Push 経路は触らない）
   useEffect(() => {
-    if (!focusRunning || studyingStartedAt == null) {
-      // セッション外はローカル通知だけ止める。プラン自体は勉強内容と同じ寿命で残す
-      void cancelStudySplitLocalNotifications();
-      setSplitRows([]);
-      return;
-    }
-    const saved = loadStudySplitState(splitUserId);
-    const rows = saved?.rows?.length
-      ? refreshStudySplitRowsForDisplay(saved.rows, studyingStartedAt)
-      : [];
-    setSplitRows(rows);
-    if (rows.length === 0) return;
-
-    saveStudySplitState({
-      userId: splitUserId,
-      sessionStartedAt: studyingStartedAt,
-      rows,
-      updatedAt: Date.now(),
-    });
-    void syncStudySplitLocalNotifications({
-      rows,
-      sessionStartedAt: studyingStartedAt,
-      resolveSubject: (row) =>
-        resolveStudySplitSubjectLabel(
-          row,
-          subjectOptions,
-          (name) => translateSubject(name, locale),
-          "",
-          t("break.afterTasksOther")
-        ),
-      copy: buildStudySplitNotifyCopy(t),
-    });
-  }, [
-    focusRunning,
-    studyingStartedAt,
-    splitUserId,
-    subjectOptions,
-    locale,
-    t,
-  ]);
+    void cancelStudySplitLocalNotifications();
+  }, [focusRunning]);
 
   return (
     <>
@@ -287,32 +218,8 @@ export function StudyingView({
       >
         {focusRunning ? (
           <div className="studying-focus-stage">
-            <button
-              type="button"
-              className={`studying-customize-btn v4-btn-tap ${
-                splitArmed
-                  ? "studying-customize-btn--armed"
-                  : "studying-customize-btn--idle"
-              }`}
-              aria-label={t("studySplit.customizeAria")}
-              aria-pressed={splitArmed}
-              onClick={() => {
-                emitTapFeedback("study");
-                setSplitModalOpen(true);
-              }}
-            >
-              <span className="studying-customize-btn__spark" aria-hidden />
-              {t("studySplit.customize")}
-            </button>
             <div className="studying-focus-stage__aura" aria-hidden />
             <FocusSessionShield mode="chip" />
-            {splitArmed ? (
-              <StudySplitLiveRail
-                rows={splitRows}
-                nowMs={now}
-                subjects={subjectOptions}
-              />
-            ) : null}
             {COSMOS_UI_ENABLED ? (
               <div
                 className="mb-2 cosmos-home-planet studying-cosmos-planet"
@@ -527,18 +434,6 @@ export function StudyingView({
           onFinishDay();
         }}
       />
-
-      {focusRunning && studyingStartedAt != null ? (
-        <StudySplitCustomizeModal
-          open={splitModalOpen}
-          onClose={() => setSplitModalOpen(false)}
-          userId={splitUserId}
-          sessionStartedAt={studyingStartedAt}
-          initialRows={splitRows}
-          subjects={subjectOptions}
-          onSaved={setSplitRows}
-        />
-      ) : null}
     </>
   );
 }

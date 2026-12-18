@@ -1,17 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import { StudyPickupContentSheet } from "@/components/StudyPickupContentSheet";
 import { StudyPickupScheduleSheet } from "@/components/StudyPickupScheduleSheet";
-import { StudySplitCustomizeModal } from "@/components/StudySplitCustomizeModal";
-import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/components/LocaleProvider";
 import { useStudyPickupBooking } from "@/hooks/useStudyPickupBooking";
-import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
-import { reservationFireAtMs } from "@/lib/studyPickup";
-import { loadStudySplitState } from "@/lib/studySplit/storage";
-import type { StudySplitRow } from "@/lib/studySplit/types";
-import { useAppStore } from "@/store/useAppStore";
 
 function ChevronIcon() {
   return (
@@ -31,47 +23,11 @@ function ChevronIcon() {
 }
 
 /**
- * ホーム：予約カード
+ * ホーム：予約カード（日・終了時刻・勉強内容 → お迎え）
  */
 export function StudyPickupGauge() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const booking = useStudyPickupBooking();
-  const profileSubjects = useAppStore((s) => s.profile.subjects);
-  const studyingStartedAt = useAppStore((s) => s.studyingStartedAt);
-  const isStudying = useAppStore((s) => s.isStudying);
-
-  const splitUserId = user?.uid ?? "guest";
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customRows, setCustomRows] = useState<StudySplitRow[]>([]);
-  const [customFilled, setCustomFilled] = useState(false);
-
-  const subjectOptions = useMemo(
-    () =>
-      profileSubjects
-        .filter((s) => s.name.trim())
-        .map((s) => ({ id: s.id, name: s.name })),
-    [profileSubjects]
-  );
-
-  const refreshCustomPlan = () => {
-    const saved = loadStudySplitState(splitUserId);
-    const filled = Boolean(saved?.rows?.length);
-    setCustomRows(saved?.rows ?? []);
-    setCustomFilled(filled);
-    booking.setHasCustom(filled);
-  };
-
-  useEffect(() => {
-    const saved = loadStudySplitState(splitUserId);
-    const filled = Boolean(saved?.rows?.length);
-    setCustomRows(saved?.rows ?? []);
-    setCustomFilled(filled);
-    booking.setHasCustom(filled);
-  }, [splitUserId, booking.setHasCustom]);
-
-  const activeSessionStartedAt =
-    isStudying && studyingStartedAt != null ? studyingStartedAt : null;
 
   return (
     <>
@@ -173,28 +129,6 @@ export function StudyPickupGauge() {
               </button>
             );
           })}
-          <button
-            type="button"
-            className={`pickup-card__tab v4-btn-tap${
-              customFilled ? " pickup-card__tab--filled" : ""
-            }${
-              booking.showIncomplete &&
-              booking.incomplete.includes("custom") &&
-              !booking.hasCustom
-                ? " pickup-card__field--invalid"
-                : ""
-            }`}
-            aria-label={t("studyPickup.openCustomAria")}
-            aria-pressed={customFilled}
-            onClick={() => {
-              emitTapFeedback("study");
-              booking.setShowIncomplete(false);
-              refreshCustomPlan();
-              setCustomOpen(true);
-            }}
-          >
-            {t("studyPickup.customButton")}
-          </button>
         </div>
 
         <div className="pickup-card__rows">
@@ -313,8 +247,8 @@ export function StudyPickupGauge() {
         <p className="pickup-card__note">
           {booking.showIncomplete && booking.isDraftPast
             ? t("studyPickup.pastTimeError")
-            : booking.showIncomplete && booking.incomplete.includes("custom")
-              ? t("studyPickup.customRequired")
+            : booking.showIncomplete && booking.incomplete.includes("time")
+              ? t("studyPickup.timeRequired")
               : t("studyPickup.notifyHint")}
         </p>
 
@@ -341,27 +275,6 @@ export function StudyPickupGauge() {
         onClose={() => {
           booking.setContentOpen(false);
           booking.setShowIncomplete(false);
-        }}
-      />
-      <StudySplitCustomizeModal
-        open={customOpen}
-        onClose={() => setCustomOpen(false)}
-        userId={splitUserId}
-        sessionStartedAt={activeSessionStartedAt}
-        startClockAtMs={
-          booking.draftForSheet && (booking.isBooked || booking.hasTime)
-            ? reservationFireAtMs(booking.draftForSheet)
-            : null
-        }
-        initialRows={customRows}
-        subjects={subjectOptions}
-        requireNonEmptySave
-        onSaved={(rows) => {
-          const filled = rows.length > 0;
-          setCustomRows(rows);
-          setCustomFilled(filled);
-          booking.setHasCustom(filled);
-          if (filled) booking.setShowIncomplete(false);
         }}
       />
     </>

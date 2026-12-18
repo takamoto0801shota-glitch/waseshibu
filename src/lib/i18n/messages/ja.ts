@@ -628,7 +628,7 @@ export const ja: MessageTree = {
     ladder3minTitle: "椅子に座りましたか？",
     ladder3minBody: "次は、勉強道具を取りに行きましょう。",
     ladder3minSoftTitle: "勉強道具を準備しましょう",
-    ladder3minSoftBody: "まだスマホを見ていていいので",
+    ladder3minSoftBody: "そして、ページを開いてあとはやるだけの状態にします",
     threeMinuteTitle: "椅子に座りましたか？",
     threeMinuteBody: "次は、勉強道具を取りに行きましょう。",
     ladder30sTitle: "あとはやるだけにしましたか？",

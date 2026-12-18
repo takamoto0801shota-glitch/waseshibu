@@ -2263,13 +2263,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   color: rgba(190, 210, 235, 0.72);
 }
 
-.pickup-card__memory-hint {
-  margin: 0.35rem 0 0;
-  font-size: 0.68rem;
-  line-height: 1.4;
-  color: rgba(180, 210, 255, 0.7);
-}
-
 .home-test-date-banner {
   display: flex;
   flex-wrap: wrap;

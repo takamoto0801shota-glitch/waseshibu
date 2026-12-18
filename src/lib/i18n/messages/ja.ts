@@ -222,7 +222,6 @@ export const ja: MessageTree = {
     customRequired: "このあとの予定表を設定してください",
     setupButton: "勉強内容を決める",
     openContentAria: "勉強内容を決める",
-    memoryTimeHint: "前回は {time}",
     startButton: "開始する",
     bookedButton: "予約済み",
     cancelBooking: "キャンセル",

@@ -11,7 +11,6 @@ import {
   reconcileStudyPickupPushFromStore,
 } from "@/lib/notifications/notificationService";
 import {
-  formatMemoryClockLabel,
   resolveSuggestedClock,
   resolveSuggestedTasks,
 } from "@/lib/studyBookingMemory";
@@ -81,7 +80,6 @@ export function useStudyPickupBooking() {
   const [timeTouched, setTimeTouched] = useState(false);
   /** カスタム（このあとの予定表）が非空で保存済みか。Gauge が同期する */
   const [hasCustom, setHasCustom] = useState(false);
-  const [memoryTimeApplied, setMemoryTimeApplied] = useState(false);
   const [memoryTasksApplied, setMemoryTasksApplied] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -123,7 +121,6 @@ export function useStudyPickupBooking() {
     setHour(suggestedClock.hour);
     setMinute(suggestedClock.minute);
     setTimeTouched(true);
-    setMemoryTimeApplied(true);
   }, [
     isBooked,
     timeTouched,
@@ -241,8 +238,6 @@ export function useStudyPickupBooking() {
     hour != null && minute != null
       ? `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
       : `${String(suggestedClock.hour).padStart(2, "0")}:${String(suggestedClock.minute).padStart(2, "0")}`;
-
-  const memoryClockLabel = formatMemoryClockLabel(studyBookingMemory);
 
   const remainingLabel = useMemo(() => {
     if (!reservation || !isBooked) return null;
@@ -375,7 +370,6 @@ export function useStudyPickupBooking() {
     setHour(next.hour);
     setMinute(next.minute);
     setTimeTouched(true);
-    setMemoryTimeApplied(false);
     setDayChoice(
       next.targetDate === tomorrowStrLocal() ? "tomorrow" : "today"
     );
@@ -416,8 +410,6 @@ export function useStudyPickupBooking() {
     clockLabel,
     remainingLabel,
     draftForSheet,
-    memoryClockLabel,
-    memoryTimeApplied,
     selectDay,
     openScheduleSheet,
     openContentSheet,

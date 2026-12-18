@@ -18,6 +18,13 @@ export type LocalNotificationRequest = {
   body: string;
   /** 発火時刻（Unix ms） */
   atMs: number;
+  /**
+   * 通知音。未指定だと無音になる端末がある。
+   * ファイルが無い名前でも OS 既定音にフォールバックする実装が多い。
+   */
+  sound?: string;
+  /** Android 通知チャネル ID */
+  channelId?: string;
   extra?: Record<string, unknown>;
 };
 

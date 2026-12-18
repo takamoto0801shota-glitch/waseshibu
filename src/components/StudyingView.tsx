@@ -28,6 +28,7 @@ import { shouldOfferFocusHoldback } from "@/lib/focusShield";
 import { usePageVisibility, isPageVisible } from "@/hooks/usePageVisibility";
 import { deliverStudyEndAlert } from "@/lib/notifications/foregroundAlerts";
 import { EVENT_END_BACKUP_MS } from "@/lib/notifications/leadWarningTiming";
+import { CAP_LOCAL_NOTIFY_READY_EVENT } from "@/lib/notifications/capacitorNotificationProvider";
 import { cancelStudyEndNotification } from "@/lib/notifications/notificationService";
 import {
   startPlanetCompleteConfettiLoop,
@@ -236,47 +237,59 @@ export function StudyingView({
     [profileSubjects]
   );
 
+  // 予定表の各枠終了ローカル通知。
+  // timer 終了 UI（showTimerEnded）では後続枠を cancel しない。
+  // CapNativeHost 差し替え後の READY で再 sync する。
   useEffect(() => {
-    if (!focusRunning || studyingStartedAt == null) {
+    if (studyingStartedAt == null) {
       // セッション外はローカル通知だけ止める。プラン自体は勉強内容と同じ寿命で残す
       void cancelStudySplitLocalNotifications();
       setSplitRows([]);
       return;
     }
-    const saved = loadStudySplitState(splitUserId);
-    const rows = saved?.rows?.length
-      ? refreshStudySplitRowsForDisplay(saved.rows, studyingStartedAt)
-      : [];
-    setSplitRows(rows);
-    if (rows.length === 0) return;
 
-    saveStudySplitState({
-      userId: splitUserId,
-      sessionStartedAt: studyingStartedAt,
-      rows,
-      updatedAt: Date.now(),
-    });
-    void syncStudySplitLocalNotifications({
-      rows,
-      sessionStartedAt: studyingStartedAt,
-      resolveSubject: (row) =>
-        resolveStudySplitSubjectLabel(
-          row,
-          subjectOptions,
-          (name) => translateSubject(name, locale),
-          "",
-          t("break.afterTasksOther")
-        ),
-      copy: buildStudySplitNotifyCopy(t),
-    });
-  }, [
-    focusRunning,
-    studyingStartedAt,
-    splitUserId,
-    subjectOptions,
-    locale,
-    t,
-  ]);
+    const armSplitLocals = () => {
+      const saved = loadStudySplitState(splitUserId);
+      const rows = saved?.rows?.length
+        ? refreshStudySplitRowsForDisplay(saved.rows, studyingStartedAt)
+        : [];
+      setSplitRows(rows);
+      if (rows.length === 0) {
+        void cancelStudySplitLocalNotifications();
+        return;
+      }
+
+      saveStudySplitState({
+        userId: splitUserId,
+        sessionStartedAt: studyingStartedAt,
+        rows,
+        updatedAt: Date.now(),
+      });
+      void syncStudySplitLocalNotifications({
+        rows,
+        sessionStartedAt: studyingStartedAt,
+        resolveSubject: (row) =>
+          resolveStudySplitSubjectLabel(
+            row,
+            subjectOptions,
+            (name) => translateSubject(name, locale),
+            "",
+            t("break.afterTasksOther")
+          ),
+        copy: buildStudySplitNotifyCopy(t),
+      });
+    };
+
+    armSplitLocals();
+
+    const onCapReady = () => {
+      armSplitLocals();
+    };
+    window.addEventListener(CAP_LOCAL_NOTIFY_READY_EVENT, onCapReady);
+    return () => {
+      window.removeEventListener(CAP_LOCAL_NOTIFY_READY_EVENT, onCapReady);
+    };
+  }, [studyingStartedAt, splitUserId, subjectOptions, locale, t]);
 
   return (
     <>

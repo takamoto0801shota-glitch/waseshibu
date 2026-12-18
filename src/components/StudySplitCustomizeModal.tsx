@@ -9,7 +9,6 @@ import { isAfterTaskOtherSubjectId } from "@/lib/breakAfterTasks";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { translateSubject } from "@/lib/i18n/catalog";
 import {
-  STUDY_SPLIT_GAP_PX_PER_MINUTE,
   STUDY_SPLIT_LONG_PRESS_MOVE_PX,
   STUDY_SPLIT_LONG_PRESS_MS,
   STUDY_SPLIT_MAX_MINUTES,
@@ -25,10 +24,7 @@ import {
   reorderStudySplitRows,
   resolveStudySplitSubjectLabel,
   sanitizeStudySplitRows,
-  shiftStudySplitGap,
   studySplitDerivedEndMs,
-  studySplitGapDeltaFromDragPx,
-  studySplitGapOf,
   studySplitTotalDurationMinutes,
 } from "@/lib/studySplit/model";
 import {
@@ -175,22 +171,7 @@ export function StudySplitCustomizeModal({
         moveRafRef.current = null;
       }
       pendingMoveYRef.current = null;
-      // 入れ替え後の残りのずれ＝時間軸上の微調整（前の空きを増減。後続は累積で連動）
-      const finished = dragRef.current;
-      if (finished) {
-        const delta = studySplitGapDeltaFromDragPx(translateYRef.current);
-        if (delta !== 0) {
-          const shifted = shiftStudySplitGap(
-            rowsRef.current,
-            finished.activeIndex,
-            delta
-          );
-          if (shifted !== rowsRef.current) {
-            rowsRef.current = shifted;
-            setRows(shifted);
-          }
-        }
-      }
+      // 長押し入れ替えのみ。上下ずれで時間（gap）は調整しない。
       dragRef.current = null;
       translateYRef.current = 0;
       suppressSubjectClickRef.current = true;
@@ -726,15 +707,6 @@ export function StudySplitCustomizeModal({
                   const isDragging = drag?.activeIndex === index;
                   const isHolding =
                     holdingIndex === index && !isDragging;
-                  const gapMinutes = studySplitGapOf(row);
-                  const gapPx = gapMinutes * STUDY_SPLIT_GAP_PX_PER_MINUTE;
-                  const shiftPreview = isDragging
-                    ? (() => {
-                        const raw = studySplitGapDeltaFromDragPx(translateY);
-                        const applied = shiftStudySplitGap(rows, index, raw);
-                        return studySplitGapOf(applied[index]!) - gapMinutes;
-                      })()
-                    : 0;
                   return (
                     <li
                       key={row.id}
@@ -749,36 +721,15 @@ export function StudySplitCustomizeModal({
                           ? " study-split-modal__row--dimmed"
                           : ""
                       }`}
-                      style={{
-                        ...(gapPx > 0 ? { marginTop: `${gapPx}px` } : null),
-                        ...(isDragging
+                      style={
+                        isDragging
                           ? {
                               transform: `translateY(${translateY}px)`,
                               zIndex: 20,
                             }
-                          : null),
-                      }}
+                          : undefined
+                      }
                     >
-                      {gapMinutes > 0 ? (
-                        <span
-                          className="study-split-modal__gap-mark"
-                          style={{ height: `${gapPx}px` }}
-                          aria-hidden
-                        >
-                          <span className="study-split-modal__gap-label">
-                            {t("studySplit.gapLabel", { n: gapMinutes })}
-                          </span>
-                        </span>
-                      ) : null}
-                      {shiftPreview !== 0 ? (
-                        <span className="study-split-modal__shift-chip" aria-hidden>
-                          {shiftPreview > 0
-                            ? t("studySplit.gapShiftLater", { n: shiftPreview })
-                            : t("studySplit.gapShiftEarlier", {
-                                n: -shiftPreview,
-                              })}
-                        </span>
-                      ) : null}
                       <div className="study-split-modal__row-body">
                         <div
                           className={`study-split-modal__bar${

@@ -5,13 +5,10 @@ import {
   createDefaultStudySplitRow,
   reorderStudySplitRows,
   sanitizeStudySplitRows,
-  shiftStudySplitGap,
-  studySplitGapDeltaFromDragPx,
   applyStudySplitEndToRows,
   studySplitDerivedEndMs,
   studySplitNominalStartMs,
   studySplitTotalDurationMinutes,
-  studySplitTotalGapMinutes,
   studySplitLiveRows,
   studySplitTimelinePositions,
 } from "./model";
@@ -130,8 +127,8 @@ assert.equal(afterFirst[0]?.phase, "done");
 assert.equal(afterFirst[1]?.phase, "active");
 assert.equal(afterFirst[1]?.minutesRemainingToDo, 10);
 
-// --- 空き時間（gapBeforeMinutes）---
-const gapRows = sanitizeStudySplitRows(
+// --- 旧 gap は無視して常に 0（空き調整廃止）---
+const planRows = sanitizeStudySplitRows(
   [
     {
       id: "g1",
@@ -162,13 +159,14 @@ const gapRows = sanitizeStudySplitRows(
   ],
   sessionStart
 );
-assert.equal(gapRows[0]?.fireAtMs, sessionStart + 5 * 60_000);
-assert.equal(gapRows[1]?.fireAtMs, sessionStart + (5 + 40 + 15) * 60_000);
-assert.equal(gapRows[2]?.fireAtMs, sessionStart + (5 + 40 + 15 + 10) * 60_000);
-assert.equal(gapRows[2]?.gapBeforeMinutes, 0);
+assert.equal(planRows[0]?.fireAtMs, sessionStart);
+assert.equal(planRows[1]?.fireAtMs, sessionStart + 40 * 60_000);
+assert.equal(planRows[2]?.fireAtMs, sessionStart + 50 * 60_000);
+assert.equal(planRows[0]?.gapBeforeMinutes, 0);
+assert.equal(planRows[1]?.gapBeforeMinutes, 0);
+assert.equal(planRows[2]?.gapBeforeMinutes, 0);
 
-// 範囲外・不正値は丸める
-const clampedGap = sanitizeStudySplitRows(
+const strippedGap = sanitizeStudySplitRows(
   [
     {
       id: "c1",
@@ -179,57 +177,20 @@ const clampedGap = sanitizeStudySplitRows(
       subjectId: null,
       customSubject: "",
     },
-    {
-      id: "c2",
-      durationMinutes: 10,
-      gapBeforeMinutes: -5,
-      fireAtMs: 0,
-      kind: "study",
-      subjectId: null,
-      customSubject: "",
-    },
   ],
   sessionStart
 );
-assert.equal(clampedGap[0]?.gapBeforeMinutes, 60);
-assert.equal(clampedGap[1]?.gapBeforeMinutes, 0);
+assert.equal(strippedGap[0]?.gapBeforeMinutes, 0);
+assert.equal(strippedGap[0]?.fireAtMs, sessionStart);
 
-// 入れ替えても空きは「位置」に残る
-const swapped = reorderStudySplitRows(gapRows, 0, 1);
+// 入れ替えは順序だけ（gap は常に 0）
+const swapped = reorderStudySplitRows(planRows, 0, 1);
 assert.equal(swapped[0]?.id, "g2");
-assert.equal(swapped[0]?.gapBeforeMinutes, 5);
 assert.equal(swapped[1]?.id, "g1");
-assert.equal(swapped[1]?.gapBeforeMinutes, 15);
+assert.equal(swapped[0]?.gapBeforeMinutes ?? 0, 0);
 
-// 微調整: 後ろへずらす／前へ戻す（0 未満にならない）
-const later = shiftStudySplitGap(gapRows, 2, 7);
-assert.equal(later[2]?.gapBeforeMinutes, 7);
-const refreshed = applyCumulativeFireAts(later, sessionStart);
-assert.equal(
-  refreshed[2]?.fireAtMs,
-  (gapRows[2]?.fireAtMs ?? 0) + 7 * 60_000
-);
-const earlier = shiftStudySplitGap(later, 2, -100);
-assert.equal(earlier[2]?.gapBeforeMinutes, 0);
-assert.equal(shiftStudySplitGap(gapRows, 2, 0), gapRows);
-
-// 全体合計の上限（90分）
-const big = shiftStudySplitGap(gapRows, 2, 60);
-assert.equal(big[2]?.gapBeforeMinutes, 60);
-assert.equal(studySplitTotalGapMinutes(big), 80);
-const capped = shiftStudySplitGap(big, 0, 50);
-assert.equal(capped[0]?.gapBeforeMinutes, 15);
-assert.equal(studySplitTotalGapMinutes(capped), 90);
-
-// ドラッグ量→分（不感帯 10px、2px/分）
-assert.equal(studySplitGapDeltaFromDragPx(0), 0);
-assert.equal(studySplitGapDeltaFromDragPx(9), 0);
-assert.equal(studySplitGapDeltaFromDragPx(-10), 0);
-assert.equal(studySplitGapDeltaFromDragPx(30), 10);
-assert.equal(studySplitGapDeltaFromDragPx(-30), -10);
-
-// 表示開始時刻は空きを無視して長さだけ積む
-const nominal = studySplitNominalStartMs(gapRows, sessionStart);
+// 表示開始時刻は長さだけ積む
+const nominal = studySplitNominalStartMs(planRows, sessionStart);
 assert.deepEqual(nominal, [
   sessionStart,
   sessionStart + 40 * 60_000,
@@ -237,17 +198,17 @@ assert.deepEqual(nominal, [
 ]);
 assert.deepEqual(studySplitNominalStartMs([], sessionStart), []);
 
-// 終わり時刻 = start + 合計分数（gap 無視）— gapRows は 40+10+20
-assert.equal(studySplitTotalDurationMinutes(gapRows), 70);
+// 終わり時刻 = start + 合計分数 — planRows は 40+10+20
+assert.equal(studySplitTotalDurationMinutes(planRows), 70);
 assert.equal(
-  studySplitDerivedEndMs(gapRows, sessionStart),
+  studySplitDerivedEndMs(planRows, sessionStart),
   sessionStart + 70 * 60_000
 );
 assert.equal(studySplitDerivedEndMs([], sessionStart), sessionStart);
 
 // 手動終わり: 伸ばす→末尾バーに加算 / 縮める→末尾から削る / 終了<開始は最低へ
 const stretched = applyStudySplitEndToRows(
-  gapRows,
+  planRows,
   sessionStart,
   sessionStart + 85 * 60_000
 );
@@ -263,19 +224,19 @@ assert.equal(shrunk[2]?.durationMinutes, 1);
 assert.equal(shrunk[1]?.durationMinutes, 1);
 assert.equal(shrunk[0]?.durationMinutes, 40);
 const clampedEnd = applyStudySplitEndToRows(
-  gapRows,
+  planRows,
   sessionStart,
   sessionStart - 60_000
 );
 assert.equal(
   studySplitTotalDurationMinutes(clampedEnd),
-  gapRows.length * 1
+  planRows.length * 1
 );
 assert.deepEqual(applyStudySplitEndToRows([], sessionStart, sessionStart + 30 * 60_000), []);
 
-// 空き中は「あと◯分で」が空き分を含む
-const inGap = studySplitLiveRows(gapRows, sessionStart + 60_000);
-assert.equal(inGap[0]?.phase, "upcoming");
-assert.equal(inGap[0]?.minutesUntilStart, 4);
+// gap 廃止後、開始直後は先頭が active
+const justStarted = studySplitLiveRows(planRows, sessionStart + 60_000);
+assert.equal(justStarted[0]?.phase, "active");
+assert.equal(justStarted[0]?.minutesUntilStart, 0);
 
 console.log("studySplit/model.test.ts ok");

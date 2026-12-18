@@ -12,8 +12,8 @@ export type StudySplitRow = {
    */
   fireAtMs: number;
   /**
-   * 前のブロック終了（先頭行はセッション開始）から、このブロック開始までの空き（分）。
-   * 未指定・0 は従来どおり隙間なし。バーを時間軸上でずらして置くための値。
+   * @deprecated 時間軸の空き調整は廃止。読み込み・sanitize 時は常に 0。
+   * 旧保存データ互換のためフィールドだけ残す。
    */
   gapBeforeMinutes?: number;
   /** study = 教科、break = 休憩。未指定の保存データは study 扱い */

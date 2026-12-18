@@ -193,6 +193,76 @@ export function studySplitNominalStartMs(
   });
 }
 
+/** 表示用の合計分数（gap は含めない。nominal 時計と同じ軸）。 */
+export function studySplitTotalDurationMinutes(rows: StudySplitRow[]): number {
+  return rows.reduce(
+    (sum, row) => sum + clampStudySplitMinutes(row.durationMinutes),
+    0
+  );
+}
+
+/** 表示用の終わり時刻 = start + 合計分数（gap 無視）。 */
+export function studySplitDerivedEndMs(
+  rows: StudySplitRow[],
+  startMs: number
+): number {
+  return startMs + studySplitTotalDurationMinutes(rows) * 60_000;
+}
+
+/**
+ * 終わり時刻を満たすよう、末尾バーから分数を増減する。
+ * - 終了 < 開始にならない（最低 = 行数 × MIN）
+ * - 1行あたり MAX を超えない
+ * - 0行なら空配列のまま（呼び出し側で空スパンを保持）
+ */
+export function applyStudySplitEndToRows(
+  rows: StudySplitRow[],
+  startMs: number,
+  endMs: number
+): StudySplitRow[] {
+  if (rows.length === 0) return rows;
+
+  const minTotal = rows.length * STUDY_SPLIT_MIN_MINUTES;
+  const maxTotal = rows.length * STUDY_SPLIT_MAX_MINUTES;
+  let desired = Math.round((endMs - startMs) / 60_000);
+  if (!Number.isFinite(desired)) {
+    desired = studySplitTotalDurationMinutes(rows);
+  }
+  desired = Math.max(minTotal, Math.min(maxTotal, desired));
+
+  const current = studySplitTotalDurationMinutes(rows);
+  let delta = desired - current;
+  if (delta === 0) return rows;
+
+  const next = rows.map((row) => ({
+    ...row,
+    durationMinutes: clampStudySplitMinutes(row.durationMinutes),
+  }));
+
+  if (delta > 0) {
+    for (let i = next.length - 1; i >= 0 && delta > 0; i -= 1) {
+      const row = next[i]!;
+      const room = STUDY_SPLIT_MAX_MINUTES - row.durationMinutes;
+      if (room <= 0) continue;
+      const add = Math.min(room, delta);
+      next[i] = { ...row, durationMinutes: row.durationMinutes + add };
+      delta -= add;
+    }
+    return next;
+  }
+
+  let remain = -delta;
+  for (let i = next.length - 1; i >= 0 && remain > 0; i -= 1) {
+    const row = next[i]!;
+    const reducible = row.durationMinutes - STUDY_SPLIT_MIN_MINUTES;
+    if (reducible <= 0) continue;
+    const cut = Math.min(reducible, remain);
+    next[i] = { ...row, durationMinutes: row.durationMinutes - cut };
+    remain -= cut;
+  }
+  return next;
+}
+
 /** 予定表全体の空き時間合計（分） */
 export function studySplitTotalGapMinutes(rows: StudySplitRow[]): number {
   return rows.reduce((sum, row) => sum + studySplitGapOf(row), 0);

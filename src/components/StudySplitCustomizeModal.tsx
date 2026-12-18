@@ -17,6 +17,7 @@ import {
   STUDY_SPLIT_MIN_MINUTES,
 } from "@/lib/studySplit/constants";
 import {
+  applyStudySplitEndToRows,
   clampStudySplitMinutes,
   createDefaultStudySplitRow,
   defaultDurationForKind,
@@ -25,11 +26,15 @@ import {
   resolveStudySplitSubjectLabel,
   sanitizeStudySplitRows,
   shiftStudySplitGap,
+  studySplitDerivedEndMs,
   studySplitGapDeltaFromDragPx,
   studySplitGapOf,
-  studySplitNominalStartMs,
+  studySplitTotalDurationMinutes,
 } from "@/lib/studySplit/model";
-import { formatStudySplitClock } from "@/lib/studySplit/clockLabel";
+import {
+  formatStudySplitTimeInput,
+  parseStudySplitTimeInput,
+} from "@/lib/studySplit/clockLabel";
 import { syncStudySplitLocalNotifications } from "@/lib/studySplit/notifications";
 import { buildStudySplitNotifyCopy } from "@/lib/studySplit/notifyCopy";
 import {
@@ -100,6 +105,17 @@ export function StudySplitCustomizeModal({
   const [drag, setDrag] = useState<DragState | null>(null);
   const [translateY, setTranslateY] = useState(0);
   const [holdingIndex, setHoldingIndex] = useState<number | null>(null);
+  /**
+   * 予定表の表示・保存アンカー開始。open 時に props から初期化。
+   * 開始を動かすと分数・空きはそのまま全体がスライドする。
+   */
+  const [scheduleStartMs, setScheduleStartMs] = useState(() =>
+    sessionStartedAt ?? startClockAtMs ?? Date.now()
+  );
+  /** 0本のとき手動終わり時刻用（分）。バーがあるときは derived に従う。 */
+  const [emptySpanMinutes, setEmptySpanMinutes] = useState(0);
+  const [startDraft, setStartDraft] = useState("");
+  const [endDraft, setEndDraft] = useState("");
 
   const listRef = useRef<HTMLUListElement>(null);
   const rowsRef = useRef(rows);
@@ -124,19 +140,20 @@ export function StudySplitCustomizeModal({
     setMounted(true);
   }, []);
 
-  /** 表示・sanitize 用アンカー（未開始時は open 時点の now。寿命はストレージ側でセッション非依存） */
-  const [displayAnchorAt, setDisplayAnchorAt] = useState(
-    () => sessionStartedAt ?? Date.now()
-  );
-  const anchorStartedAt = sessionStartedAt ?? displayAnchorAt;
+  /** 保存時の累積 fireAt 基準。開始時刻を手動変更したら scheduleStartMs を優先。 */
+  const anchorStartedAt = scheduleStartMs;
 
   useEffect(() => {
     if (!open) return;
-    const anchor = sessionStartedAt ?? Date.now();
-    setDisplayAnchorAt(anchor);
+    const clockBase =
+      sessionStartedAt ?? startClockAtMs ?? Date.now();
+    setScheduleStartMs(clockBase);
+    setEmptySpanMinutes(0);
+    setStartDraft("");
+    setEndDraft("");
     setRows(
       initialRows.length > 0
-        ? refreshStudySplitRowsForDisplay(initialRows, anchor)
+        ? refreshStudySplitRowsForDisplay(initialRows, clockBase)
         : []
     );
     setMinutesDraftById({});
@@ -145,7 +162,7 @@ export function StudySplitCustomizeModal({
     setTranslateY(0);
     setHoldingIndex(null);
     setEmptySaveBlocked(false);
-  }, [open, initialRows, sessionStartedAt]);
+  }, [open, initialRows, sessionStartedAt, startClockAtMs]);
 
   const dragging = drag != null;
 
@@ -321,8 +338,16 @@ export function StudySplitCustomizeModal({
     ? "study-split-modal__panel--out"
     : "study-split-modal__panel--in";
 
-  const clockBaseMs = sessionStartedAt ?? startClockAtMs ?? displayAnchorAt;
-  const nominalStarts = studySplitNominalStartMs(rows, clockBaseMs);
+  const derivedEndMs =
+    rows.length === 0
+      ? scheduleStartMs + emptySpanMinutes * 60_000
+      : studySplitDerivedEndMs(rows, scheduleStartMs);
+  const startInputValue =
+    startDraft !== ""
+      ? startDraft
+      : formatStudySplitTimeInput(scheduleStartMs);
+  const endInputValue =
+    endDraft !== "" ? endDraft : formatStudySplitTimeInput(derivedEndMs);
 
   const otherLabel = t("break.afterTasksOther");
   const labelFor = (row: StudySplitRow, fallback: string) =>
@@ -338,6 +363,36 @@ export function StudySplitCustomizeModal({
     setRows((prev) =>
       prev.map((row) => (row.id === id ? { ...row, ...patch } : row))
     );
+  };
+
+  const commitScheduleStart = (raw: string) => {
+    const parsed = parseStudySplitTimeInput(raw, scheduleStartMs);
+    setStartDraft("");
+    if (parsed == null) return;
+    // 開始を動かしても分数・空きはそのまま。全体の絶対時刻だけスライド。
+    setScheduleStartMs(parsed);
+  };
+
+  const commitScheduleEnd = (raw: string) => {
+    let parsed = parseStudySplitTimeInput(raw, scheduleStartMs);
+    setEndDraft("");
+    if (parsed == null) return;
+    // 同じ暦日で終了 < 開始なら翌日扱い（深夜またぎ）。それでもダメなら開始にクランプ。
+    if (parsed < scheduleStartMs) {
+      parsed += 24 * 60 * 60_000;
+    }
+    if (parsed < scheduleStartMs) {
+      parsed = scheduleStartMs;
+    }
+    if (rows.length === 0) {
+      const span = Math.max(
+        0,
+        Math.round((parsed - scheduleStartMs) / 60_000)
+      );
+      setEmptySpanMinutes(span);
+      return;
+    }
+    setRows((prev) => applyStudySplitEndToRows(prev, scheduleStartMs, parsed));
   };
 
   const minutesInputValue = (row: StudySplitRow) =>
@@ -369,19 +424,26 @@ export function StudySplitCustomizeModal({
     if (rows.length >= STUDY_SPLIT_MAX_ROWS) return;
     emitTapFeedback("light");
     setEmptySaveBlocked(false);
+    const seedMinutes =
+      rows.length === 0 && emptySpanMinutes > 0
+        ? emptySpanMinutes
+        : defaultDurationForKind(kind);
+    setEmptySpanMinutes(0);
     setRows((prev) => [
       ...prev,
-      createDefaultStudySplitRow(
-        defaultDurationForKind(kind),
-        kind,
-        anchorStartedAt
-      ),
+      createDefaultStudySplitRow(seedMinutes, kind, anchorStartedAt),
     ]);
   };
 
   const removeRow = (id: string) => {
     emitTapFeedback("light");
-    setRows((prev) => prev.filter((row) => row.id !== id));
+    setRows((prev) => {
+      const next = prev.filter((row) => row.id !== id);
+      if (next.length === 0 && prev.length > 0) {
+        setEmptySpanMinutes(studySplitTotalDurationMinutes(prev));
+      }
+      return next;
+    });
     setMinutesDraftById((prev) => {
       if (!Object.prototype.hasOwnProperty.call(prev, id)) return prev;
       const { [id]: _removed, ...rest } = prev;
@@ -624,6 +686,22 @@ export function StudySplitCustomizeModal({
               ["--split-count" as string]: String(Math.max(1, rows.length)),
             }}
           >
+            <div className="study-split-modal__rail" aria-hidden />
+            <label className="study-split-modal__rail-clock study-split-modal__rail-clock--start">
+              <span className="study-split-modal__rail-clock-label">
+                {t("studySplit.startTimeLabel")}
+              </span>
+              <input
+                type="time"
+                className="study-split-modal__rail-clock-input tabular-nums"
+                value={startInputValue}
+                disabled={Boolean(drag)}
+                aria-label={t("studySplit.startTimeAria")}
+                onChange={(e) => setStartDraft(e.target.value)}
+                onBlur={(e) => commitScheduleStart(e.target.value)}
+              />
+            </label>
+
             {rows.length === 0 ? (
               <p className="study-split-modal__empty">
                 {emptySaveBlocked
@@ -716,12 +794,6 @@ export function StudySplitCustomizeModal({
                           onPointerUp={onBarPointerUp}
                           onPointerCancel={onBarPointerUp}
                         >
-                          <span className="study-split-modal__start-time tabular-nums">
-                            {formatStudySplitClock(
-                              nominalStarts[index] ?? clockBaseMs,
-                              locale
-                            )}
-                          </span>
                           <label className="study-split-modal__minutes">
                             <input
                               type="number"
@@ -822,6 +894,21 @@ export function StudySplitCustomizeModal({
                 })}
               </ul>
             )}
+
+            <label className="study-split-modal__rail-clock study-split-modal__rail-clock--end">
+              <span className="study-split-modal__rail-clock-label">
+                {t("studySplit.endTimeLabel")}
+              </span>
+              <input
+                type="time"
+                className="study-split-modal__rail-clock-input tabular-nums"
+                value={endInputValue}
+                disabled={Boolean(drag)}
+                aria-label={t("studySplit.endTimeAria")}
+                onChange={(e) => setEndDraft(e.target.value)}
+                onBlur={(e) => commitScheduleEnd(e.target.value)}
+              />
+            </label>
           </div>
 
           <div className="study-split-modal__footer">

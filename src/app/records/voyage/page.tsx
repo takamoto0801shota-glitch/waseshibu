@@ -17,7 +17,7 @@ import "@/app/cosmos-planet.css";
 
 /**
  * 勉強終了後の宇宙記録ページ。
- * 既存の勉強 UI / COSMOS_UI_ENABLED 面は触らず、記録導線として独立。
+ * RECORDS_COSMOS_ENABLED=false の間はホームへ寄せる。
  */
 export default function RecordsVoyagePage() {
   const router = useAppRouter();
@@ -36,7 +36,7 @@ export default function RecordsVoyagePage() {
 
   useEffect(() => {
     if (!RECORDS_COSMOS_ENABLED) {
-      router.replace("/records");
+      router.replace(HOME_PATH);
     }
   }, [router]);
 

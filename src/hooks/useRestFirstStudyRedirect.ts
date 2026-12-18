@@ -8,8 +8,7 @@ import { useAppStore } from "@/store/useAppStore";
 
 /**
  * 先に休むルートの自動遷移。
- * /home から /study へ飛ばさない（休憩選択と競合するため）。
- * /session に誤って残ったときだけ /study へ誘導する。
+ * 計測セットアップ廃止後は /session に残ったときホームへ寄せる。
  */
 export function useRestFirstStudyRedirect() {
   const router = useAppRouter();
@@ -37,7 +36,7 @@ export function useRestFirstStudyRedirect() {
       !restFirstSpecialFreeTimeOnly &&
       pendingStudySetup
     ) {
-      router.replace("/study");
+      router.replace("/home");
     }
   }, [
     restFirstPath,

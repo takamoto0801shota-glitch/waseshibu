@@ -293,7 +293,7 @@ export default function RoadmapPage() {
         <button
           onClick={() => {
             resetSession();
-            router.push("/study");
+            router.push("/home");
           }}
           className="sketch-btn w-full py-3 text-sm mt-3"
         >

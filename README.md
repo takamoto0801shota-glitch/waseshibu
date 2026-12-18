@@ -1,6 +1,6 @@
-# わせしぶ（Atlas）
+# AstroFocus
 
-欲望を利用して学力向上を実現する意思決定OS。勉強は通貨、欲望が主役。
+勉強を「始める」ためのアプリ。予約・お迎えラダー・通知で机に向かわせる。
 
 **開発・確認は Railway 上で行います。** ローカル `npm run dev` は補助用途のみ。
 
@@ -35,22 +35,24 @@ https://github.com/takamoto0801shota-glitch/waseshibu
 
 - Next.js 15 + TypeScript + Tailwind CSS v4
 - Zustand（localStorage: `waseshibu-v6`）
-- OpenAI API（リズム調整・ロードマップ微調整）
+- Supabase Auth（Google ログイン）
 - Railway（ホスティング）
 
-## 画面フロー
+## 画面フロー（現行）
 
 ```
-/ → /menu（ロードマップ） → /session → /complete
+/ → /home（予約：日・終了時刻・勉強内容）
+    → お迎えラダー通知
+    → /pickup-complete
+自由時間: /break ・ /session
+設定: /mypage ／ 記録一覧: /records
 ```
 
-## 認証（v2）
+計測セットアップ（`/study`）と宇宙マップ（`/cosmos` など）はフラグ／方針によりホームへ寄せています。
+
+## 認証
 
 **Supabase Auth + Google ログイン**。独自パスワードは不要。
-
-- 初回ログイン → ユーザー自動作成
-- 2回目以降 → 自動ログイン + クラウドから状態復元
-- 保存: uid, email, displayName, photoURL + 学年・モード・履歴・ロードマップ
 
 セットアップ: [docs/認証セットアップ.md](./docs/認証セットアップ.md)
 
@@ -60,70 +62,23 @@ https://github.com/takamoto0801shota-glitch/waseshibu
 |------|------|------|
 | `NEXT_PUBLIC_SUPABASE_URL` | **必須** | Supabase プロジェクト URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **必須** | Supabase anon key |
-| `OPENAI_API_KEY` | 推奨 | OpenAI API キー。未設定時はルールベース動作 |
+| `OPENAI_API_KEY` | 任意 | 旧リズム API 用。未設定時はルールベース |
 | `PORT` | 自動 | Railway が自動設定 |
 | `NODE_ENV` | 自動 | Railway が `production` を設定 |
 
 詳細は [`.env.example`](./.env.example) を参照。
 
-### Railway での設定手順
-
-1. [Railway](https://railway.com) でプロジェクトを開く
-2. サービス → **Variables**
-3. `OPENAI_API_KEY` を追加（Raw モード推奨）
-4. 保存後、自動で再デプロイ
-
-## 初回セットアップ（GitHub + Railway）
-
-### 1. GitHub リポジトリ
-
-```bash
-git init
-git add .
-git commit -m "Initial commit: waseshibu Atlas"
-gh auth login
-gh repo create waseshibu --public --source=. --remote=origin --push
-```
-
-### 2. Railway 連携
-
-```bash
-railway login
-railway init          # 新規プロジェクト作成
-railway link          # 既存プロジェクトに接続する場合
-```
-
-Railway ダッシュボードで:
-
-1. **New Project** → **Deploy from GitHub repo**
-2. `waseshibu` リポジトリを選択
-3. **Settings → Source** で `main` ブランチを指定
-4. **Variables** に `OPENAI_API_KEY` を設定
-5. **Settings → Networking** で **Generate Domain** をクリック
-
-`main` への push で自動デプロイが有効になります。
-
-## 日常の開発
-
-```bash
-# 変更をコミット
-git add .
-git commit -m "変更内容の説明"
-git push origin main
-# → Railway が自動デプロイ
-```
-
 ## ドキュメント
 
-- [仕様書](./docs/仕様書.md)
+- [仕様書](./docs/仕様書.md)（旧 Desire OS 記述あり。現行は開始特化）
 - [開発ガイド](./docs/開発ガイド.md)
+- [Push](./docs/push.md)
 
 ## ローカル開発（任意）
 
 ```bash
 npm install
 cp .env.example .env.local
-# OPENAI_API_KEY を .env.local に設定
 npm run dev
 ```
 

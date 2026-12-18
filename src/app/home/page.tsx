@@ -119,22 +119,6 @@ export default function HomePage() {
               router.replace("/break");
             }}
           />
-          {/*
-            保存: 「もう勉強」ホーム導線（2026-12 方向転換で非表示）。
-            復元時は下を有効化し、useAppStore の setRestFirstPath を再取得すること。
-            i18n: home.studyNow / home.studyNowDesc（ja・en とも残置）
-
-          <HomeChoiceCard
-            variant="study"
-            emoji="📖"
-            title={t("home.studyNow")}
-            description={t("home.studyNowDesc")}
-            onClick={() => {
-              setRestFirstPath(false);
-              router.push("/study");
-            }}
-          />
-          */}
         </div>
       </main>
     </div>

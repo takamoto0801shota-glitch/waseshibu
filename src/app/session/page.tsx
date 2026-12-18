@@ -213,7 +213,7 @@ export default function SessionPage() {
       !state.restFirstSpecialFreeTimeOnly &&
       !state.isStudying
     ) {
-      router.replace("/study");
+      router.replace("/home");
       return;
     }
 
@@ -246,7 +246,7 @@ export default function SessionPage() {
 
   useEffect(() => {
     if (restFirstAwaitingStudy) {
-      router.replace("/study");
+      router.replace("/home");
     }
   }, [restFirstAwaitingStudy, router]);
 

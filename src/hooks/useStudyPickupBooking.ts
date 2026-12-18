@@ -79,8 +79,6 @@ export function useStudyPickupBooking() {
   const [minute, setMinute] = useState<number | null>(null);
   const [dayTouched, setDayTouched] = useState(false);
   const [timeTouched, setTimeTouched] = useState(false);
-  /** カスタム（このあとの予定表）が非空で保存済みか。Gauge が同期する */
-  const [hasCustom, setHasCustom] = useState(false);
   const [memoryTasksApplied, setMemoryTasksApplied] = useState(false);
 
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -209,11 +207,10 @@ export function useStudyPickupBooking() {
     () =>
       pickupIncompleteFields({
         hasDay,
-        hasCustom,
         hasTime,
         hasTasks,
       }),
-    [hasDay, hasCustom, hasTime, hasTasks]
+    [hasDay, hasTime, hasTasks]
   );
 
   const canBook = incomplete.length === 0;
@@ -401,8 +398,6 @@ export function useStudyPickupBooking() {
     showMinBreakHint,
     isBooked,
     hasDay,
-    hasCustom,
-    setHasCustom,
     hasTime,
     hasTasks,
     incomplete,

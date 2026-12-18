@@ -985,8 +985,9 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 }
 
 .study-split-live-rail__row {
-  --split-tint: 88 166 255;
-  --split-tint-soft: 168 212 255;
+  /* 勉強 = サン黄（--color-sun 系） */
+  --split-tint: 255 183 3;
+  --split-tint-soft: 255 228 140;
   position: relative;
   display: grid;
   grid-template-columns: minmax(4.5rem, auto) 1fr auto;
@@ -1023,8 +1024,9 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 }
 
 .study-split-live-rail__row--break {
-  --split-tint: 62 214 168;
-  --split-tint-soft: 168 242 220;
+  /* 休憩 = 従来の水色 */
+  --split-tint: 120 200 230;
+  --split-tint-soft: 190 236 248;
 }
 
 .study-split-live-rail__row--active {
@@ -1872,17 +1874,17 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   justify-content: center;
 }
 
-/* 勉強 = サファイア青 / 休憩 = ミント緑。--split-tint(RGB) で色相を切替 */
+/* 勉強 = サン黄 / 休憩 = 従来の水色。--split-tint(RGB) で色相を切替 */
 .study-split-modal__row {
-  --split-tint: 88 166 255;
-  --split-tint-soft: 168 212 255;
-  --split-tint-text: #eaf3ff;
+  --split-tint: 255 183 3;
+  --split-tint-soft: 255 228 140;
+  --split-tint-text: #fff6d6;
 }
 
 .study-split-modal__row--break {
-  --split-tint: 62 214 168;
-  --split-tint-soft: 168 242 220;
-  --split-tint-text: #dcfbf0;
+  --split-tint: 120 200 230;
+  --split-tint-soft: 190 236 248;
+  --split-tint-text: #e5f7ff;
 }
 
 /* ガラス行バー — 長押しドラッグ入口（touch-action 維持） */

@@ -835,6 +835,7 @@ export const ja: MessageTree = {
     addBreak: "+ 休憩を追加",
     emptyHint: "まだ予定はありません。下のボタンから追加できます。",
     emptyRequired: "予定を1つ以上追加してから保存してください",
+    minutesRequired: "ピンクの欄に分数を入れてから保存してください",
     removeRow: "この区切りを削除",
     clear: "クリア",
     save: "この内容で予約",

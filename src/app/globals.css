@@ -1987,8 +1987,35 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   text-shadow: 0 0 12px rgb(var(--split-tint) / 0.45);
 }
 
+/* 予約カード incomplete と同系ピンク（記入箇所が一目で分かる） */
+.study-split-modal__minutes--incomplete {
+  color: #ff8fb8;
+}
+
+.study-split-modal__minutes--incomplete input {
+  border: 1px solid #ff4d8d;
+  background: rgba(255, 77, 141, 0.14);
+  color: #ff8fb8;
+  text-shadow: none;
+  box-shadow:
+    0 0 0 1px rgba(255, 77, 141, 0.45),
+    0 0 14px rgba(255, 77, 141, 0.35);
+}
+
+.study-split-modal__minutes--incomplete .study-split-modal__minutes-suffix {
+  color: #ff8fb8;
+}
+
 .study-split-modal__minutes-suffix {
   padding-right: 0.1rem;
+}
+
+.study-split-modal__incomplete-hint {
+  margin: 0 0 0.35rem;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #ff8fb8;
 }
 
 .study-split-modal__bar-divider {

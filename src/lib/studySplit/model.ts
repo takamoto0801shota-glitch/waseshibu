@@ -23,6 +23,17 @@ export function clampStudySplitMinutes(value: number): number {
   );
 }
 
+/** 編集中の未入力（追加直後など）。保存データには残さない。 */
+export function isStudySplitMinutesUnset(value: number): boolean {
+  return !Number.isFinite(value) || value <= 0;
+}
+
+/** 表示時計・累積用。未入力は 0 分として扱う（デフォルト 40/10 を足さない）。 */
+export function effectiveStudySplitMinutes(value: number): number {
+  if (isStudySplitMinutesUnset(value)) return 0;
+  return clampStudySplitMinutes(value);
+}
+
 /** @deprecated 空き調整廃止。常に 0。旧ストレージ互換用。 */
 export function clampStudySplitGapMinutes(_value: unknown): number {
   return 0;
@@ -44,6 +55,7 @@ export function defaultDurationForKind(kind: StudySplitKind): number {
  * 行順を保ったまま、開始時刻からの累積で fireAtMs を付ける。
  * 行 i の開始 = sessionStartedAt + sum(duration[0..i-1])
  * （旧 gapBeforeMinutes は無視して常に 0）
+ * 未入力（0）は長さ 0 のまま残し、時計にデフォルト分数を足さない。
  */
 export function applyCumulativeFireAts(
   rows: StudySplitRow[],
@@ -51,7 +63,9 @@ export function applyCumulativeFireAts(
 ): StudySplitRow[] {
   let cursor = sessionStartedAt;
   return rows.map((row) => {
-    const durationMinutes = clampStudySplitMinutes(row.durationMinutes);
+    const durationMinutes = isStudySplitMinutesUnset(row.durationMinutes)
+      ? 0
+      : clampStudySplitMinutes(row.durationMinutes);
     const fireAtMs = cursor;
     cursor = fireAtMs + durationMinutes * 60_000;
     return {
@@ -64,11 +78,13 @@ export function applyCumulativeFireAts(
 }
 
 export function createDefaultStudySplitRow(
-  durationMinutes: number = STUDY_SPLIT_DEFAULT_MINUTES,
+  durationMinutes: number = 0,
   kind: StudySplitKind = "study",
   sessionStartedAt: number = Date.now()
 ): StudySplitRow {
-  const minutes = clampStudySplitMinutes(durationMinutes);
+  const minutes = isStudySplitMinutesUnset(durationMinutes)
+    ? 0
+    : clampStudySplitMinutes(durationMinutes);
   const isBreak = kind === "break";
   return {
     id: createStudySplitId(),
@@ -93,7 +109,9 @@ export function refreshStudySplitRowsForDisplay(
       ...row,
       id: row.id || createStudySplitId(),
       kind,
-      durationMinutes: clampStudySplitMinutes(row.durationMinutes),
+      durationMinutes: isStudySplitMinutesUnset(row.durationMinutes)
+        ? 0
+        : clampStudySplitMinutes(row.durationMinutes),
       subjectId: isBreak ? null : (row.subjectId ?? null),
       customSubject: isBreak ? "" : (row.customSubject ?? ""),
       fireAtMs: row.fireAtMs,
@@ -102,30 +120,33 @@ export function refreshStudySplitRowsForDisplay(
   return applyCumulativeFireAts(normalized, sessionStartedAt);
 }
 
-/** 保存直前: duration 確定 → 累積 fireAt。順序はユーザー並びのまま */
+/** 保存直前: 未入力行は落とす → duration 確定 → 累積 fireAt。順序はユーザー並びのまま */
 export function sanitizeStudySplitRows(
   rows: StudySplitRow[],
   sessionStartedAt: number
 ): StudySplitRow[] {
-  const cleaned = rows.slice(0, STUDY_SPLIT_MAX_ROWS).map((row) => {
-    const kind = normalizeStudySplitKind(row.kind);
-    const isBreak = kind === "break";
-    return {
-      ...row,
-      id: row.id || createStudySplitId(),
-      durationMinutes: clampStudySplitMinutes(row.durationMinutes),
-      kind,
-      subjectId: isBreak
-        ? null
-        : row.subjectId?.trim()
-          ? row.subjectId.trim()
-          : null,
-      customSubject: isBreak
-        ? ""
-        : (row.customSubject ?? "").trim().slice(0, 40),
-      fireAtMs: 0,
-    };
-  });
+  const cleaned = rows
+    .slice(0, STUDY_SPLIT_MAX_ROWS)
+    .filter((row) => !isStudySplitMinutesUnset(row.durationMinutes))
+    .map((row) => {
+      const kind = normalizeStudySplitKind(row.kind);
+      const isBreak = kind === "break";
+      return {
+        ...row,
+        id: row.id || createStudySplitId(),
+        durationMinutes: clampStudySplitMinutes(row.durationMinutes),
+        kind,
+        subjectId: isBreak
+          ? null
+          : row.subjectId?.trim()
+            ? row.subjectId.trim()
+            : null,
+        customSubject: isBreak
+          ? ""
+          : (row.customSubject ?? "").trim().slice(0, 40),
+        fireAtMs: 0,
+      };
+    });
   return applyCumulativeFireAts(cleaned, sessionStartedAt);
 }
 
@@ -161,15 +182,15 @@ export function studySplitNominalStartMs(
   let cursor = baseMs;
   return rows.map((row) => {
     const start = cursor;
-    cursor += clampStudySplitMinutes(row.durationMinutes) * 60_000;
+    cursor += effectiveStudySplitMinutes(row.durationMinutes) * 60_000;
     return start;
   });
 }
 
-/** 表示用の合計分数。 */
+/** 表示用の合計分数（未入力は 0）。 */
 export function studySplitTotalDurationMinutes(rows: StudySplitRow[]): number {
   return rows.reduce(
-    (sum, row) => sum + clampStudySplitMinutes(row.durationMinutes),
+    (sum, row) => sum + effectiveStudySplitMinutes(row.durationMinutes),
     0
   );
 }
@@ -195,26 +216,41 @@ export function applyStudySplitEndToRows(
 ): StudySplitRow[] {
   if (rows.length === 0) return rows;
 
-  const minTotal = rows.length * STUDY_SPLIT_MIN_MINUTES;
+  const next = rows.map((row) => ({
+    ...row,
+    durationMinutes: isStudySplitMinutesUnset(row.durationMinutes)
+      ? 0
+      : clampStudySplitMinutes(row.durationMinutes),
+  }));
+
+  const setCount = next.filter(
+    (row) => !isStudySplitMinutesUnset(row.durationMinutes)
+  ).length;
+  // 未入力は 0 のまま。確定済み行だけ MIN を保証。
+  const minTotal = setCount * STUDY_SPLIT_MIN_MINUTES;
   const maxTotal = rows.length * STUDY_SPLIT_MAX_MINUTES;
   let desired = Math.round((endMs - startMs) / 60_000);
   if (!Number.isFinite(desired)) {
-    desired = studySplitTotalDurationMinutes(rows);
+    desired = studySplitTotalDurationMinutes(next);
   }
   desired = Math.max(minTotal, Math.min(maxTotal, desired));
 
-  const current = studySplitTotalDurationMinutes(rows);
+  const current = studySplitTotalDurationMinutes(next);
   let delta = desired - current;
-  if (delta === 0) return rows;
-
-  const next = rows.map((row) => ({
-    ...row,
-    durationMinutes: clampStudySplitMinutes(row.durationMinutes),
-  }));
+  if (delta === 0) return next;
 
   if (delta > 0) {
+    // 伸ばす: まず未入力を末尾から埋める → 既存行に加算
     for (let i = next.length - 1; i >= 0 && delta > 0; i -= 1) {
       const row = next[i]!;
+      if (!isStudySplitMinutesUnset(row.durationMinutes)) continue;
+      const add = Math.min(STUDY_SPLIT_MAX_MINUTES, delta);
+      next[i] = { ...row, durationMinutes: add };
+      delta -= add;
+    }
+    for (let i = next.length - 1; i >= 0 && delta > 0; i -= 1) {
+      const row = next[i]!;
+      if (isStudySplitMinutesUnset(row.durationMinutes)) continue;
       const room = STUDY_SPLIT_MAX_MINUTES - row.durationMinutes;
       if (room <= 0) continue;
       const add = Math.min(room, delta);
@@ -227,6 +263,7 @@ export function applyStudySplitEndToRows(
   let remain = -delta;
   for (let i = next.length - 1; i >= 0 && remain > 0; i -= 1) {
     const row = next[i]!;
+    if (isStudySplitMinutesUnset(row.durationMinutes)) continue;
     const reducible = row.durationMinutes - STUDY_SPLIT_MIN_MINUTES;
     if (reducible <= 0) continue;
     const cut = Math.min(reducible, remain);
@@ -246,7 +283,7 @@ export function studySplitTimelinePositions(
   const ends: number[] = [];
   let acc = 0;
   for (const row of rows) {
-    acc += clampStudySplitMinutes(row.durationMinutes);
+    acc += Math.max(1, effectiveStudySplitMinutes(row.durationMinutes));
     ends.push(acc);
   }
   const max = ends[ends.length - 1] ?? 1;

@@ -3,6 +3,8 @@ import {
   applyCumulativeFireAts,
   clampStudySplitMinutes,
   createDefaultStudySplitRow,
+  effectiveStudySplitMinutes,
+  isStudySplitMinutesUnset,
   reorderStudySplitRows,
   sanitizeStudySplitRows,
   applyStudySplitEndToRows,
@@ -73,6 +75,39 @@ assert.equal(reordered[2]?.fireAtMs, sessionStart + 40 * 60_000);
 const breakRow = createDefaultStudySplitRow(10, "break", sessionStart);
 assert.equal(breakRow.kind, "break");
 assert.equal(breakRow.durationMinutes, 10);
+
+// 追加直後はデフォルト 40/10 なし（未入力 = 0）
+const emptySeed = createDefaultStudySplitRow(0, "study", sessionStart);
+assert.equal(emptySeed.durationMinutes, 0);
+assert.equal(isStudySplitMinutesUnset(emptySeed.durationMinutes), true);
+assert.equal(effectiveStudySplitMinutes(0), 0);
+const defaultCtor = createDefaultStudySplitRow();
+assert.equal(defaultCtor.durationMinutes, 0);
+assert.equal(defaultCtor.kind, "study");
+
+// 未入力は時計に足さない／sanitize では落とす
+assert.equal(
+  studySplitTotalDurationMinutes([
+    emptySeed,
+    createDefaultStudySplitRow(20, "break", sessionStart),
+  ]),
+  20
+);
+const droppedUnset = sanitizeStudySplitRows(
+  [emptySeed, createDefaultStudySplitRow(25, "study", sessionStart)],
+  sessionStart
+);
+assert.equal(droppedUnset.length, 1);
+assert.equal(droppedUnset[0]?.durationMinutes, 25);
+
+// 終わり連動は未入力を先に埋める
+const filledByEnd = applyStudySplitEndToRows(
+  [emptySeed],
+  sessionStart,
+  sessionStart + 40 * 60_000
+);
+assert.equal(filledByEnd[0]?.durationMinutes, 40);
+assert.equal(studySplitTotalDurationMinutes(filledByEnd), 40);
 
 const one = studySplitTimelinePositions([
   {

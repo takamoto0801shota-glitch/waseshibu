@@ -78,7 +78,7 @@ export default function BreakPage() {
     (s) => s.extendFreeTimeAfterComplete
   );
   const startSession = useAppStore((s) => s.startSession);
-  const startStudying = useAppStore((s) => s.startStudying);
+  const finishStudyingDay = useAppStore((s) => s.finishStudyingDay);
   const setRestFirstPath = useAppStore((s) => s.setRestFirstPath);
   const setRunning = useAppStore((s) => s.setRunning);
   const completeRewardBlock = useAppStore((s) => s.completeRewardBlock);
@@ -322,26 +322,16 @@ export default function BreakPage() {
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
-  const handleProceedToStudy = () => {
-    const continueMode = useAppStore.getState().freeTimeContinueMode;
+  const handleBackHomeFromFreeTimeComplete = () => {
     proceedAfterFreeTimeComplete();
     emitV4Event("free_time_return");
-    if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
-    // 勉強中の自由時間から戻る場合は /session の再開UIへ
-    if (continueMode === "resume-study") {
-      router.replace("/session");
-      return;
+    // 勉強中UIは一旦閉じる（再開・時間をはかるは出さない）
+    if (useAppStore.getState().isStudying) {
+      finishStudyingDay();
     }
-    // 「勉強へ進む」→ 経過時間モードを即スタート
-    setRestFirstPath(false);
-    startStudying({
-      timingMode: "elapsed",
-      preserveProgress: false,
-      autoStart: true,
-    });
-    setIsLeavingToStudy(true);
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
-    router.replace("/session");
+    setIsLeavingToStudy(true);
+    router.replace("/home");
   };
 
   const handleExtendCommit = (minutes: number) => {
@@ -354,14 +344,14 @@ export default function BreakPage() {
     return <LoadingScreen />;
   }
 
-  // 勉強セッション側の完了待ち・タイマーは /session へ（リダイレクト待ち）
+  // 勉強セッション側の自由時間タイマーは /session へ（完了待ちは下でホーム戻り）
   if (
-    (freeTimeAwaitingContinue && freeTimeContinueMode === "resume-study") ||
-    (currentBlock?.type === "reward" &&
-      isStudying &&
-      !restFirstPath &&
-      !restFirstSpecialFreeTimeOnly &&
-      !restFirstExtensionActive)
+    currentBlock?.type === "reward" &&
+    isStudying &&
+    !restFirstPath &&
+    !restFirstSpecialFreeTimeOnly &&
+    !restFirstExtensionActive &&
+    !freeTimeAwaitingContinue
   ) {
     return <LoadingScreen />;
   }
@@ -380,7 +370,7 @@ export default function BreakPage() {
       <>
         <RestFirstBreakCompleteView
           completedMinutes={freeTimeCompletedMinutes}
-          onProceedToStudy={handleProceedToStudy}
+          onBackHome={handleBackHomeFromFreeTimeComplete}
           onExtend={() => setExtendSheetOpen(true)}
         />
         <FreeTimeDurationSheet

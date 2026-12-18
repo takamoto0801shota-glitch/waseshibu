@@ -1,29 +1,26 @@
 "use client";
 
-import { useState } from "react";
 import { BreakAfterTasksCard } from "@/components/BreakAfterTasksCard";
 import { SessionFlowChip } from "@/components/SessionFlowChip";
 import { useTranslation } from "@/components/LocaleProvider";
-import { hasCompleteAfterTaskRow } from "@/lib/breakAfterTasks";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 
 interface StudyPickupCompleteViewProps {
   /** 設定した先行お迎え時刻（例: 19:00） */
   scheduledClock: string;
-  onProceedToStudy: () => void;
+  onBackHome: () => void;
   onExtend: () => void;
 }
 
-/** 先行お迎えの予約時刻到来後の選択画面（文言・ボタンは /break 完了と揃える） */
+/** 先行お迎えの予約時刻到来後の選択画面（勉強中UIは一旦出さない） */
 export function StudyPickupCompleteView({
   scheduledClock,
-  onProceedToStudy,
+  onBackHome,
   onExtend,
 }: StudyPickupCompleteViewProps) {
   const { t } = useTranslation();
   const titleAccent = t("freeTimeComplete.titleAccent");
   const titleSuffix = t("freeTimeComplete.titleSuffix");
-  const [showAfterTasksHint, setShowAfterTasksHint] = useState(false);
 
   return (
     <div className="app-screen-shell cosmos-navy-bg">
@@ -66,24 +63,13 @@ export function StudyPickupCompleteView({
         <button
           type="button"
           onClick={() => {
-            if (!hasCompleteAfterTaskRow()) {
-              setShowAfterTasksHint(true);
-              emitTapFeedback("light");
-              return;
-            }
-            setShowAfterTasksHint(false);
-            emitTapFeedback("study");
-            onProceedToStudy();
+            emitTapFeedback("light");
+            onBackHome();
           }}
           className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
         >
-          {t("freeTimeComplete.continueStudy")}
+          {t("common.backToHome")}
         </button>
-        {showAfterTasksHint ? (
-          <p className="text-center text-[0.7rem] font-medium leading-snug text-muted/70">
-            {t("study.afterTasksStartHint")}
-          </p>
-        ) : null}
         <button
           type="button"
           onClick={() => {

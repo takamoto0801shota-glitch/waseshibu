@@ -16,14 +16,12 @@ import {
   cancelStudyPickupNotification,
   invalidateCrisisLocalStateForExtend,
   scheduleCrisisNoReturnWipeBurst,
-  scheduleStudyPickupOnTimePraise,
 } from "@/lib/notifications/notificationService";
 import { ONBOARDING_PATH } from "@/lib/onboardingGate";
 import { persistSessionSnapshot } from "@/lib/sessionRestore";
 import {
   formatPickupClock,
   isReservationPast,
-  reservationFireAtMs,
 } from "@/lib/studyPickup";
 import { useAppStore } from "@/store/useAppStore";
 import "@/app/cosmos-planet.css";
@@ -54,7 +52,6 @@ export default function PickupCompletePage() {
     (s) => s.ensureFreeTimeLadderForExtend
   );
   const startSession = useAppStore((s) => s.startSession);
-  const startStudying = useAppStore((s) => s.startStudying);
 
   useEffect(() => {
     if (loading || !appReady) return;
@@ -150,18 +147,10 @@ export default function PickupCompletePage() {
       </div>
       <StudyPickupCompleteView
         scheduledClock={scheduledClock}
-        onProceedToStudy={() => {
+        onBackHome={() => {
           leavingRef.current = true;
-          const fireAt = reservationFireAtMs(studyPickup);
-          setRestFirstPath(false);
-          startStudying({
-            timingMode: "elapsed",
-            preserveProgress: false,
-            autoStart: true,
-          });
           clearPickup();
-          void scheduleStudyPickupOnTimePraise(fireAt, "/session");
-          router.replace("/session");
+          router.replace("/home");
         }}
         onExtend={() => setExtendSheetOpen(true)}
       />

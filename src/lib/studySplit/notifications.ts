@@ -20,7 +20,10 @@
  */
 
 import { NOTIFICATION_MIN_GAP_MS } from "@/lib/notifications/leadWarningTiming";
-import { getNotificationProvider } from "@/lib/notifications/notificationService";
+import {
+  ensureNotificationReady,
+  getNotificationProvider,
+} from "@/lib/notifications/notificationService";
 import {
   STUDY_SPLIT_LOCAL_ID_BASE,
   STUDY_SPLIT_MAX_ROWS,
@@ -59,10 +62,23 @@ export async function syncStudySplitLocalNotifications(input: {
   resolveSubject: (row: StudySplitRow) => string;
   copy: StudySplitEndNotifyCopy;
 }): Promise<number> {
-  const provider = getNotificationProvider();
+  // CapNativeHost 差し替え前は scheduleLocal が無い。短く待つ
+  let provider = getNotificationProvider();
+  if (!provider.scheduleLocal) {
+    for (let i = 0; i < 8; i += 1) {
+      await new Promise((r) => setTimeout(r, 120));
+      provider = getNotificationProvider();
+      if (provider.scheduleLocal) break;
+    }
+  }
+
   await cancelStudySplitLocalNotifications();
 
   if (!provider.scheduleLocal) return 0;
+
+  // 権限未取得だと schedule が静かに失敗する
+  const ready = await ensureNotificationReady();
+  if (!ready) return 0;
 
   const now = input.nowMs ?? Date.now();
   const rows = sanitizeStudySplitRows(input.rows, input.sessionStartedAt);
@@ -86,6 +102,8 @@ export async function syncStudySplitLocalNotifications(input: {
       title: item.title,
       body: item.body,
       atMs,
+      sound: "default",
+      channelId: "astrofocus_study_split",
       extra: {
         kind:
           item.kind === "break"

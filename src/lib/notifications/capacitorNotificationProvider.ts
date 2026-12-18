@@ -7,6 +7,11 @@ import type {
 } from "./types";
 
 const PERMISSION_ASKED_KEY = "astrofocus_cap_local_permission_asked_v1";
+/** StudyingView などが provider 差し替え後に再 sync するためのイベント */
+export const CAP_LOCAL_NOTIFY_READY_EVENT = "astrofocus:cap-local-notify-ready";
+const STUDY_SPLIT_CHANNEL_ID = "astrofocus_study_split";
+/** ファイル無しでも OS 既定音へフォールバックさせるためのプレースホルダ */
+const DEFAULT_LOCAL_SOUND = "default";
 
 let cachedPermission: NotificationPermissionState = "default";
 
@@ -46,6 +51,20 @@ export const capacitorNotificationProvider: NotificationProvider = {
     try {
       // iOS 15+: 事前にチャネル相当の登録は不要。失敗しても落とさない。
       await LocalNotifications.checkPermissions();
+      // Android: 音付きチャネル（無指定だと無音になりやすい）
+      try {
+        await LocalNotifications.createChannel({
+          id: STUDY_SPLIT_CHANNEL_ID,
+          name: "Study schedule",
+          description: "Timetable segment end",
+          importance: 5,
+          visibility: 1,
+          vibration: true,
+          sound: DEFAULT_LOCAL_SOUND,
+        });
+      } catch {
+        /* チャネル作成失敗でも schedule 自体は試す */
+      }
     } catch {
       /* ignore */
     }
@@ -103,6 +122,9 @@ export const capacitorNotificationProvider: NotificationProvider = {
             title: req.title,
             body: req.body,
             schedule: { at, allowWhileIdle: true },
+            // 未指定は無音。無いファイル名でも既定音にフォールバックする実装が多い
+            sound: req.sound ?? DEFAULT_LOCAL_SOUND,
+            channelId: req.channelId ?? STUDY_SPLIT_CHANNEL_ID,
             extra: req.extra ?? {},
           },
         ],

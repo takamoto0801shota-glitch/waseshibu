@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/components/LocaleProvider";
 import {
+  CAP_LOCAL_NOTIFY_READY_EVENT,
   capacitorNotificationProvider,
   getCapacitorLocalPermission,
 } from "@/lib/notifications/capacitorNotificationProvider";
@@ -33,6 +34,10 @@ export function CapNativeHost() {
           permission === "granted" || permission === "denied"
             ? permission
             : await getCapacitorLocalPermission();
+        if (!cancelled) {
+          // StudyingView が差し替え前に sync して 0 件になっても、ここで再 sync できる
+          window.dispatchEvent(new Event(CAP_LOCAL_NOTIFY_READY_EVENT));
+        }
         if (!cancelled && latest === "denied") {
           setShowDeniedHint(true);
         }

@@ -4,7 +4,10 @@ export type StudySplitKind = "study" | "break";
 /** 勉強中の予定1行（ブロック長さ＋教科／休憩） */
 export type StudySplitRow = {
   id: string;
-  /** このブロックの長さ（分。1〜600） */
+  /**
+   * このブロックの長さ（分。1〜600）。
+   * 編集中の未入力は 0（保存前のみ。sanitize では落とす）。
+   */
   durationMinutes: number;
   /**
    * このブロック開始の絶対時刻（ms）。

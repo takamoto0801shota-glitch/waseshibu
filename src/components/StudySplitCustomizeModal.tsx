@@ -19,7 +19,7 @@ import {
   applyStudySplitEndToRows,
   clampStudySplitMinutes,
   createDefaultStudySplitRow,
-  defaultDurationForKind,
+  isStudySplitMinutesUnset,
   refreshStudySplitRowsForDisplay,
   reorderStudySplitRows,
   resolveStudySplitSubjectLabel,
@@ -92,6 +92,9 @@ export function StudySplitCustomizeModal({
   const { present, exiting } = useSheetPresence(open);
   const [rows, setRows] = useState<StudySplitRow[]>(initialRows);
   const [emptySaveBlocked, setEmptySaveBlocked] = useState(false);
+  /** 分数未入力のまま保存しようとしたときの強調 */
+  const [minutesIncompleteBlocked, setMinutesIncompleteBlocked] =
+    useState(false);
   /** 分数入力の下書き（空欄を許す。blur / 保存で確定） */
   const [minutesDraftById, setMinutesDraftById] = useState<
     Record<string, string>
@@ -147,17 +150,21 @@ export function StudySplitCustomizeModal({
     setEmptySpanMinutes(0);
     setStartDraft("");
     setEndDraft("");
-    setRows(
-      initialRows.length > 0
-        ? refreshStudySplitRowsForDisplay(initialRows, clockBase)
-        : []
-    );
-    setMinutesDraftById({});
     setPickerForId(null);
     setDrag(null);
     setTranslateY(0);
     setHoldingIndex(null);
     setEmptySaveBlocked(false);
+    setMinutesIncompleteBlocked(false);
+    if (initialRows.length > 0) {
+      setRows(refreshStudySplitRowsForDisplay(initialRows, clockBase));
+      setMinutesDraftById({});
+      return;
+    }
+    // 空で開いたときは勉強バー1本（分数未入力・ピンク）を最初から出す
+    const seed = createDefaultStudySplitRow(0, "study", clockBase);
+    setRows([seed]);
+    setMinutesDraftById({ [seed.id]: "" });
   }, [open, initialRows, sessionStartedAt, startClockAtMs]);
 
   const dragging = drag != null;
@@ -373,23 +380,52 @@ export function StudySplitCustomizeModal({
       setEmptySpanMinutes(span);
       return;
     }
-    setRows((prev) => applyStudySplitEndToRows(prev, scheduleStartMs, parsed));
+    const next = applyStudySplitEndToRows(rows, scheduleStartMs, parsed);
+    setRows(next);
+    // 終わり連動で埋まった行は下書き空欄を外す（ピンク解除）
+    setMinutesDraftById((drafts) => {
+      let changed = false;
+      const updated = { ...drafts };
+      for (const row of next) {
+        if (
+          !isStudySplitMinutesUnset(row.durationMinutes) &&
+          Object.prototype.hasOwnProperty.call(updated, row.id)
+        ) {
+          delete updated[row.id];
+          changed = true;
+        }
+      }
+      return changed ? updated : drafts;
+    });
+    setMinutesIncompleteBlocked(false);
   };
 
-  const minutesInputValue = (row: StudySplitRow) =>
-    Object.prototype.hasOwnProperty.call(minutesDraftById, row.id)
-      ? minutesDraftById[row.id]!
-      : String(row.durationMinutes);
+  const minutesInputValue = (row: StudySplitRow) => {
+    if (Object.prototype.hasOwnProperty.call(minutesDraftById, row.id)) {
+      return minutesDraftById[row.id]!;
+    }
+    if (isStudySplitMinutesUnset(row.durationMinutes)) return "";
+    return String(row.durationMinutes);
+  };
+
+  const rowMinutesIncomplete = (row: StudySplitRow) => {
+    if (Object.prototype.hasOwnProperty.call(minutesDraftById, row.id)) {
+      const raw = (minutesDraftById[row.id] ?? "").trim();
+      if (raw === "") return true;
+      const next = Number(raw);
+      return !Number.isFinite(next) || next <= 0;
+    }
+    return isStudySplitMinutesUnset(row.durationMinutes);
+  };
 
   const commitMinutesDraft = (row: StudySplitRow) => {
     if (!Object.prototype.hasOwnProperty.call(minutesDraftById, row.id)) {
       return row.durationMinutes;
     }
     const raw = minutesDraftById[row.id] ?? "";
+    if (raw.trim() === "") return 0;
     const next = Number(raw);
-    if (raw.trim() === "" || !Number.isFinite(next)) {
-      return row.durationMinutes;
-    }
+    if (!Number.isFinite(next) || next <= 0) return 0;
     return clampStudySplitMinutes(next);
   };
 
@@ -405,15 +441,20 @@ export function StudySplitCustomizeModal({
     if (rows.length >= STUDY_SPLIT_MAX_ROWS) return;
     emitTapFeedback("light");
     setEmptySaveBlocked(false);
+    setMinutesIncompleteBlocked(false);
+    // 0本＋手動終わりがあるときだけその分数を種に。それ以外は未入力（40/10なし）
     const seedMinutes =
-      rows.length === 0 && emptySpanMinutes > 0
-        ? emptySpanMinutes
-        : defaultDurationForKind(kind);
+      rows.length === 0 && emptySpanMinutes > 0 ? emptySpanMinutes : 0;
     setEmptySpanMinutes(0);
-    setRows((prev) => [
-      ...prev,
-      createDefaultStudySplitRow(seedMinutes, kind, anchorStartedAt),
-    ]);
+    const nextRow = createDefaultStudySplitRow(
+      seedMinutes,
+      kind,
+      anchorStartedAt
+    );
+    setRows((prev) => [...prev, nextRow]);
+    if (seedMinutes === 0) {
+      setMinutesDraftById((prev) => ({ ...prev, [nextRow.id]: "" }));
+    }
   };
 
   const removeRow = (id: string) => {
@@ -548,6 +589,23 @@ export function StudySplitCustomizeModal({
     if (saving) return;
     const committed = flushMinutesDrafts(rows);
     setRows(committed);
+    const incompleteIds = committed
+      .filter((row) => isStudySplitMinutesUnset(row.durationMinutes))
+      .map((row) => row.id);
+    if (incompleteIds.length > 0) {
+      emitTapFeedback("light");
+      setMinutesIncompleteBlocked(true);
+      setEmptySaveBlocked(false);
+      // 未入力は空欄のまま見せる（直前値へ戻さない）
+      setMinutesDraftById((prev) => {
+        const next = { ...prev };
+        for (const id of incompleteIds) {
+          next[id] = "";
+        }
+        return next;
+      });
+      return;
+    }
     setMinutesDraftById({});
     const cleaned = sanitizeStudySplitRows(committed, anchorStartedAt);
     if (cleaned.length === 0) {
@@ -572,6 +630,7 @@ export function StudySplitCustomizeModal({
       return;
     }
     setEmptySaveBlocked(false);
+    setMinutesIncompleteBlocked(false);
     setSaving(true);
     emitTapFeedback("study");
     try {
@@ -704,6 +763,7 @@ export function StudySplitCustomizeModal({
                   const hasSubject = Boolean(
                     row.subjectId || row.customSubject.trim()
                   );
+                  const minutesIncomplete = rowMinutesIncomplete(row);
                   const isDragging = drag?.activeIndex === index;
                   const isHolding =
                     holdingIndex === index && !isDragging;
@@ -745,7 +805,13 @@ export function StudySplitCustomizeModal({
                           onPointerUp={onBarPointerUp}
                           onPointerCancel={onBarPointerUp}
                         >
-                          <label className="study-split-modal__minutes">
+                          <label
+                            className={`study-split-modal__minutes${
+                              minutesIncomplete
+                                ? " study-split-modal__minutes--incomplete"
+                                : ""
+                            }`}
+                          >
                             <input
                               type="number"
                               inputMode="numeric"
@@ -753,11 +819,13 @@ export function StudySplitCustomizeModal({
                               max={STUDY_SPLIT_MAX_MINUTES}
                               value={minutesInputValue(row)}
                               disabled={Boolean(drag)}
+                              aria-invalid={minutesIncomplete}
                               aria-label={t("studySplit.minutesAria", {
                                 n: index + 1,
                               })}
                               onChange={(e) => {
                                 const raw = e.target.value;
+                                setMinutesIncompleteBlocked(false);
                                 setMinutesDraftById((prev) => ({
                                   ...prev,
                                   [row.id]: raw,
@@ -776,6 +844,14 @@ export function StudySplitCustomizeModal({
                                 updateRow(row.id, {
                                   durationMinutes: minutes,
                                 });
+                                // 未入力は下書き空欄を残してピンク表示を維持
+                                if (isStudySplitMinutesUnset(minutes)) {
+                                  setMinutesDraftById((prev) => ({
+                                    ...prev,
+                                    [row.id]: "",
+                                  }));
+                                  return;
+                                }
                                 setMinutesDraftById((prev) => {
                                   const { [row.id]: _removed, ...rest } = prev;
                                   return rest;
@@ -863,6 +939,11 @@ export function StudySplitCustomizeModal({
           </div>
 
           <div className="study-split-modal__footer">
+            {minutesIncompleteBlocked ? (
+              <p className="study-split-modal__incomplete-hint" role="status">
+                {t("studySplit.minutesRequired")}
+              </p>
+            ) : null}
             <div className="study-split-modal__add-row">
               <button
                 type="button"

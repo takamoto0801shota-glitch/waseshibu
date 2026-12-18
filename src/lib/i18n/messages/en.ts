@@ -841,6 +841,7 @@ export const en: MessageTree = {
     addBreak: "+ Add break",
     emptyHint: "No blocks yet. Add one with the buttons below.",
     emptyRequired: "Add at least one block before saving",
+    minutesRequired: "Fill in the pink minutes field before saving",
     removeRow: "Remove this split",
     clear: "Clear",
     save: "Save & schedule",

@@ -3611,6 +3611,30 @@ export async function ensureStudyPickupScheduledFromStore(): Promise<boolean> {
   return reconcileStudyPickupPushFromStore("ensure-from-store");
 }
 
+/**
+ * 予約直後専用: 必須ラダーが載るまで短いバーストで reconcile。
+ * 裏に入る前に schedule-batch を終わらせる（タイマー依存を減らす）。
+ */
+const BOOK_LADDER_READY_DELAYS_MS = [0, 350, 800, 1_400] as const;
+
+export async function ensureStudyPickupLadderReadyAfterBook(
+  fireAt: number
+): Promise<boolean> {
+  if (!Number.isFinite(fireAt)) return false;
+  if (isStudyPickupLadderSynced(fireAt)) return true;
+  const ok = await retryNotificationSchedule(
+    async () => {
+      const scheduled = await reconcileStudyPickupPushFromStore(
+        "book-reservation"
+      );
+      return scheduled || isStudyPickupLadderSynced(fireAt);
+    },
+    () => false,
+    BOOK_LADDER_READY_DELAYS_MS
+  );
+  return ok || isStudyPickupLadderSynced(fireAt);
+}
+
 /** 指定 fireAt のラダー必須段が直近 sync で揃っているか */
 export function isStudyPickupLadderSynced(fireAt: number): boolean {
   return studyPickupLadderSyncedFireAt === fireAt;

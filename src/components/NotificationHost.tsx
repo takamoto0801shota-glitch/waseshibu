@@ -19,6 +19,7 @@ import {
   requestResync,
 } from "@/lib/notifications/resyncRequestGate";
 import {
+  ensurePushSubscription,
   recoverPushDeliveryOnForeground,
 } from "@/lib/push/client";
 
@@ -28,6 +29,17 @@ export function NotificationHost() {
     void (async () => {
       await registerNotifications();
       await purgeLegacyLocalSchedulesOnce();
+      // 予約時の載せ込みを速くするため、権限ありなら購読を先に張る
+      if (
+        typeof Notification !== "undefined" &&
+        Notification.permission === "granted"
+      ) {
+        try {
+          await ensurePushSubscription();
+        } catch {
+          /* ignore */
+        }
+      }
     })();
   }, []);
 

@@ -8,6 +8,7 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { isIntentionalHomeNavigationAllowed } from "@/lib/homeNavigation";
 import {
   cancelStudyPickupNotification,
+  ensureStudyPickupLadderReadyAfterBook,
   reconcileStudyPickupPushFromStore,
 } from "@/lib/notifications/notificationService";
 import {
@@ -329,9 +330,9 @@ export function useStudyPickupBooking() {
     });
     // book-next の handleBook が reconcile→home を直列で行う。
     // ここで並行 reconcile すると stale fence cancel レースの元になるので起動しない。
-    // （book-next 以外の呼び出し元向けに、ホームへ行かない場合だけ裏で確保）
+    // （book-next 以外: 必須段が載るまで短バースト。裏入り前に schedule-batch を終わらせる）
     if (!onBookNextPage) {
-      void reconcileStudyPickupPushFromStore("book-reservation").then((ok) => {
+      void ensureStudyPickupLadderReadyAfterBook(fireAt).then((ok) => {
         if (ok) return;
         window.setTimeout(() => {
           void reconcileStudyPickupPushFromStore("book-reservation-retry");

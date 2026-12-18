@@ -97,6 +97,38 @@ export function createDefaultStudySplitRow(
   };
 }
 
+/**
+ * 「勉強内容を決める」で選んだ教科を、空オープン時のデフォルト勉強バーへ先入れする。
+ * 分数は触らない（未入力ピンクのまま）。先頭の subjectId がある行だけ使う。
+ */
+export function prefillStudySplitSubjectFromPickupTasks(
+  row: StudySplitRow,
+  tasks: ReadonlyArray<{ subjectId: string | null }>
+): StudySplitRow {
+  if (normalizeStudySplitKind(row.kind) === "break") return row;
+  const picked = tasks.find(
+    (task) => typeof task.subjectId === "string" && task.subjectId.trim()
+  );
+  const subjectId = picked?.subjectId?.trim() || null;
+  if (!subjectId) return row;
+  return {
+    ...row,
+    subjectId,
+    customSubject: "",
+  };
+}
+
+/** 予定表を空で開いたときの初期1本（分数未入力。選択済み教科があれば先入れ） */
+export function createEmptyOpenStudySplitSeed(
+  sessionStartedAt: number,
+  pickupTasks: ReadonlyArray<{ subjectId: string | null }> = []
+): StudySplitRow {
+  return prefillStudySplitSubjectFromPickupTasks(
+    createDefaultStudySplitRow(0, "study", sessionStartedAt),
+    pickupTasks
+  );
+}
+
 /** 表示用: kind/duration を正規化し、累積 fireAt を付け直す（順序は維持） */
 export function refreshStudySplitRowsForDisplay(
   rows: StudySplitRow[],

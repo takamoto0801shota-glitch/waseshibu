@@ -23,6 +23,10 @@ import {
   tomorrowStrLocal,
   type StudyPickupReservation,
 } from "@/lib/studyPickup";
+import {
+  pickupIncompleteFields,
+  type IncompleteField,
+} from "@/lib/studyPickupIncomplete";
 import { MIN_BREAK_MINUTES } from "@/lib/todayDurationInput";
 import { useTranslation } from "@/components/LocaleProvider";
 import { useAppStore } from "@/store/useAppStore";
@@ -30,7 +34,8 @@ import { useAppStore } from "@/store/useAppStore";
 const MIN_BREAK_MS = MIN_BREAK_MINUTES * 60_000;
 
 export type PickupDayChoice = "today" | "tomorrow";
-export type IncompleteField = "day" | "time" | "tasks";
+export type { IncompleteField };
+export { pickupIncompleteFields };
 
 function dateForDay(day: PickupDayChoice): string {
   return day === "tomorrow" ? tomorrowStrLocal() : todayStrLocal();
@@ -74,6 +79,8 @@ export function useStudyPickupBooking() {
   const [minute, setMinute] = useState<number | null>(null);
   const [dayTouched, setDayTouched] = useState(false);
   const [timeTouched, setTimeTouched] = useState(false);
+  /** カスタム（このあとの予定表）が非空で保存済みか。Gauge が同期する */
+  const [hasCustom, setHasCustom] = useState(false);
   const [memoryTimeApplied, setMemoryTimeApplied] = useState(false);
   const [memoryTasksApplied, setMemoryTasksApplied] = useState(false);
 
@@ -200,13 +207,16 @@ export function useStudyPickupBooking() {
   const hasTime = timeTouched && hour != null && minute != null;
   const hasTasks = hasCompleteAfterTaskRow(studyPickupTasks);
 
-  const incomplete = useMemo(() => {
-    const fields: IncompleteField[] = [];
-    if (!hasDay) fields.push("day");
-    if (!hasTime) fields.push("time");
-    if (!hasTasks) fields.push("tasks");
-    return fields;
-  }, [hasDay, hasTime, hasTasks]);
+  const incomplete = useMemo(
+    () =>
+      pickupIncompleteFields({
+        hasDay,
+        hasCustom,
+        hasTime,
+        hasTasks,
+      }),
+    [hasDay, hasCustom, hasTime, hasTasks]
+  );
 
   const canBook = incomplete.length === 0;
 
@@ -396,6 +406,8 @@ export function useStudyPickupBooking() {
     showMinBreakHint,
     isBooked,
     hasDay,
+    hasCustom,
+    setHasCustom,
     hasTime,
     hasTasks,
     incomplete,

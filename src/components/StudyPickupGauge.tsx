@@ -56,15 +56,19 @@ export function StudyPickupGauge() {
 
   const refreshCustomPlan = () => {
     const saved = loadStudySplitState(splitUserId);
+    const filled = Boolean(saved?.rows?.length);
     setCustomRows(saved?.rows ?? []);
-    setCustomFilled(Boolean(saved?.rows?.length));
+    setCustomFilled(filled);
+    booking.setHasCustom(filled);
   };
 
   useEffect(() => {
     const saved = loadStudySplitState(splitUserId);
+    const filled = Boolean(saved?.rows?.length);
     setCustomRows(saved?.rows ?? []);
-    setCustomFilled(Boolean(saved?.rows?.length));
-  }, [splitUserId]);
+    setCustomFilled(filled);
+    booking.setHasCustom(filled);
+  }, [splitUserId, booking.setHasCustom]);
 
   const activeSessionStartedAt =
     isStudying && studyingStartedAt != null ? studyingStartedAt : null;
@@ -173,11 +177,18 @@ export function StudyPickupGauge() {
             type="button"
             className={`pickup-card__tab v4-btn-tap${
               customFilled ? " pickup-card__tab--filled" : ""
+            }${
+              booking.showIncomplete &&
+              booking.incomplete.includes("custom") &&
+              !booking.hasCustom
+                ? " pickup-card__field--invalid"
+                : ""
             }`}
             aria-label={t("studyPickup.openCustomAria")}
             aria-pressed={customFilled}
             onClick={() => {
               emitTapFeedback("study");
+              booking.setShowIncomplete(false);
               refreshCustomPlan();
               setCustomOpen(true);
             }}
@@ -309,7 +320,9 @@ export function StudyPickupGauge() {
         <p className="pickup-card__note">
           {booking.showIncomplete && booking.isDraftPast
             ? t("studyPickup.pastTimeError")
-            : t("studyPickup.notifyHint")}
+            : booking.showIncomplete && booking.incomplete.includes("custom")
+              ? t("studyPickup.customRequired")
+              : t("studyPickup.notifyHint")}
         </p>
 
         {booking.isBooked ? (
@@ -349,9 +362,13 @@ export function StudyPickupGauge() {
         }
         initialRows={customRows}
         subjects={subjectOptions}
+        requireNonEmptySave
         onSaved={(rows) => {
+          const filled = rows.length > 0;
           setCustomRows(rows);
-          setCustomFilled(rows.length > 0);
+          setCustomFilled(filled);
+          booking.setHasCustom(filled);
+          if (filled) booking.setShowIncomplete(false);
         }}
       />
     </>

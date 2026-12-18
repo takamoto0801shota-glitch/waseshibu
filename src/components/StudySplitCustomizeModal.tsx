@@ -67,6 +67,11 @@ interface StudySplitCustomizeModalProps {
   initialRows: StudySplitRow[];
   subjects: SubjectOption[];
   onSaved: (rows: StudySplitRow[]) => void;
+  /**
+   * 予約フロー用: 空の予定表では保存確定できない（クリアは別ボタン）。
+   * 勉強中カスタマイズでは未指定のまま（空保存＝クリア相当を許容）。
+   */
+  requireNonEmptySave?: boolean;
 }
 
 export function StudySplitCustomizeModal({
@@ -78,12 +83,14 @@ export function StudySplitCustomizeModal({
   initialRows,
   subjects,
   onSaved,
+  requireNonEmptySave = false,
 }: StudySplitCustomizeModalProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const [mounted, setMounted] = useState(false);
   const { present, exiting } = useSheetPresence(open);
   const [rows, setRows] = useState<StudySplitRow[]>(initialRows);
+  const [emptySaveBlocked, setEmptySaveBlocked] = useState(false);
   /** 分数入力の下書き（空欄を許す。blur / 保存で確定） */
   const [minutesDraftById, setMinutesDraftById] = useState<
     Record<string, string>
@@ -137,6 +144,7 @@ export function StudySplitCustomizeModal({
     setDrag(null);
     setTranslateY(0);
     setHoldingIndex(null);
+    setEmptySaveBlocked(false);
   }, [open, initialRows, sessionStartedAt]);
 
   const dragging = drag != null;
@@ -360,6 +368,7 @@ export function StudySplitCustomizeModal({
   const addRow = (kind: StudySplitKind) => {
     if (rows.length >= STUDY_SPLIT_MAX_ROWS) return;
     emitTapFeedback("light");
+    setEmptySaveBlocked(false);
     setRows((prev) => [
       ...prev,
       createDefaultStudySplitRow(
@@ -494,14 +503,19 @@ export function StudySplitCustomizeModal({
 
   const handleSave = async () => {
     if (saving) return;
-    setSaving(true);
-    emitTapFeedback("study");
-    try {
-      const committed = flushMinutesDrafts(rows);
-      setRows(committed);
-      setMinutesDraftById({});
-      const cleaned = sanitizeStudySplitRows(committed, anchorStartedAt);
-      if (cleaned.length === 0) {
+    const committed = flushMinutesDrafts(rows);
+    setRows(committed);
+    setMinutesDraftById({});
+    const cleaned = sanitizeStudySplitRows(committed, anchorStartedAt);
+    if (cleaned.length === 0) {
+      if (requireNonEmptySave) {
+        emitTapFeedback("light");
+        setEmptySaveBlocked(true);
+        return;
+      }
+      setSaving(true);
+      emitTapFeedback("study");
+      try {
         clearStudySplitState();
         const { cancelStudySplitLocalNotifications } = await import(
           "@/lib/studySplit/notifications"
@@ -509,8 +523,15 @@ export function StudySplitCustomizeModal({
         await cancelStudySplitLocalNotifications();
         onSaved([]);
         onClose();
-        return;
+      } finally {
+        setSaving(false);
       }
+      return;
+    }
+    setEmptySaveBlocked(false);
+    setSaving(true);
+    emitTapFeedback("study");
+    try {
       saveStudySplitState({
         userId,
         sessionStartedAt,
@@ -604,7 +625,11 @@ export function StudySplitCustomizeModal({
             }}
           >
             {rows.length === 0 ? (
-              <p className="study-split-modal__empty">{t("studySplit.emptyHint")}</p>
+              <p className="study-split-modal__empty">
+                {emptySaveBlocked
+                  ? t("studySplit.emptyRequired")
+                  : t("studySplit.emptyHint")}
+              </p>
             ) : (
               <ul
                 ref={listRef}
@@ -830,7 +855,11 @@ export function StudySplitCustomizeModal({
               <button
                 type="button"
                 className="study-split-modal__save v4-btn-tap"
-                disabled={saving || Boolean(drag)}
+                disabled={
+                  saving ||
+                  Boolean(drag) ||
+                  (requireNonEmptySave && rows.length === 0)
+                }
                 onClick={() => void handleSave()}
               >
                 {t("studySplit.save")}

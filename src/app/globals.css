@@ -1832,55 +1832,6 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   will-change: transform;
 }
 
-/* 時間軸上の空き（バーの手前）。li の margin-top と同じ高さで重ねる */
-.study-split-modal__gap-mark {
-  position: absolute;
-  left: 0.7rem;
-  right: 0.3rem;
-  bottom: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  overflow: hidden;
-  border-radius: 0.55rem;
-  border: 1px dashed rgba(160, 205, 255, 0.28);
-  background: repeating-linear-gradient(
-    135deg,
-    rgba(160, 205, 255, 0.07) 0 6px,
-    transparent 6px 12px
-  );
-  pointer-events: none;
-}
-
-.study-split-modal__gap-label {
-  padding: 0 0.55rem;
-  font-size: 0.62rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  color: rgba(190, 220, 250, 0.72);
-  white-space: nowrap;
-}
-
-.study-split-modal__shift-chip {
-  position: absolute;
-  right: 0.5rem;
-  top: -0.55rem;
-  z-index: 3;
-  padding: 0.12rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--split-tint) / 0.6);
-  background: rgba(10, 20, 40, 0.82);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: rgb(var(--split-tint-soft));
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 0 12px rgb(var(--split-tint) / 0.35);
-}
-
 .study-split-modal__row--holding .study-split-modal__bar {
   border-color: rgb(var(--split-tint) / 0.7);
   box-shadow:

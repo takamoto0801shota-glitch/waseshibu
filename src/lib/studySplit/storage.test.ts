@@ -46,7 +46,7 @@ const loaded = loadStudySplitState("u1");
 assert.ok(loaded);
 assert.equal(loaded.sessionStartedAt, null);
 assert.equal(loaded.rows.length, 1);
-// 旧データ（gap なし）は 0 扱い
+// 空き調整廃止: gap は常に 0（旧データも読み込み時に落とす）
 assert.equal(loaded.rows[0]?.gapBeforeMinutes, 0);
 
 saveStudySplitState({
@@ -54,7 +54,7 @@ saveStudySplitState({
   rows: [{ ...loaded.rows[0]!, gapBeforeMinutes: 12 }],
   updatedAt: 3,
 });
-assert.equal(loadStudySplitState("u1")?.rows[0]?.gapBeforeMinutes, 12);
+assert.equal(loadStudySplitState("u1")?.rows[0]?.gapBeforeMinutes, 0);
 
 // 別セッション開始後も同じプランが読める（セッション紐づけなし）
 saveStudySplitState({

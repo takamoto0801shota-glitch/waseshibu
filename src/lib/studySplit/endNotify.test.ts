@@ -112,8 +112,8 @@ const past = buildStudySplitEndNotifications({
 });
 assert.equal(past.length, 0);
 
-// 空き時間があっても通知はブロック終了（gap 込みの fireAt + duration）
-const gapPlan = rows([
+// 旧 gap は sanitize で無視（duration のみ積む）
+const gapIgnored = rows([
   {
     id: "gs",
     durationMinutes: 30,
@@ -134,12 +134,12 @@ const gapPlan = rows([
   },
 ]);
 const gapNotes = buildStudySplitEndNotifications({
-  rows: gapPlan,
+  rows: gapIgnored,
   resolveSubject: () => "数学",
   copy,
   nowMs: sessionStart,
 });
-assert.equal(gapNotes[0]?.atMs, sessionStart + (10 + 30) * 60_000);
-assert.equal(gapNotes[1]?.atMs, sessionStart + (10 + 30 + 20 + 5) * 60_000);
+assert.equal(gapNotes[0]?.atMs, sessionStart + 30 * 60_000);
+assert.equal(gapNotes[1]?.atMs, sessionStart + (30 + 5) * 60_000);
 
 console.log("studySplit/endNotify.test.ts ok");

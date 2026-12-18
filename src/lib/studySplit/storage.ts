@@ -39,7 +39,8 @@ function normalizeRow(row: LegacyRow): StudySplitRow {
   return {
     id: row.id!,
     durationMinutes,
-    gapBeforeMinutes: clampStudySplitGapMinutes(row.gapBeforeMinutes),
+    // 空き調整は廃止。旧データにあっても常に 0。
+    gapBeforeMinutes: clampStudySplitGapMinutes(0),
     fireAtMs,
     kind,
     subjectId: isBreak ? null : (row.subjectId ?? null),

@@ -84,17 +84,12 @@ export default function SessionPage() {
   );
   const freeTimeAwaitingContinue = useAppStore((s) => s.freeTimeAwaitingContinue);
   const freeTimeCompletedMinutes = useAppStore((s) => s.freeTimeCompletedMinutes);
-  const proceedAfterFreeTimeComplete = useAppStore(
-    (s) => s.proceedAfterFreeTimeComplete
-  );
   const extendFreeTimeAfterComplete = useAppStore(
     (s) => s.extendFreeTimeAfterComplete
   );
   const pendingStudySetup = plan?.pendingStudySetup;
 
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
-  const [isLeavingFreeTimeComplete, setIsLeavingFreeTimeComplete] =
-    useState(false);
   const openedExtendFromQuery = useRef(false);
   const searchParams = useSearchParams();
 
@@ -243,18 +238,6 @@ export default function SessionPage() {
     if (user) persistSessionSnapshot(user.uid);
   };
 
-  const handleBackHomeFromFreeTimeComplete = () => {
-    proceedAfterFreeTimeComplete();
-    emitV4Event("free_time_return");
-    // 勉強中UIは一旦閉じる（時間をはかる・再開は出さない）
-    if (useAppStore.getState().isStudying) {
-      finishStudyingDay();
-    }
-    if (user) persistSessionSnapshot(user.uid);
-    setIsLeavingFreeTimeComplete(true);
-    router.replace("/home");
-  };
-
   const handleFinishStudyingDay = () => {
     finishStudyingDay();
     if (user) persistSessionSnapshot(user.uid);
@@ -285,10 +268,6 @@ export default function SessionPage() {
     return null;
   }
 
-  if (isLeavingFreeTimeComplete) {
-    return <SessionRecovering />;
-  }
-
   if (
     freeTimeAwaitingContinue &&
     !currentBlock
@@ -297,7 +276,6 @@ export default function SessionPage() {
       <>
         <RestFirstBreakCompleteView
           completedMinutes={freeTimeCompletedMinutes}
-          onBackHome={handleBackHomeFromFreeTimeComplete}
           onExtend={() => setExtendSheetOpen(true)}
         />
         <FreeTimeDurationSheet

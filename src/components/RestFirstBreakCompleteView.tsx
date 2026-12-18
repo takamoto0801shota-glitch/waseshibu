@@ -7,14 +7,12 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 
 interface RestFirstBreakCompleteViewProps {
   completedMinutes: number;
-  onBackHome: () => void;
   onExtend: () => void;
 }
 
-/** 自由時間が終わったあとの選択画面（勉強中UIは一旦出さない） */
+/** 自由時間が終わったあとの選択画面（勉強中UIは一旦出さない。ホームは左上 ←ホーム） */
 export function RestFirstBreakCompleteView({
   completedMinutes,
-  onBackHome,
   onExtend,
 }: RestFirstBreakCompleteViewProps) {
   const { t } = useTranslation();
@@ -62,16 +60,6 @@ export function RestFirstBreakCompleteView({
       </div>
 
       <div className="app-screen-footer app-screen-footer--stack flex flex-col gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            emitTapFeedback("light");
-            onBackHome();
-          }}
-          className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full h-14 text-lg font-bold"
-        >
-          {t("common.backToHome")}
-        </button>
         <button
           type="button"
           onClick={() => {

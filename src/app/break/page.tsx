@@ -71,14 +71,10 @@ export default function BreakPage() {
   const initRestFirstSpecialFreeTime = useAppStore(
     (s) => s.initRestFirstSpecialFreeTime
   );
-  const proceedAfterFreeTimeComplete = useAppStore(
-    (s) => s.proceedAfterFreeTimeComplete
-  );
   const extendFreeTimeAfterComplete = useAppStore(
     (s) => s.extendFreeTimeAfterComplete
   );
   const startSession = useAppStore((s) => s.startSession);
-  const finishStudyingDay = useAppStore((s) => s.finishStudyingDay);
   const setRestFirstPath = useAppStore((s) => s.setRestFirstPath);
   const setRunning = useAppStore((s) => s.setRunning);
   const completeRewardBlock = useAppStore((s) => s.completeRewardBlock);
@@ -88,7 +84,6 @@ export default function BreakPage() {
 
   const [selection, setSelection] = useState<BreakSelection | null>(null);
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
-  const [isLeavingToStudy, setIsLeavingToStudy] = useState(false);
   const [showAfterTasksHint, setShowAfterTasksHint] = useState(false);
   const [showMinBreakHint, setShowMinBreakHint] = useState(false);
   const openedExtendFromQuery = useRef(false);
@@ -322,29 +317,13 @@ export default function BreakPage() {
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
-  const handleBackHomeFromFreeTimeComplete = () => {
-    proceedAfterFreeTimeComplete();
-    emitV4Event("free_time_return");
-    // 勉強中UIは一旦閉じる（再開・時間をはかるは出さない）
-    if (useAppStore.getState().isStudying) {
-      finishStudyingDay();
-    }
-    if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
-    setIsLeavingToStudy(true);
-    router.replace("/home");
-  };
-
   const handleExtendCommit = (minutes: number) => {
     emitV4Event("free_time_start", { freeTimeMinutes: minutes });
     extendFreeTimeAfterComplete(minutes);
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
-  if (isLeavingToStudy) {
-    return <LoadingScreen />;
-  }
-
-  // 勉強セッション側の自由時間タイマーは /session へ（完了待ちは下でホーム戻り）
+  // 勉強セッション側の自由時間タイマーは /session へ（完了待ちは下で左上ホーム）
   if (
     currentBlock?.type === "reward" &&
     isStudying &&
@@ -370,7 +349,6 @@ export default function BreakPage() {
       <>
         <RestFirstBreakCompleteView
           completedMinutes={freeTimeCompletedMinutes}
-          onBackHome={handleBackHomeFromFreeTimeComplete}
           onExtend={() => setExtendSheetOpen(true)}
         />
         <FreeTimeDurationSheet

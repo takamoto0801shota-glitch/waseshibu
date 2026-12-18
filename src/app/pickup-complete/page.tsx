@@ -13,7 +13,6 @@ import { emitV4Event } from "@/lib/feedback/emitV4Event";
 import { shouldPersistAppData } from "@/lib/guestMode";
 import {
   cancelAllCrisisForExtend,
-  cancelStudyPickupNotification,
   invalidateCrisisLocalStateForExtend,
   scheduleCrisisNoReturnWipeBurst,
 } from "@/lib/notifications/notificationService";
@@ -40,9 +39,6 @@ export default function PickupCompletePage() {
   );
   const setStudyPickupAwaitingContinue = useAppStore(
     (s) => s.setStudyPickupAwaitingContinue
-  );
-  const setStudyPickupReservation = useAppStore(
-    (s) => s.setStudyPickupReservation
   );
   const setRestFirstPath = useAppStore((s) => s.setRestFirstPath);
   const initRestFirstSpecialFreeTime = useAppStore(
@@ -107,15 +103,6 @@ export default function PickupCompletePage() {
 
   const scheduledClock = formatPickupClock(studyPickup);
 
-  const clearPickup = () => {
-    void cancelStudyPickupNotification({
-      force: true,
-      reason: "pickup-complete-clear",
-    });
-    setStudyPickupReservation(null);
-    setStudyPickupAwaitingContinue(false);
-  };
-
   const handleExtendCommit = (minutes: number) => {
     emitV4Event("free_time_start", { freeTimeMinutes: minutes });
     // 予約は消さない。延長終了後も /pickup-complete の予約フローに戻す
@@ -147,11 +134,6 @@ export default function PickupCompletePage() {
       </div>
       <StudyPickupCompleteView
         scheduledClock={scheduledClock}
-        onBackHome={() => {
-          leavingRef.current = true;
-          clearPickup();
-          router.replace("/home");
-        }}
         onExtend={() => setExtendSheetOpen(true)}
       />
       <FreeTimeDurationSheet

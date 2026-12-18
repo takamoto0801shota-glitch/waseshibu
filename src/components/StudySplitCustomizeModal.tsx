@@ -19,6 +19,7 @@ import {
   applyStudySplitEndToRows,
   clampStudySplitMinutes,
   createDefaultStudySplitRow,
+  createEmptyOpenStudySplitSeed,
   isStudySplitMinutesUnset,
   refreshStudySplitRowsForDisplay,
   reorderStudySplitRows,
@@ -42,6 +43,7 @@ import {
   clampStudySplitVisualTop,
   seedStudySplitVisualTops,
 } from "@/lib/studySplit/visualLayout";
+import { useAppStore } from "@/store/useAppStore";
 
 type SubjectOption = { id: string; name: string };
 
@@ -98,6 +100,7 @@ export function StudySplitCustomizeModal({
 }: StudySplitCustomizeModalProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
+  const studyPickupTasks = useAppStore((s) => s.studyPickupTasks);
   const [mounted, setMounted] = useState(false);
   const { present, exiting } = useSheetPresence(open);
   const [rows, setRows] = useState<StudySplitRow[]>(initialRows);
@@ -181,11 +184,12 @@ export function StudySplitCustomizeModal({
       setMinutesDraftById({});
       return;
     }
-    // 空で開いたときは勉強バー1本（分数未入力・ピンク）を最初から出す
-    const seed = createDefaultStudySplitRow(0, "study", clockBase);
+    // 空で開いたときは勉強バー1本（分数未入力・ピンク）。
+    // 「勉強内容を決める」で教科選択済みなら先にセットする。
+    const seed = createEmptyOpenStudySplitSeed(clockBase, studyPickupTasks);
     setRows([seed]);
     setMinutesDraftById({ [seed.id]: "" });
-  }, [open, initialRows, sessionStartedAt, startClockAtMs]);
+  }, [open, initialRows, sessionStartedAt, startClockAtMs, studyPickupTasks]);
 
   /** 視覚 top を seed。既存バーは動かさない（他バー非連動）。 */
   useLayoutEffect(() => {

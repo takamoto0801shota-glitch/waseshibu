@@ -3,8 +3,10 @@ import {
   applyCumulativeFireAts,
   clampStudySplitMinutes,
   createDefaultStudySplitRow,
+  createEmptyOpenStudySplitSeed,
   effectiveStudySplitMinutes,
   isStudySplitMinutesUnset,
+  prefillStudySplitSubjectFromPickupTasks,
   reorderStudySplitRows,
   sanitizeStudySplitRows,
   applyStudySplitEndToRows,
@@ -84,6 +86,28 @@ assert.equal(effectiveStudySplitMinutes(0), 0);
 const defaultCtor = createDefaultStudySplitRow();
 assert.equal(defaultCtor.durationMinutes, 0);
 assert.equal(defaultCtor.kind, "study");
+
+// 空オープン: 勉強内容の先頭教科を先入れ（分数は未入力のまま）
+const seededFromTasks = createEmptyOpenStudySplitSeed(sessionStart, [
+  { subjectId: null },
+  { subjectId: "math" },
+  { subjectId: "english" },
+]);
+assert.equal(seededFromTasks.kind, "study");
+assert.equal(seededFromTasks.durationMinutes, 0);
+assert.equal(isStudySplitMinutesUnset(seededFromTasks.durationMinutes), true);
+assert.equal(seededFromTasks.subjectId, "math");
+assert.equal(seededFromTasks.customSubject, "");
+const seededEmpty = createEmptyOpenStudySplitSeed(sessionStart, [
+  { subjectId: null },
+  { subjectId: "" },
+]);
+assert.equal(seededEmpty.subjectId, null);
+assert.equal(
+  prefillStudySplitSubjectFromPickupTasks(breakRow, [{ subjectId: "math" }])
+    .subjectId,
+  null
+);
 
 // 未入力は時計に足さない／sanitize では落とす
 assert.equal(

@@ -201,6 +201,15 @@ function scheduleCronFollowupDispatch(
 const OBSOLETE_DISPATCH_KINDS = [
   "crisis_no_return_late",
   "study_pickup_crisis_4",
+  // 旧 1分半枠（本命 / soft）— 予約しない
+  "break_one_minute",
+  "break_one_minute_backup",
+  "break_one_minute_soft",
+  "break_one_minute_soft_backup",
+  "study_pickup_1min",
+  "study_pickup_1min_backup",
+  "study_pickup_1min_soft",
+  "study_pickup_1min_soft_backup",
 ] as const;
 
 /**

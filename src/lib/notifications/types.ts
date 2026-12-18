@@ -1,6 +1,5 @@
 export const FREE_TIME_NOTIFICATION_GROUP = "v4-free-time";
 
-export const FREE_TIME_ONE_MINUTE_TAG = "astrofocus-free-time-1min";
 export const FREE_TIME_THIRTY_SECONDS_TAG = "astrofocus-free-time-30s";
 export const FREE_TIME_END_TAG = "astrofocus-free-time-end";
 

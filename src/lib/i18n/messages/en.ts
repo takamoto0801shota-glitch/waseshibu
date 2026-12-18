@@ -250,9 +250,6 @@ export const en: MessageTree = {
     notify5minBody: "First, let's sit in your chair.",
     notify3minTitle: "Did you sit down?",
     notify3minBody: "Next, go get your study materials.",
-    notify1minTitle: "If you're not ready yet",
-    notify1minBody:
-      "Time's almost up! Just for now, flip your phone face-down and start getting ready to study.",
     notify30sTitle: "1 minute left!",
     notify30sBody:
       "If you're ready, go to your desk,\nand switch into study mode.",
@@ -622,9 +619,6 @@ export const en: MessageTree = {
     soFar: "So far",
   },
   notification: {
-    oneMinuteTitle: "If you're not ready yet",
-    oneMinuteBody:
-      "Time's almost up! Just for now, flip your phone face-down and start getting ready to study.",
     threeMinuteTitle: "Did you sit down?",
     threeMinuteBody: "Next, go get your study materials.",
     fiveMinuteTitle: "Starting in 5 minutes",
@@ -646,9 +640,6 @@ export const en: MessageTree = {
     ladder3minBody: "Next, go get your study materials.",
     ladder3minSoftTitle: "Get your study materials ready.",
     ladder3minSoftBody: "You can still look at your phone for now.",
-    ladder1minTitle: "If you're not ready yet",
-    ladder1minBody:
-      "Time's almost up! Just for now, flip your phone face-down and start getting ready to study.",
     ladder30sTitle: "1 minute left!",
     ladder30sBody:
       "If you're ready, go to your desk,\nand switch into study mode.",

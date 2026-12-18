@@ -7,7 +7,6 @@ import { useForegroundNotificationTimers } from "@/hooks/useForegroundNotificati
 import { isIntentionalHomeNavigationAllowed } from "@/lib/homeNavigation";
 import {
   deliverFreeTimeFiveMinuteAlert,
-  deliverFreeTimeOneMinuteAlert,
   deliverFreeTimeThirtySecondsAlert,
   deliverFreeTimeThreeMinuteAlert,
   deliverStudyPickupStartAlert,
@@ -89,7 +88,6 @@ export function useStudyPickupNotificationSync() {
     onFiveMinutes: () =>
       deliverFreeTimeFiveMinuteAlert({ shortFreeTime: shortPickupLadder }),
     onThreeMinutes: deliverFreeTimeThreeMinuteAlert,
-    onOneMinute: deliverFreeTimeOneMinuteAlert,
     onThirtySeconds: deliverFreeTimeThirtySecondsAlert,
     onEnd: deliverStudyPickupStartAlert,
   });

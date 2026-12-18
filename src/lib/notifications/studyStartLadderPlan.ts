@@ -2,9 +2,10 @@
  * 勉強開始前ラダーの単一真実源。
  * 自由時間・お迎えはこの定義だけを見て予約する（時刻の食い違いを構造的に禁止）。
  *
- * 通常: 5@T−5:00+backup → 3@T−3:30+soft → 1.5@T−1:30+soft → 1:00 → T+soft
- * 短休憩(<7分): 5@T−3:30+backup → 3@T−2:00+soft → 1分なし → 1:00 → T+soft
+ * 通常: 5@T−5:00+backup → 3@T−3:30+soft → 1:00 → T+soft
+ * 短休憩(<7分): 5@T−3:30+backup → 3@T−2:00+soft → 1:00 → T+soft
  * お迎え lead も短判定あり（初回 lead 固定）
+ * （旧 1分半枠 T−1:30+soft は廃止）
  *
  * 時刻表:
  * - 未来の段は intendedAt をずらさない（定時）
@@ -14,7 +15,6 @@
  * - soft は次定時を超えて付けない（本命後に 30s/T を押し出さない）
  */
 import {
-  LADDER_1MIN_OFFSET_MS,
   LADDER_3MIN_OFFSET_MS,
   LADDER_5MIN_OFFSET_MS,
   LADDER_30S_OFFSET_MS,
@@ -31,7 +31,6 @@ import {
 export type StudyStartLadderSlot =
   | "5min"
   | "3min"
-  | "1min"
   | "30s"
   | "start";
 
@@ -63,14 +62,6 @@ export const STUDY_START_LADDER_STEPS: readonly StudyStartLadderStepDef[] = [
     slot: "3min",
     offsetMs: LADDER_3MIN_OFFSET_MS,
     shortOffsetMs: LADDER_SHORT_3MIN_OFFSET_MS,
-    withBackup: false,
-    withSoft: true,
-    required: true,
-  },
-  {
-    slot: "1min",
-    offsetMs: LADDER_1MIN_OFFSET_MS,
-    shortOffsetMs: null,
     withBackup: false,
     withSoft: true,
     required: true,
@@ -232,7 +223,7 @@ export function listSchedulableStudyStartLadderFires(
   }
 
   // 遅れ段が複数あっても最新（T に最も近い）1段だけ残す。
-  // 例: 1分半・30秒・ちょうどが全部遅れ → ちょうど＋soft のみ（6通一気を防ぐ）
+  // 例: 30秒・ちょうどが全部遅れ → ちょうど＋soft のみ（一気出しを防ぐ）
   const latestCatchUp =
     catchUp.length <= 1
       ? catchUp
@@ -250,7 +241,7 @@ export function listSchedulableStudyStartLadderFires(
 /**
  * キャッチアップ通だけを最低間隔でずらす。
  * 次の定時本命は動かさない。定時に食い込む catch-up は古い段から落とす
- * （1分半を無理に残して 30秒・ちょうどを壊さない）。
+ * （古い段を無理に残して 30秒・ちょうどを壊さない）。
  */
 function spaceCatchUpFiresWithoutMovingOnTime(
   rows: StudyStartLadderFire[],

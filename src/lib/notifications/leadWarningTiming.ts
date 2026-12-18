@@ -3,14 +3,13 @@
  *
  * - 5分枠本命: T−5:00（backup +7s）
  * - 3分枠: T−3:30（soft 本命相対 +7s）
- * - 1分半枠: T−1:30（soft 本命相対 +7s・同文）
  * - 旧30秒枠: T−1:00（kind 名は thirty_seconds 互換）
  * - ちょうど: T（soft +7s。soft_backup/+14s は予約しない）
+ * - 旧1分半枠 T−1:30+soft は廃止（予約しない）
  *
  * 例外（休憩／お迎えで開始まで < 7分）:
  * - 5分枠文言 → T−3:30
  * - 3分枠文言 → T−2:00
- * - 1分枠なし
  * - T−1:00・ちょうどは通常どおり
  */
 
@@ -27,8 +26,6 @@ export const LADDER_3MIN_OFFSET_MS = 3 * 60_000 + 30_000;
 export const LADDER_SHORT_5MIN_OFFSET_MS = 3 * 60_000 + 30_000;
 /** 休憩 <7分用の3分枠文言スロット = T−2:00 */
 export const LADDER_SHORT_3MIN_OFFSET_MS = 2 * 60_000;
-/** 「1分半枠」= T−1:30 */
-export const LADDER_1MIN_OFFSET_MS = 60_000 + 30_000;
 /** 旧「30秒枠」（kind は thirty_seconds 互換）= T−1:00 */
 export const LADDER_30S_OFFSET_MS = 60_000;
 
@@ -73,7 +70,7 @@ export const LADDER_DELIVERY_WINDOW_JOIN_MS = LADDER_CATCH_UP_JOIN_MS;
 export const STUDY_PICKUP_HYDRATE_GRACE_MS = 5_000;
 
 /**
- * soft 既定 = 本命から +7s（ちょうど・3分・1分半）。
+ * soft 既定 = 本命から +7s（ちょうど・3分）。
  * soft backup = soft から +7s（= 本命 +14s）
  */
 export const LADDER_SOFT_OFFSET_MS = LADDER_STEP_BACKUP_OFFSET_MS;
@@ -86,7 +83,7 @@ export const EVENT_END_BACKUP_MS = LADDER_SOFT_BACKUP_OFFSET_MS + 4_000;
 export const STUDY_PICKUP_START_BACKUP_MS = 30_000;
 
 /**
- * この長さ未満ならコンパクトラダー（5分→T−3:30 / 3分→T−2:00 / 1分なし）。
+ * この長さ未満ならコンパクトラダー（5分→T−3:30 / 3分→T−2:00）。
  * 休憩は duration、お迎えは開始までの残り lead で判定する。
  */
 export const SHORT_FREE_TIME_LADDER_MAX_MS = 7 * 60_000;
@@ -95,7 +92,6 @@ export const SHORT_FREE_TIME_LADDER_MAX_MS = 7 * 60_000;
  * コンパクトラダー。true のとき:
  * - 5分枠文言を T−3:30
  * - 3分枠文言を T−2:00
- * - 1分枠は出さない
  * 休憩 duration・お迎え lead の両方で使う。
  */
 export function shouldUseShortFreeTimeLadder(

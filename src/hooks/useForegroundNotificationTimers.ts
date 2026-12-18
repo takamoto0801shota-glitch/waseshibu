@@ -8,7 +8,6 @@ import { listSchedulableStudyStartLadderFires } from "@/lib/notifications/studyS
 type MilestoneKey =
   | "five_minutes"
   | "three_minutes"
-  | "one_minute"
   | "thirty_seconds"
   | "end";
 
@@ -21,12 +20,11 @@ export interface ForegroundNotificationTimersOptions {
   sessionKey?: string;
   /**
    * 休憩 <7分のとき true。
-   * 5分枠文言→T−3:30 / 3分枠文言→T−2:00 / 1分枠なし。
+   * 5分枠文言→T−3:30 / 3分枠文言→T−2:00。
    */
   shortFreeTimeLadder?: boolean;
   onFiveMinutes?: () => void;
   onThreeMinutes?: () => void;
-  onOneMinute?: () => void;
   onThirtySeconds?: () => void;
   onEnd?: () => void;
 }
@@ -47,7 +45,6 @@ export function useForegroundNotificationTimers(
     shortFreeTimeLadder = false,
     onFiveMinutes,
     onThreeMinutes,
-    onOneMinute,
     onThirtySeconds,
     onEnd,
   } = options;
@@ -87,13 +84,11 @@ export function useForegroundNotificationTimers(
 
   const onFiveMinutesRef = useRef(onFiveMinutes);
   const onThreeMinutesRef = useRef(onThreeMinutes);
-  const onOneMinuteRef = useRef(onOneMinute);
   const onThirtySecondsRef = useRef(onThirtySeconds);
   const onEndRef = useRef(onEnd);
 
   onFiveMinutesRef.current = onFiveMinutes;
   onThreeMinutesRef.current = onThreeMinutes;
-  onOneMinuteRef.current = onOneMinute;
   onThirtySecondsRef.current = onThirtySeconds;
   onEndRef.current = onEnd;
 
@@ -141,11 +136,6 @@ export function useForegroundNotificationTimers(
         key: "three_minutes",
         at: primaryAt("3min"),
         fire: onThreeMinutesRef.current,
-      },
-      {
-        key: "one_minute",
-        at: primaryAt("1min"),
-        fire: onOneMinuteRef.current,
       },
       {
         key: "thirty_seconds",

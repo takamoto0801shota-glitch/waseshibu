@@ -64,7 +64,7 @@ export type PushKind =
   | "study_pickup_praise_on_time"
   | "test";
 
-/** 5/3/1分ラダー用。時刻ちょうどは別オフセット */
+/** 5/3分ラダー用。時刻ちょうどは別オフセット（旧1分半枠 kind は廃止・掃き用に型残し） */
 export { LADDER_STEP_BACKUP_OFFSET_MS } from "@/lib/notifications/leadWarningTiming";
 
 export const FREE_TIME_PUSH_GROUP = "v4-free-time";

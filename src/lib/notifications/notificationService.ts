@@ -3,8 +3,6 @@ import {
   getFreeTimeFiveMinuteBackupMessage,
   getFreeTimeThreeMinuteMessage,
   getFreeTimeThreeMinuteSoftMessage,
-  getFreeTimeOneMinuteMessage,
-  getFreeTimeOneMinuteSoftMessage,
   getFreeTimeThirtySecondsMessage,
   getFreeTimeEndSoftMessage,
   pickFreeTimeEndMessage,
@@ -68,8 +66,6 @@ import {
   getStudyPickup5minBackupMessage,
   getStudyPickup3minMessage,
   getStudyPickup3minSoftMessage,
-  getStudyPickup1minMessage,
-  getStudyPickup1minSoftMessage,
   getStudyPickup30sMessage,
   getStudyPickupMessage,
   getStudyPickupStartSoftMessage,
@@ -246,7 +242,6 @@ async function scheduleFreeTimeServerPushes(
   returnUrl: string,
   fiveMinutes: { title: string; body: string },
   threeMinutes: { title: string; body: string },
-  oneMinute: { title: string; body: string },
   end: { title: string; body: string },
   isStale: () => boolean = () => false,
   durationMs: number | null = null
@@ -256,7 +251,6 @@ async function scheduleFreeTimeServerPushes(
   const now = Date.now();
   const backup5 = getFreeTimeFiveMinuteBackupMessage();
   const soft3 = getFreeTimeThreeMinuteSoftMessage();
-  const soft1 = getFreeTimeOneMinuteSoftMessage();
   const thirty = getFreeTimeThirtySecondsMessage();
   const softEnd = getFreeTimeEndSoftMessage();
   const shortLadder = shouldUseShortFreeTimeLadder(durationMs);
@@ -295,16 +289,6 @@ async function scheduleFreeTimeServerPushes(
       body: threeMinutes.body,
       softTitle: soft3.title,
       softBody: soft3.body,
-    },
-    "1min": {
-      kind: "break_one_minute",
-      backupKind: "break_one_minute_backup",
-      softKind: "break_one_minute_soft",
-      dedupe: "1min",
-      title: oneMinute.title,
-      body: oneMinute.body,
-      softTitle: soft1.title,
-      softBody: soft1.body,
     },
     "30s": {
       kind: "break_thirty_seconds",
@@ -638,7 +622,6 @@ async function syncFreeTimeServerPush(options?: {
     shortFreeTime: shouldUseShortFreeTimeLadder(desired.durationMs),
   });
   const threeMinutes = getFreeTimeThreeMinuteMessage();
-  const oneMinute = getFreeTimeOneMinuteMessage();
   const end = pickFreeTimeEndMessage();
 
   try {
@@ -674,7 +657,7 @@ async function syncFreeTimeServerPush(options?: {
     }
 
     // endsAt が変わったときだけ orphan 掃除。
-    // writing/synced が null（リロード復帰）で cancel すると、予約済みの 1分半以降が消える。
+    // writing/synced が null（リロード復帰）で cancel すると、予約済みの後段が消える。
     // fence: false — 直後の schedule-batch の self-discard を防ぐ。
     if (
       (freeTimeWritingEndsAt != null &&
@@ -711,12 +694,41 @@ async function syncFreeTimeServerPush(options?: {
     }
     freeTimeWritingEndsAt = desired.endsAt;
 
+    // 廃止した旧 1分半枠（本命/soft）が残っていれば掃除
+    try {
+      await cancelServerPushKinds(
+        FREE_TIME_PUSH_GROUP,
+        [
+          "break_one_minute",
+          "break_one_minute_backup",
+          "break_one_minute_soft",
+          "break_one_minute_soft_backup",
+        ],
+        "free-time-obsolete-drop-1min",
+        { fence: false }
+      );
+    } catch {
+      /* ignore */
+    }
+    if (isStale()) {
+      emitFreeTimePushDebugBeacon("stale", {
+        currentGeneration: freeTimeGen,
+        capturedGeneration: gen,
+        stale: true,
+        phase: "after-obsolete-1min-cancel",
+        endsAt: desired.endsAt,
+      });
+      if (freeTimeDesired != null) {
+        return syncFreeTimeServerPush();
+      }
+      return false;
+    }
+
     const ok = await scheduleFreeTimeServerPushes(
       desired.endsAt,
       desired.returnUrl,
       fiveMinutes,
       threeMinutes,
-      oneMinute,
       end,
       isStale,
       desired.durationMs
@@ -926,7 +938,7 @@ type StudyPickupLadderDesired = {
   returnUrl: string;
   /**
    * この fireAt を初めて主張したときの lead（fireAt − now）。
-   * 短ラダー判定は残り時間ではなくこの固定値を使う（T が近づいて 1分半を消さない）。
+   * 短ラダー判定は残り時間ではなくこの固定値を使う（T が近づいて段を消さない）。
    */
   leadAtScheduleMs: number;
 } | null;
@@ -3101,11 +3113,10 @@ async function syncStudyPickupLadderServerPushUnlocked(): Promise<boolean> {
   }
 
   const now = Date.now();
-  // 短ラダーは「初回主張時の lead」で固定（残り lead で再判定すると 1分半を消して欠報する）
+  // 短ラダーは「初回主張時の lead」で固定（残り lead で再判定すると段を消して欠報する）
   const shortLadder = shouldUseShortFreeTimeLadder(desired.leadAtScheduleMs);
   const msg5 = getStudyPickup5minMessage({ shortFreeTime: shortLadder });
   const msg3 = getStudyPickup3minMessage();
-  const msg1 = getStudyPickup1minMessage();
   const msg30 = getStudyPickup30sMessage();
   const msgNow = getStudyPickupMessage();
 
@@ -3123,7 +3134,7 @@ async function syncStudyPickupLadderServerPushUnlocked(): Promise<boolean> {
 
     // fireAt が変わったときだけ掃除。
     // writing/synced が null（リロード・BFCache 復帰）のときにグループ cancel すると、
-    // すでに予約済みの 1分半以降まで消えて欠報する。
+    // すでに予約済みの後段まで消えて欠報する。
     if (
       (studyPickupLadderWritingFireAt != null &&
         studyPickupLadderWritingFireAt !== desired.fireAt) ||
@@ -3135,26 +3146,24 @@ async function syncStudyPickupLadderServerPushUnlocked(): Promise<boolean> {
     }
     studyPickupLadderWritingFireAt = desired.fireAt;
 
-    // 初回から短ラダーのときだけ旧 1分枠を掃除（長 lead→残り短縮での drop は禁止）
-    if (shortLadder) {
-      await cancelServerPushKinds(
-        STUDY_PICKUP_PUSH_GROUP,
-        [
-          "study_pickup_1min",
-          "study_pickup_1min_backup",
-          "study_pickup_1min_soft",
-        ],
-        "pickup-short-ladder-drop-1min",
-        { fence: false }
-      );
-      if (isStale()) return false;
-    }
+    // 廃止した旧 1分半枠（本命/soft）が残っていれば掃除
+    await cancelServerPushKinds(
+      STUDY_PICKUP_PUSH_GROUP,
+      [
+        "study_pickup_1min",
+        "study_pickup_1min_backup",
+        "study_pickup_1min_soft",
+        "study_pickup_1min_soft_backup",
+      ],
+      "pickup-obsolete-drop-1min",
+      { fence: false }
+    );
+    if (isStale()) return false;
 
     const items: SchedulePushItem[] = [];
     const eventKey = desired.fireAt;
     const backup5 = getStudyPickup5minBackupMessage();
     const soft3 = getStudyPickup3minSoftMessage();
-    const soft1 = getStudyPickup1minSoftMessage();
     const softStart = getStudyPickupStartSoftMessage();
 
     const pickupAlreadySynced =
@@ -3190,15 +3199,6 @@ async function syncStudyPickupLadderServerPushUnlocked(): Promise<boolean> {
         body: msg3.body,
         softTitle: soft3.title,
         softBody: soft3.body,
-      },
-      "1min": {
-        kind: "study_pickup_1min",
-        backupKind: "study_pickup_1min_backup",
-        softKind: "study_pickup_1min_soft",
-        title: msg1.title,
-        body: msg1.body,
-        softTitle: soft1.title,
-        softBody: soft1.body,
       },
       "30s": {
         kind: "study_pickup_30s",

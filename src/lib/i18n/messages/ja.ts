@@ -246,9 +246,6 @@ export const ja: MessageTree = {
     notify5minBody: "まずは、椅子に座りましょう",
     notify3minTitle: "椅子に座りましたか？",
     notify3minBody: "次は、勉強道具を取りに行きましょう。",
-    notify1minTitle: "まだ準備できていない人へ",
-    notify1minBody:
-      "もう時間がない！今だけスマホを伏せて勉強の準備を始めよう。",
     notify30sTitle: "残り1分！",
     notify30sBody: "準備ができている人は机に向かい、\n勉強モードに切り替えよう",
     notifyTitle: "時間になりました！",
@@ -614,9 +611,6 @@ export const ja: MessageTree = {
     soFar: "これまで",
   },
   notification: {
-    oneMinuteTitle: "まだ準備できていない人へ",
-    oneMinuteBody:
-      "もう時間がない！今だけスマホを伏せて勉強の準備を始めよう。",
     fiveMinuteTitle: "5分後に開始します",
     fiveMinuteBody: "まずは、椅子に座りましょう",
     fiveMinutePlanPrefix: "今日やること：",
@@ -637,9 +631,6 @@ export const ja: MessageTree = {
     ladder3minSoftBody: "まだスマホを見ていていいので",
     threeMinuteTitle: "椅子に座りましたか？",
     threeMinuteBody: "次は、勉強道具を取りに行きましょう。",
-    ladder1minTitle: "まだ準備できていない人へ",
-    ladder1minBody:
-      "もう時間がない！今だけスマホを伏せて勉強の準備を始めよう。",
     ladder30sTitle: "残り1分！",
     ladder30sBody: "準備ができている人は机に向かい、\n勉強モードに切り替えよう",
     ladderStartTitle: "時間になりました！",

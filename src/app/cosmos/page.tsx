@@ -1,17 +1,23 @@
 "use client";
 
+import { useEffect } from "react";
+import { useAppRouter } from "@/hooks/useAppRouter";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { COSMOS_UI_ENABLED } from "@/lib/cosmos/uiEnabled";
+import { HOME_PATH } from "@/lib/onboardingGate";
 import { CosmosPageContent } from "./CosmosPageContent";
 import "@/app/cosmos-planet.css";
 
 export default function CosmosPage() {
-  // 一時オフ: 画面は空白。進捗は store / cloud / localStorage archive に残す
+  const router = useAppRouter();
+
+  useEffect(() => {
+    if (COSMOS_UI_ENABLED) return;
+    router.replace(HOME_PATH);
+  }, [router]);
+
   if (!COSMOS_UI_ENABLED) {
-    return (
-      <div className="page-shell-scroll cosmos-navy-bg cosmos-page">
-        <main className="cosmos-page__main flex-1 min-h-0" />
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   return <CosmosPageContent />;

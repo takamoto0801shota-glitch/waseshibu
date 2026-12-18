@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AfterTaskSubjectSheet } from "@/components/AfterTasksEditor";
 import { useLocale, useTranslation } from "@/components/LocaleProvider";
@@ -38,6 +38,10 @@ import {
   saveStudySplitState,
 } from "@/lib/studySplit/storage";
 import type { StudySplitKind, StudySplitRow } from "@/lib/studySplit/types";
+import {
+  clampStudySplitVisualTop,
+  seedStudySplitVisualTops,
+} from "@/lib/studySplit/visualLayout";
 
 type SubjectOption = { id: string; name: string };
 
@@ -45,11 +49,17 @@ type DragState = {
   activeIndex: number;
   /** pointer Y when drag began (viewport) */
   pointerStartY: number;
-  /** row offsetTop within list when drag began / after last swap */
+  /**
+   * ドラッグ開始時の視覚 top（list 内 px）。
+   * 絶対配置のため入れ替え後も動かさない（時間モデルと分離）。
+   */
   homeOffsetTop: number;
   rowHeight: number;
   listHeight: number;
 };
+
+/** 計測前の仮の行高（seed / clamp 用） */
+const STUDY_SPLIT_VISUAL_ROW_FALLBACK_PX = 44;
 
 interface StudySplitCustomizeModalProps {
   open: boolean;
@@ -105,6 +115,13 @@ export function StudySplitCustomizeModal({
   const [translateY, setTranslateY] = useState(0);
   const [holdingIndex, setHoldingIndex] = useState<number | null>(null);
   /**
+   * バーの視覚 top（list 内 px）。時間（分数・fireAt）とは独立。
+   * 入れ替えが無いドラッグではここだけ更新する。
+   */
+  const [visualTopById, setVisualTopById] = useState<Record<string, number>>(
+    {}
+  );
+  /**
    * 予定表の表示・保存アンカー開始。open 時に props から初期化。
    * 開始を動かすと分数・空きはそのまま全体がスライドする。
    */
@@ -120,6 +137,7 @@ export function StudySplitCustomizeModal({
   const rowsRef = useRef(rows);
   const dragRef = useRef<DragState | null>(null);
   const translateYRef = useRef(0);
+  const visualTopByIdRef = useRef(visualTopById);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressOriginRef = useRef<{
     index: number;
@@ -134,6 +152,7 @@ export function StudySplitCustomizeModal({
   const suppressSubjectClickRef = useRef(false);
 
   rowsRef.current = rows;
+  visualTopByIdRef.current = visualTopById;
 
   useEffect(() => {
     setMounted(true);
@@ -154,6 +173,7 @@ export function StudySplitCustomizeModal({
     setDrag(null);
     setTranslateY(0);
     setHoldingIndex(null);
+    setVisualTopById({});
     setEmptySaveBlocked(false);
     setMinutesIncompleteBlocked(false);
     if (initialRows.length > 0) {
@@ -167,6 +187,37 @@ export function StudySplitCustomizeModal({
     setMinutesDraftById({ [seed.id]: "" });
   }, [open, initialRows, sessionStartedAt, startClockAtMs]);
 
+  /** 視覚 top を seed。既存バーは動かさない（他バー非連動）。 */
+  useLayoutEffect(() => {
+    if (!open || rows.length === 0) return;
+    const listEl = listRef.current;
+    if (!listEl) return;
+    const listH = Math.max(listEl.clientHeight, listEl.scrollHeight);
+    if (listH <= 0) return;
+    const measured = listEl.querySelector<HTMLElement>("[data-split-row]");
+    const rowH =
+      measured?.offsetHeight && measured.offsetHeight > 0
+        ? measured.offsetHeight
+        : STUDY_SPLIT_VISUAL_ROW_FALLBACK_PX;
+    setVisualTopById((prev) => {
+      const seeded = seedStudySplitVisualTops(
+        rows.map((row) => row.id),
+        prev,
+        listH,
+        rowH
+      );
+      const prevKeys = Object.keys(prev);
+      const nextKeys = Object.keys(seeded);
+      if (
+        prevKeys.length === nextKeys.length &&
+        nextKeys.every((id) => prev[id] === seeded[id])
+      ) {
+        return prev;
+      }
+      return seeded;
+    });
+  }, [open, rows]);
+
   const dragging = drag != null;
 
   useEffect(() => {
@@ -178,7 +229,23 @@ export function StudySplitCustomizeModal({
         moveRafRef.current = null;
       }
       pendingMoveYRef.current = null;
-      // 長押し入れ替えのみ。上下ずれで時間（gap）は調整しない。
+
+      const current = dragRef.current;
+      const activeRow =
+        current != null ? rowsRef.current[current.activeIndex] : null;
+      if (current && activeRow) {
+        // 視覚位置だけ確定。入れ替えが無ければ時間（分数・fireAt）は触らない。
+        const finalTop = clampStudySplitVisualTop(
+          current.homeOffsetTop + translateYRef.current,
+          current.listHeight,
+          current.rowHeight
+        );
+        setVisualTopById((prev) => ({
+          ...prev,
+          [activeRow.id]: finalTop,
+        }));
+      }
+
       dragRef.current = null;
       translateYRef.current = 0;
       suppressSubjectClickRef.current = true;
@@ -193,21 +260,22 @@ export function StudySplitCustomizeModal({
       const listEl = listRef.current;
       if (!current || !listEl) return;
 
+      const currentRows = rowsRef.current;
+      let index = current.activeIndex;
+      const activeId = currentRows[index]?.id;
+      if (!activeId) return;
+
       const rowEls = Array.from(
         listEl.querySelectorAll<HTMLElement>("[data-split-row]")
       );
       if (rowEls.length === 0) return;
 
-      const activeEl = rowEls[current.activeIndex];
+      const activeEl = rowEls[index];
       if (!activeEl) return;
 
-      // Measure layout homes without the active transform (rail coordinates).
+      // 高さだけ DOM 計測（transform を外して測る）
       const prevTransform = activeEl.style.transform;
       activeEl.style.transform = "none";
-      const listTop = listEl.getBoundingClientRect().top;
-      const homes = rowEls.map(
-        (el) => el.getBoundingClientRect().top - listTop
-      );
       const heights = rowEls.map((el) => el.getBoundingClientRect().height);
       const listH = Math.max(
         listEl.scrollHeight,
@@ -215,13 +283,19 @@ export function StudySplitCustomizeModal({
       );
       activeEl.style.transform = prevTransform;
 
-      let index = current.activeIndex;
-      const home = homes[index] ?? current.homeOffsetTop;
       const h = heights[index] ?? current.rowHeight;
-
-      // 指に 1:1 で追従（隣行との非重複クランプはしない＝引っかかり防止）
+      // 視覚 home は絶対配置の top。入れ替え後も動かさない。
+      const home =
+        visualTopByIdRef.current[activeId] ?? current.homeOffsetTop;
       let desiredTop = home + (clientY - current.pointerStartY);
-      desiredTop = Math.max(0, Math.min(Math.max(0, listH - h), desiredTop));
+      desiredTop = clampStudySplitVisualTop(desiredTop, listH, h);
+
+      // 他バーの home も視覚 top（DOM 順に引きずられない）
+      const homes = currentRows.map((row, i) => {
+        const stored = visualTopByIdRef.current[row.id];
+        if (stored != null) return stored;
+        return rowEls[i]?.offsetTop ?? 0;
+      });
 
       const prevHome = index > 0 ? homes[index - 1]! : null;
       const prevH = index > 0 ? heights[index - 1]! : null;
@@ -229,50 +303,40 @@ export function StudySplitCustomizeModal({
       const nextH = index < heights.length - 1 ? heights[index + 1]! : null;
 
       const center = desiredTop + h / 2;
-      let pointerStartY = current.pointerStartY;
       let swapped = false;
 
+      // 中央越えで順番だけ入れ替え。他バーの視覚 top は動かさない。
       if (prevHome != null && prevH != null && center < prevHome + prevH / 2) {
-        const nextRows = reorderStudySplitRows(rowsRef.current, index, index - 1);
+        const nextRows = reorderStudySplitRows(currentRows, index, index - 1);
         rowsRef.current = nextRows;
         setRows(nextRows);
-        const newHome = prevHome;
-        const newDelta = desiredTop - newHome;
-        pointerStartY = clientY - newDelta;
         index -= 1;
-        translateYRef.current = newDelta;
-        setTranslateY(newDelta);
         swapped = true;
       } else if (
         nextHome != null &&
         nextH != null &&
         center > nextHome + nextH / 2
       ) {
-        const nextRows = reorderStudySplitRows(rowsRef.current, index, index + 1);
+        const nextRows = reorderStudySplitRows(currentRows, index, index + 1);
         rowsRef.current = nextRows;
         setRows(nextRows);
-        const newHome = nextHome + nextH - h;
-        const newDelta = desiredTop - newHome;
-        pointerStartY = clientY - newDelta;
         index += 1;
-        translateYRef.current = newDelta;
-        setTranslateY(newDelta);
         swapped = true;
-      } else {
-        const nextTranslate = desiredTop - home;
-        translateYRef.current = nextTranslate;
-        setTranslateY(nextTranslate);
       }
+
+      const nextTranslate = desiredTop - home;
+      translateYRef.current = nextTranslate;
+      setTranslateY(nextTranslate);
 
       const nextDrag: DragState = {
         activeIndex: index,
-        pointerStartY,
-        homeOffsetTop: swapped ? desiredTop - translateYRef.current : home,
+        pointerStartY: current.pointerStartY,
+        homeOffsetTop: home,
         rowHeight: h,
         listHeight: listH,
       };
       dragRef.current = nextDrag;
-      if (swapped || pointerStartY !== current.pointerStartY) {
+      if (swapped) {
         setDrag(nextDrag);
         setHoldingIndex(index);
       }
@@ -471,6 +535,11 @@ export function StudySplitCustomizeModal({
       const { [id]: _removed, ...rest } = prev;
       return rest;
     });
+    setVisualTopById((prev) => {
+      if (!Object.prototype.hasOwnProperty.call(prev, id)) return prev;
+      const { [id]: _removed, ...rest } = prev;
+      return rest;
+    });
     if (pickerForId === id) setPickerForId(null);
   };
 
@@ -491,16 +560,28 @@ export function StudySplitCustomizeModal({
   ) => {
     const row = target.closest<HTMLElement>("[data-split-row]");
     if (!row || !listRef.current) return;
+    const rowId = rowsRef.current[index]?.id;
+    if (!rowId) return;
 
     suppressSubjectClickRef.current = true;
     emitTapFeedback("study");
     const listEl = listRef.current;
+    const listHeight = Math.max(listEl.scrollHeight, listEl.clientHeight);
+    const rowHeight =
+      row.offsetHeight > 0
+        ? row.offsetHeight
+        : STUDY_SPLIT_VISUAL_ROW_FALLBACK_PX;
+    const homeOffsetTop = clampStudySplitVisualTop(
+      visualTopByIdRef.current[rowId] ?? row.offsetTop,
+      listHeight,
+      rowHeight
+    );
     const nextDrag: DragState = {
       activeIndex: index,
       pointerStartY: clientY,
-      homeOffsetTop: row.offsetTop,
-      rowHeight: row.offsetHeight,
-      listHeight: Math.max(listEl.scrollHeight, listEl.clientHeight),
+      homeOffsetTop,
+      rowHeight,
+      listHeight,
     };
     dragRef.current = nextDrag;
     translateYRef.current = 0;
@@ -763,14 +844,15 @@ export function StudySplitCustomizeModal({
                           ? " study-split-modal__row--dimmed"
                           : ""
                       }`}
-                      style={
-                        isDragging
+                      style={{
+                        top: visualTopById[row.id] ?? 0,
+                        ...(isDragging
                           ? {
                               transform: `translateY(${translateY}px)`,
                               zIndex: 20,
                             }
-                          : undefined
-                      }
+                          : null),
+                      }}
                     >
                       <div className="study-split-modal__row-body">
                         <div

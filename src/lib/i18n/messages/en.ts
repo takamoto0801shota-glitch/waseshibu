@@ -275,7 +275,7 @@ export const en: MessageTree = {
     titleSuffix: "",
     subtitle: "Put your phone down and get started right away",
     scheduledTime: "Scheduled time",
-    continueStudy: "Continue studying",
+    continueStudy: "Track time",
     restMore: "Rest a little longer",
   },
   sessionProofReveal: {
@@ -489,7 +489,7 @@ export const en: MessageTree = {
     afterTasksClear: "Clear",
   },
   study: {
-    chip: "⏱ Continue studying",
+    chip: "⏱ Track time",
     title: "Let's ",
     titleAccent: "study.",
     afterBreak: "Break's over.\nTime to sit down at your desk.",
@@ -506,7 +506,7 @@ export const en: MessageTree = {
     continueFromBefore: "Continue",
     startFromBeginning: "Start over",
     elapsedMode: "Elapsed mode",
-    timerMode: "Continue studying",
+    timerMode: "Track time",
     timerModeDesc: "Record work time",
     elapsedModeDesc: "Record work time",
     timingPickerAria: "How to study",
@@ -561,7 +561,7 @@ export const en: MessageTree = {
     titleSuffix: "",
     subtitle: "Put your phone down and get started right away",
     restedTime: "Time you rested",
-    continueStudy: "Continue studying",
+    continueStudy: "Track time",
     restMore: "Rest a little longer",
   },
   complete: {

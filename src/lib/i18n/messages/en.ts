@@ -640,9 +640,8 @@ export const en: MessageTree = {
     ladder3minBody: "Next, go get your study materials.",
     ladder3minSoftTitle: "Get your study materials ready.",
     ladder3minSoftBody: "You can still look at your phone for now.",
-    ladder30sTitle: "1 minute left!",
-    ladder30sBody:
-      "If you're ready, go to your desk,\nand switch into study mode.",
+    ladder30sTitle: "Are you ready to go?",
+    ladder30sBody: "1 minute left! Please take your seat.",
     ladderStartTitle: "It's time!",
     ladderStartBody: "Alright — let's start studying.",
     ladderStartSoftTitle: "Alright — let's begin",

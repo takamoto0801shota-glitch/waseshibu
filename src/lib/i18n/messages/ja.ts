@@ -634,9 +634,9 @@ export const ja: MessageTree = {
     ladder30sTitle: "あとはやるだけにしましたか？",
     ladder30sBody: "残り1分です！席に座っておいてください",
     ladderStartTitle: "時間になりました！",
-    ladderStartBody: "さぁ、勉強を始めよう",
-    ladderStartSoftTitle: "さぁ、始めよう",
-    ladderStartSoftBody: "スマホを放り投げて、勉強開始！",
+    ladderStartBody: "スマホを放り投げて、勉強開始！",
+    ladderStartSoftTitle: "スマホを放り投げて、勉強開始！",
+    ladderStartSoftBody: "今すぐ始めよう",
     crisisTitleWithPlan: "⚠️勉強{plan}⚠️",
     // ステージ1（+3分）
     crisisS1v1Title: "⚠️もし、このまま動かなかったら、⚠️",
@@ -674,9 +674,6 @@ export const ja: MessageTree = {
     crisisS4v1Body: "今ならまだいける！スマホを裏返して、始めよう",
     crisisS4v2Title: "⚠️もう後がない⚠️",
     crisisS4v2Body: "今すぐ起き上がって始めよう。今、変えよう。",
-    extendRecommendTitle: "今できないなら…",
-    extendRecommendBody:
-      "まだ勉強をしたくないなら休憩時間を延長できます",
   },
   push: {
     eyebrow: "RECALL",

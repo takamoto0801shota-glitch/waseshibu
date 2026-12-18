@@ -267,10 +267,6 @@ export const CRISIS_EXTEND_DELAY_MS = 60_000;
 export const STUDY_PICKUP_CRISIS_FIRST_OFFSET_MS = 3 * 60_000;
 /** 休憩終了から危機（戻らない）1回目までの待ち — 予約危機（T+3）と同じ */
 export const CRISIS_NO_RETURN_DELAY_MS = STUDY_PICKUP_CRISIS_FIRST_OFFSET_MS;
-/** 基準時刻（E / T）から延長推奨までのオフセット = T+14s（1回のみ） */
-export const EXTEND_RECOMMEND_BEFORE_MS = 14_000;
-/** お迎え：予約開始時刻 T から延長推奨までのオフセット = T+14s（1回のみ） */
-export const STUDY_PICKUP_EXTEND_RECOMMEND_OFFSET_MS = EXTEND_RECOMMEND_BEFORE_MS;
 /** 2回目以降の間隔 */
 export const CRISIS_FOLLOWUP_INTERVAL_MS = 3 * 60_000;
 /** 基準時刻（休憩終了 E / 予約開始 T）から危機を出す上限 */
@@ -294,14 +290,6 @@ export function buildCrisisFollowupOffsetsMs(
     offsets.push(t);
   }
   return offsets.filter((_, index) => index !== 2);
-}
-
-export function getExtendRecommendMessage(): { title: string; body: string } {
-  const locale = getI18nLocale();
-  return {
-    title: translate("notification.extendRecommendTitle", undefined, locale),
-    body: translate("notification.extendRecommendBody", undefined, locale),
-  };
 }
 
 /** 危機ステップ index → ステージ（0:+3, 1:+6, 2:+9, 3:+15） */

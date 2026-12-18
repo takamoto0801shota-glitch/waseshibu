@@ -643,9 +643,9 @@ export const en: MessageTree = {
     ladder30sTitle: "Are you ready to go?",
     ladder30sBody: "1 minute left! Please take your seat.",
     ladderStartTitle: "It's time!",
-    ladderStartBody: "Alright — let's start studying.",
-    ladderStartSoftTitle: "Alright — let's begin",
-    ladderStartSoftBody: "Toss your phone aside and start studying!",
+    ladderStartBody: "Toss your phone aside and start studying!",
+    ladderStartSoftTitle: "Toss your phone aside and start studying!",
+    ladderStartSoftBody: "Start right now.",
     crisisTitleWithPlan: "⚠️Study{plan}⚠️",
     // Stage 1 (+3 min)
     crisisS1v1Title: "⚠️If you stay still now,⚠️",
@@ -683,9 +683,6 @@ export const en: MessageTree = {
     crisisS4v1Body: "You can still make it! Flip your phone and start.",
     crisisS4v2Title: "⚠️No way back⚠️",
     crisisS4v2Body: "Get up and start now. Change it now.",
-    extendRecommendTitle: "If you can't right now…",
-    extendRecommendBody:
-      "If you still don't want to study, you can extend your break.",
   },
   push: {
     eyebrow: "RECALL",

@@ -210,6 +210,11 @@ const OBSOLETE_DISPATCH_KINDS = [
   "study_pickup_1min_backup",
   "study_pickup_1min_soft",
   "study_pickup_1min_soft_backup",
+  // 旧 T+14s 延長推奨（本命 / backup）— 予約しない
+  "extend_recommend",
+  "extend_recommend_backup",
+  "study_pickup_extend_recommend",
+  "study_pickup_extend_recommend_backup",
 ] as const;
 
 /**

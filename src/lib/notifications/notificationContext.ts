@@ -25,8 +25,8 @@ export function shouldAllowFreeTimeEndGrace(
 /**
  * 「戻らない」危機を維持するか。
  *
- * 方針転換: 完了待ちで「勉強へ進む」を押すまで危機／延長推奨を
- * 送り続ける仕組みは廃止。常に false（維持しない）。
+ * 方針転換: 完了待ちで「勉強へ進む」を押すまで危機を
+ * 送り続ける仕組みは廃止（延長推奨も廃止）。常に false（維持しない）。
  */
 export function shouldPreserveCrisisNoReturn(
   _pathname: string,

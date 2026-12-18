@@ -76,7 +76,7 @@ export function resolveStudyPickupPushIntent(
     return { action: "cancel-all", reason: "no-booking" };
   }
 
-  // 期限切れ／完了待ち — 危機・延長推奨は張らない（方針転換）
+  // 期限切れ／完了待ち — 危機は張らない（延長推奨は廃止）
   if (pickup && (isReservationPast(pickup, now) || awaiting)) {
     if (state.currentBlock != null) {
       return { action: "cancel-crisis-only", reason: "extend-timer-active" };

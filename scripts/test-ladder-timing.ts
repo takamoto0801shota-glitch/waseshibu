@@ -70,7 +70,10 @@ assert.equal(
     start.fires.soft,
     start.fires.primary + LADDER_STEP_BACKUP_OFFSET_MS
   );
+  // soft_backup(+14s) と旧延長推奨(T+14s)は出さない
   assert.equal(start.fires.softBackup, null);
+  assert.equal(start.def.withSoftBackup, false);
+  assert.equal(start.def.withBackup, false);
 }
 
 {

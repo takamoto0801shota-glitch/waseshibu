@@ -10,13 +10,10 @@ import {
 import {
   CRISIS_EXTEND_DELAY_MS,
   CRISIS_NO_RETURN_DELAY_MS,
-  EXTEND_RECOMMEND_BEFORE_MS,
-  STUDY_PICKUP_EXTEND_RECOMMEND_OFFSET_MS,
   STUDY_PICKUP_CRISIS_FIRST_OFFSET_MS,
   buildCrisisFollowupOffsetsMs,
   clearStableCrisisMessages,
   crisisStepIndexToStage,
-  getExtendRecommendMessage,
   getStableCrisisStageMessage,
   pickCrisisExtendMessage,
 } from "./crisisMessages";
@@ -29,7 +26,6 @@ import {
   isPushWindowFullyExpired,
   resolveFutureOnlyStepFires,
   resolveLadderStepFires,
-  resolveSchedulableFireAt,
   shouldUseShortFreeTimeLadder,
 } from "./leadWarningTiming";
 import type { NotificationProvider } from "./types";
@@ -380,14 +376,6 @@ async function scheduleFreeTimeServerPushes(
     }
   }
 
-  if (isStale()) return false;
-
-  // 延長推奨はラダー成否と独立して T+14s に1回だけ強制予約
-  await forceScheduleExtendRecommend({
-    eventAt: endsAt,
-    returnUrl,
-    variant: "free-time",
-  });
   if (isStale()) return false;
 
   if (items.length === 0) {
@@ -1036,78 +1024,6 @@ function resolveStudyPickupLadderCatchUpAt(fireAt: number): number {
 function clearStudyPickupLadderCatchUpAnchor(): void {
   studyPickupLadderCatchUpFireAt = null;
   studyPickupLadderCatchUpAtMs = null;
-}
-
-function resolveExtendRecommendReturnUrl(returnUrl: string): string {
-  if (returnUrl === "/break" || returnUrl.startsWith("/break?")) {
-    return "/break?extend=1";
-  }
-  if (returnUrl === "/session" || returnUrl.startsWith("/session?")) {
-    return "/session?extend=1";
-  }
-  if (
-    returnUrl === "/pickup-complete" ||
-    returnUrl.startsWith("/pickup-complete?")
-  ) {
-    return "/pickup-complete?extend=1";
-  }
-  return returnUrl;
-}
-
-/**
- * 延長推奨を T+14s に1回だけ強制予約（危機・完了待ち方針と独立）。
- * 本命が予約不能（窓外）なら付けない。
- */
-async function forceScheduleExtendRecommend(options: {
-  eventAt: number;
-  returnUrl: string;
-  variant: "free-time" | "pickup";
-}): Promise<boolean> {
-  const { eventAt, returnUrl, variant } = options;
-  if (!Number.isFinite(eventAt)) return false;
-  const now = Date.now();
-  const intendedAt =
-    eventAt +
-    (variant === "pickup"
-      ? STUDY_PICKUP_EXTEND_RECOMMEND_OFFSET_MS
-      : EXTEND_RECOMMEND_BEFORE_MS);
-  const fireAt = resolveSchedulableFireAt(intendedAt, now);
-  if (fireAt == null) return false;
-
-  try {
-    await activeProvider.register();
-    if (activeProvider.getPermission() !== "granted") return false;
-    const sub = await ensurePushSubscription();
-    if (!sub) return false;
-
-    const recommend = getExtendRecommendMessage();
-    const groupKey =
-      variant === "pickup" ? STUDY_PICKUP_PUSH_GROUP : FREE_TIME_PUSH_GROUP;
-    const kind =
-      variant === "pickup"
-        ? "study_pickup_extend_recommend"
-        : "extend_recommend";
-    const ok = await scheduleServerPush({
-      kind,
-      groupKey,
-      dedupeKey: `${groupKey}:extend-recommend:${eventAt}`,
-      fireAt,
-      title: recommend.title,
-      body: recommend.body,
-      url: resolveExtendRecommendReturnUrl(returnUrl),
-    });
-    if (ok) {
-      console.info("[push] extend-recommend: forced at T+14s", {
-        variant,
-        eventAt,
-        fireAt,
-      });
-    }
-    return ok;
-  } catch (error) {
-    console.warn("[push] extend-recommend: force schedule failed", error);
-    return false;
-  }
 }
 
 export async function scheduleFreeTimeNotifications(
@@ -2076,7 +1992,7 @@ async function syncCrisisNoReturnServerPush(): Promise<boolean> {
     // 同じ帯でもお迎え危機は消さない（FT 危機一本化で予約危機が欠報するのを防ぐ）
     if (isStale()) return false;
 
-    // 延長推奨はラダー側（T+14s・1回）に移した。危機グループでは張らない。
+    // 旧延長推奨（T+14s）は廃止。危機グループでも張らない。
     const eventKey = desired.fireAt;
 
     // 1回目: E+3 ステージ1（+7s backup、primary 相対）— 文言は本命/backup 同一ロック
@@ -2235,7 +2151,7 @@ async function syncCrisisNoReturnServerPush(): Promise<boolean> {
       return false;
     }
 
-    // 本命+backup+延長推奨がすべて載って初めて先取り完了（backup 欠＝soft 欠と同視）
+    // 本命+backup がすべて載って初めて先取り完了（backup 欠＝soft 欠と同視）
     let allRequiredOk = true;
     for (const item of items) {
       if (!okKeys.has(item.dedupeKey)) {
@@ -2705,15 +2621,13 @@ export async function cancelAllCrisisForExtend(
 }
 
 /**
- * 休憩完了待ちに入ったとき：危機は張らない。延長推奨だけ T+14s に1回強制。
+ * 休憩完了待ちに入ったとき：危機は張らない（延長推奨は廃止）。
  */
 export function onFreeTimeAwaitingContinue(
-  returnUrl = "/session",
-  options?: { endsAt?: number }
+  _returnUrl = "/session",
+  _options?: { endsAt?: number }
 ): Promise<boolean> {
   return (async () => {
-    let endsAtHint = options?.endsAt ?? null;
-    let variant: "free-time" | "pickup" = "free-time";
     try {
       const { useAppStore } = await import("@/store/useAppStore");
       const { isLiveFreeTimeTimer } = await import("@/lib/sessionSnapshot");
@@ -2722,10 +2636,6 @@ export function onFreeTimeAwaitingContinue(
       if (isLiveFreeTimeTimer(s)) {
         return false;
       }
-      if (endsAtHint == null && s.timerEndsAt != null) {
-        endsAtHint = s.timerEndsAt;
-      }
-      if (s.studyPickupAwaitingContinue) variant = "pickup";
     } catch {
       /* store 未準備でも掃除は試みる */
     }
@@ -2741,17 +2651,7 @@ export function onFreeTimeAwaitingContinue(
       console.warn("[push] awaiting-continue: crisis wipe failed", error);
     }
 
-    if (endsAtHint != null && Number.isFinite(endsAtHint)) {
-      await forceScheduleExtendRecommend({
-        eventAt: endsAtHint,
-        returnUrl,
-        variant,
-      });
-    }
-
-    console.info(
-      "[push] awaiting-continue: crisis skipped; extend-recommend T+14s forced"
-    );
+    console.info("[push] awaiting-continue: crisis skipped; no extend-recommend");
     return true;
   })();
 }
@@ -3287,14 +3187,6 @@ async function syncStudyPickupLadderServerPushUnlocked(): Promise<boolean> {
 
     if (isStale()) return false;
 
-    // 延長推奨はラダー成否と独立して T+14s に1回だけ強制予約
-    await forceScheduleExtendRecommend({
-      eventAt: desired.fireAt,
-      returnUrl: desired.returnUrl,
-      variant: "pickup",
-    });
-    if (isStale()) return false;
-
     if (items.length === 0) {
       // 空を成功扱いにすると再試行が止まる
       return false;
@@ -3375,8 +3267,6 @@ async function syncStudyPickupCrisisServerPushUnlocked(): Promise<boolean> {
   }
 
   const now = Date.now();
-  const recommendAt =
-    desired.fireAt + STUDY_PICKUP_EXTEND_RECOMMEND_OFFSET_MS;
   const lastCrisisOffset =
     STUDY_PICKUP_CRISIS_STEPS[STUDY_PICKUP_CRISIS_STEPS.length - 1]!.offsetMs;
   const crisisWindowOpen = !isPushWindowFullyExpired(
@@ -3384,7 +3274,7 @@ async function syncStudyPickupCrisisServerPushUnlocked(): Promise<boolean> {
     LADDER_STEP_BACKUP_OFFSET_MS,
     now
   );
-  if (!crisisWindowOpen && recommendAt <= now) {
+  if (!crisisWindowOpen) {
     studyPickupCrisisSyncedFireAt = null;
     studyPickupCrisisFullySynced = false;
     studyPickupCrisisSyncedAtMs = 0;
@@ -3448,7 +3338,7 @@ async function syncStudyPickupCrisisServerPushUnlocked(): Promise<boolean> {
     const items: SchedulePushItem[] = [];
     const requiredKinds = new Set<string>();
 
-    // 延長推奨はお迎えラダー側（T+14s・1回）。危機グループでは張らない。
+    // 旧延長推奨（T+14s）は廃止。危機グループでも張らない。
 
     for (const step of STUDY_PICKUP_CRISIS_STEPS) {
       const intendedAt = desired.fireAt + step.offsetMs;
@@ -3807,25 +3697,20 @@ export async function cancelStudyPickupCrisisNotification(
 
 async function onStudyPickupAwaitingContinueUnlocked(
   reservationFireAt: number,
-  returnUrl = "/pickup-complete"
+  _returnUrl = "/pickup-complete"
 ): Promise<boolean> {
-  // 完了待ち: 危機は張らない。延長推奨は T+14s に1回強制。
+  // 完了待ち: 危機は張らない（延長推奨は廃止）。
   await cancelStudyPickupLadderNotification({
     graceFromFireAt: reservationFireAt,
   });
   await cancelStudyPickupCrisisNotificationUnlocked();
-  await forceScheduleExtendRecommend({
-    eventAt: reservationFireAt,
-    returnUrl,
-    variant: "pickup",
-  });
   return true;
 }
 
 /**
  * 予約時刻到来〜完了待ち:
  * - ラダーは猶予後に消す
- * - 危機は張らない／延長推奨は T+14s に1回
+ * - 危機は張らない（延長推奨は廃止）
  */
 export async function onStudyPickupAwaitingContinue(
   reservationFireAt: number,
@@ -3931,7 +3816,7 @@ export async function cancelStudyPickupNotification(
 
 /**
  * お迎えから勉強を始められたときの肯定通知。
- * 時間通りでも、延長推奨・延長休憩のあとでも送る。
+ * 時間通りでも、延長休憩のあとでも送る。
  * 危機・ラダーの cancel のあとに呼ぶ（別グループなので消えない）。
  */
 export async function scheduleStudyPickupOnTimePraise(
@@ -3991,13 +3876,9 @@ export function refreshStudyPickupPushMessage(): void {
     void syncStudyPickupLadderServerPush();
   }
   if (studyPickupCrisisDesired) {
-    const hasFuture =
-      studyPickupCrisisDesired.fireAt +
-        STUDY_PICKUP_EXTEND_RECOMMEND_OFFSET_MS >
-        now ||
-      STUDY_PICKUP_CRISIS_STEPS.some(
-        (step) => studyPickupCrisisDesired!.fireAt + step.offsetMs > now
-      );
+    const hasFuture = STUDY_PICKUP_CRISIS_STEPS.some(
+      (step) => studyPickupCrisisDesired!.fireAt + step.offsetMs > now
+    );
     if (hasFuture) void syncStudyPickupCrisisServerPush();
   }
 }

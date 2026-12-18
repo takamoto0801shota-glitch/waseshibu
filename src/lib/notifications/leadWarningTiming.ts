@@ -178,7 +178,7 @@ export function resolveDeferredFireAtForMinGap(
 }
 
 /**
- * 延長推奨など「1回限り」の通知用。
+ * 「1回限り」の通知用（危機延長など）。
  * late-join で sent→pending 復活→再送しないよう、未来の時刻だけ予約する。
  */
 export function resolveFutureOnlyFireAt(

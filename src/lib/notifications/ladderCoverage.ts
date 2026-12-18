@@ -30,7 +30,7 @@ export function crisisPrimarySlotFromKey(
     ? rest.slice(0, rest.lastIndexOf(":"))
     : rest;
   if (slot === "primary") return "primary";
-  if (slot === "primary-backup" || slot === "extend-recommend") return null;
+  if (slot === "primary-backup") return null;
   if (slot.includes("soft") || slot.endsWith("_backup") || slot.endsWith("-backup")) {
     return null;
   }

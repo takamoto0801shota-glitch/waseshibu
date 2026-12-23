@@ -7,12 +7,14 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 
 interface RestFirstBreakCompleteViewProps {
   completedMinutes: number;
+  onStarted: () => void;
   onExtend: () => void;
 }
 
-/** 自由時間が終わったあとの選択画面（勉強中UIは一旦出さない。ホームは左上 ←ホーム） */
+/** 自由時間が終わったあとの選択画面（勉強中UIは出さない。ホームは左上 ←ホーム） */
 export function RestFirstBreakCompleteView({
   completedMinutes,
+  onStarted,
   onExtend,
 }: RestFirstBreakCompleteViewProps) {
   const { t } = useTranslation();
@@ -60,6 +62,16 @@ export function RestFirstBreakCompleteView({
       </div>
 
       <div className="app-screen-footer app-screen-footer--stack flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            emitTapFeedback("reward");
+            onStarted();
+          }}
+          className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full py-3.5 text-sm font-semibold rounded-full"
+        >
+          {t("studyPickupComplete.started")}
+        </button>
         <button
           type="button"
           onClick={() => {

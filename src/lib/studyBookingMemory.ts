@@ -5,6 +5,7 @@
 
 import {
   emptyAfterTaskRows,
+  hasAfterTaskBody,
   hasCompleteAfterTaskRow,
   normalizeAfterTaskRows,
   type AfterTaskRow,
@@ -99,7 +100,10 @@ export function memoryHasSuggestableTasks(
 ): boolean {
   const normalized = normalizeStudyBookingMemory(memory);
   if (!normalized) return false;
-  return hasCompleteAfterTaskRow(normalized.tasks);
+  return (
+    hasCompleteAfterTaskRow(normalized.tasks) ||
+    hasAfterTaskBody(normalized.tasks)
+  );
 }
 
 /** Copy remembered tasks only when current draft is empty. */
@@ -107,7 +111,10 @@ export function resolveSuggestedTasks(
   memory: StudyBookingMemory | null | undefined,
   current: AfterTaskRow[] | null | undefined
 ): AfterTaskRow[] | null {
-  if (hasCompleteAfterTaskRow(current ?? emptyAfterTaskRows())) return null;
+  const currentRows = current ?? emptyAfterTaskRows();
+  if (hasCompleteAfterTaskRow(currentRows) || hasAfterTaskBody(currentRows)) {
+    return null;
+  }
   if (!memoryHasSuggestableTasks(memory)) return null;
   return normalizeAfterTaskRows(memory!.tasks);
 }
@@ -127,7 +134,7 @@ export function firstMemoryTaskText(
   const normalized = normalizeStudyBookingMemory(memory);
   if (!normalized) return null;
   for (const row of normalized.tasks) {
-    if (row.subjectId && row.text.trim()) return row.text.trim();
+    if (row.text.trim()) return row.text.trim();
   }
   return null;
 }

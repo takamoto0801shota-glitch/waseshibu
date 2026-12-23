@@ -1,6 +1,7 @@
 import {
   BREAK_AFTER_TASKS_SYNC_EVENT,
   emptyAfterTaskRows,
+  hasAfterTaskBody,
   hasCompleteAfterTaskRow,
   normalizeAfterTaskRows,
   readAfterTaskRows,
@@ -18,7 +19,10 @@ export function preferCompleteAfterTaskRows(
   ...candidates: (AfterTaskRow[] | null | undefined)[]
 ): AfterTaskRow[] {
   for (const candidate of candidates) {
-    if (candidate && hasCompleteAfterTaskRow(candidate)) {
+    if (
+      candidate &&
+      (hasCompleteAfterTaskRow(candidate) || hasAfterTaskBody(candidate))
+    ) {
       return normalizeAfterTaskRows(candidate);
     }
   }
@@ -37,9 +41,11 @@ export function syncStudyPickupTasksSideEffects(
   options?: { force?: boolean }
 ): void {
   const normalized = normalizeAfterTaskRows(rows);
-  if (!options?.force && !hasCompleteAfterTaskRow(normalized)) {
+  const incomingReady =
+    hasCompleteAfterTaskRow(normalized) || hasAfterTaskBody(normalized);
+  if (!options?.force && !incomingReady) {
     const kept = preferCompleteAfterTaskRows(readAfterTaskRows());
-    if (hasCompleteAfterTaskRow(kept)) {
+    if (hasCompleteAfterTaskRow(kept) || hasAfterTaskBody(kept)) {
       refreshCrisisNoReturnMessage();
       refreshFreeTimePushMessages();
       refreshStudyPickupPushMessage();

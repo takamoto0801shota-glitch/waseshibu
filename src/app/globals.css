@@ -2492,6 +2492,34 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   line-height: 1.2;
 }
 
+.home-today-records__starts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.home-today-records__start {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: rgba(230, 238, 255, 0.95);
+}
+
+.home-today-records__empty {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--text-sub) 88%, transparent);
+}
+
+.records-list__item--stack {
+  align-items: flex-start;
+}
+
 .home-today-records__value {
   margin: 0;
   font-size: 1.35rem;

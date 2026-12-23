@@ -220,6 +220,8 @@ export interface CloudAppState {
   subjectsDeferred?: boolean;
   plan: DailyPlan | null;
   dailyRecords: DailyRecord[];
+  /** 「始めた」記録。分数は持たない。同期でも id 単位で残す */
+  studyStarts?: import("@/lib/studyStarts").StudyStart[];
   /** 終了時のできた／途中／できなかった＋一言（ローカル＋app_state） */
   sessionReflections?: import("@/lib/sessionReflection").SessionReflection[];
   /** 終了直後の振り返り待ち（永続化しない一時フラグ） */

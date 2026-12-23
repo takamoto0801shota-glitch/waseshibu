@@ -5,16 +5,18 @@ assert.deepEqual(
   pickupIncompleteFields({
     hasDay: false,
     hasTime: false,
-    hasTasks: false,
+    hasSubject: false,
+    hasContent: false,
   }),
-  ["day", "time", "tasks"]
+  ["day", "time", "content"]
 );
 
 assert.deepEqual(
   pickupIncompleteFields({
     hasDay: true,
     hasTime: true,
-    hasTasks: true,
+    hasSubject: true,
+    hasContent: true,
   }),
   []
 );
@@ -23,7 +25,8 @@ assert.deepEqual(
   pickupIncompleteFields({
     hasDay: true,
     hasTime: false,
-    hasTasks: true,
+    hasSubject: true,
+    hasContent: true,
   }),
   ["time"]
 );
@@ -32,9 +35,20 @@ assert.deepEqual(
   pickupIncompleteFields({
     hasDay: true,
     hasTime: true,
-    hasTasks: false,
+    hasSubject: false,
+    hasContent: true,
   }),
-  ["tasks"]
+  ["subject"]
+);
+
+assert.deepEqual(
+  pickupIncompleteFields({
+    hasDay: true,
+    hasTime: true,
+    hasSubject: false,
+    hasContent: false,
+  }),
+  ["content"]
 );
 
 console.log("studyPickupIncomplete.test.ts ok");

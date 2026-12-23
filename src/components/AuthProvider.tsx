@@ -302,6 +302,7 @@ export function AuthProvider({
             ...defaultCloudState(),
             todayMinutes: state.todayMinutes,
             dailyRecords: state.dailyRecords,
+            studyStarts: state.studyStarts,
             profile: defaultProfile(),
             setupLockedAt: null,
           }
@@ -504,6 +505,7 @@ export function AuthProvider({
         state.studyPickupTasks !== prev.studyPickupTasks ||
         state.studyBookingMemory !== prev.studyBookingMemory ||
         state.studyPickupAwaitingContinue !== prev.studyPickupAwaitingContinue ||
+        state.studyStarts !== prev.studyStarts ||
         state.cosmos !== prev.cosmos;
 
       const profileChanged =

@@ -24,6 +24,11 @@ import {
   loadArchivedDailyRecords,
 } from "@/lib/dailyRecordsArchive";
 import {
+  archiveStudyStarts,
+  loadArchivedStudyStarts,
+} from "@/lib/studyStartsArchive";
+import { mergeStudyStartsById, normalizeStudyStarts } from "@/lib/studyStarts";
+import {
   mergeCosmosProgressPreferMax,
   mergeDailyRecordsPreferMax,
 } from "@/lib/progressPersist";
@@ -152,6 +157,14 @@ export function mergeHydratedAppState(
     merged.dailyRecords,
     archivedRecords
   );
+  const archivedStarts = uid ? loadArchivedStudyStarts(uid) : [];
+  const studyStarts = mergeStudyStartsById(
+    normalizeStudyStarts(cloud.studyStarts),
+    normalizeStudyStarts(backup?.studyStarts),
+    normalizeStudyStarts(inMemory.studyStarts),
+    normalizeStudyStarts(merged.studyStarts),
+    archivedStarts
+  );
   const studyBookingMemory = mergeStudyBookingMemoryPreferNewest(
     normalizeStudyBookingMemory(cloud.studyBookingMemory),
     normalizeStudyBookingMemory(backup?.studyBookingMemory),
@@ -161,12 +174,14 @@ export function mergeHydratedAppState(
   if (uid) {
     archiveCosmosProgress(uid, cosmos);
     archiveDailyRecords(uid, dailyRecords);
+    archiveStudyStarts(uid, studyStarts);
   }
 
   return enforceSetupLock({
     ...merged,
     cosmos,
     dailyRecords,
+    studyStarts,
     studyBookingMemory,
   });
 }
@@ -204,6 +219,7 @@ export function mergeCloudWithBackup(
       cloud.dailyRecords,
       backup.dailyRecords
     ),
+    studyStarts: mergeStudyStartsById(cloud.studyStarts, backup.studyStarts),
   });
 
   if (!hasSetupInfo(merged.profile) && hasSetupInfo(backup.profile)) {
@@ -255,6 +271,7 @@ export function pickCloudStateFromStore(): CloudAppState {
     subjectsDeferred: s.subjectsDeferred,
     plan: s.plan,
     dailyRecords: s.dailyRecords,
+    studyStarts: s.studyStarts,
     sessionReflections: s.sessionReflections,
     studyBookingMemory: s.studyBookingMemory,
     currentBlock: s.currentBlock,
@@ -356,6 +373,10 @@ export function mergeSetupProfileIntoStore(state: CloudAppState): void {
     dailyRecords: mergeDailyRecordsPreferMax(
       current.dailyRecords,
       locked.dailyRecords
+    ),
+    studyStarts: mergeStudyStartsById(
+      current.studyStarts,
+      locked.studyStarts
     ),
     cosmos: mergeCosmosProgressPreferMax(current.cosmos, locked.cosmos),
   });

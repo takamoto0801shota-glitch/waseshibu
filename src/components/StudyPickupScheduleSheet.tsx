@@ -18,6 +18,8 @@ interface StudyPickupScheduleSheetProps {
   open: boolean;
   onClose: () => void;
   reservation: StudyPickupReservation | null;
+  /** すでに予約済みのときだけ置き換え注意を出す */
+  isBooked?: boolean;
   /** カード左側で選ばれている日 */
   dayChoice?: PickupDayChoice;
   onCommit: (reservation: StudyPickupReservation) => void;
@@ -32,6 +34,7 @@ export function StudyPickupScheduleSheet({
   open,
   onClose,
   reservation,
+  isBooked = false,
   dayChoice = "today",
   onCommit,
 }: StudyPickupScheduleSheetProps) {
@@ -82,10 +85,10 @@ export function StudyPickupScheduleSheet({
         className={`fixed inset-x-0 bottom-0 z-[70] mx-auto w-full max-w-md rounded-t-3xl bg-card/[0.98] backdrop-blur-md shadow-[0_-8px_40px_rgba(0,180,216,0.15)] border-t-2 border-primary/20 px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] ${panelAnim}`}
         role="dialog"
         aria-modal="true"
-        aria-label={t("studyPickup.setupButton")}
+        aria-label={t("studyPickup.scheduleTitle")}
       >
         <h2 className="text-lg font-bold mb-1">
-          <span className="v4-title-gradient">{t("studyPickup.setupButton")}</span>
+          <span className="v4-title-gradient">{t("studyPickup.scheduleTitle")}</span>
         </h2>
         <p className="text-xs text-muted mb-4">{t("studyPickup.customTimeDesc")}</p>
 
@@ -118,7 +121,7 @@ export function StudyPickupScheduleSheet({
               />
             </div>
           </div>
-          {reservation ? (
+          {isBooked ? (
             <p className="text-[0.65rem] text-muted/80 text-center mt-3">
               {t("studyPickup.replaceHint")}
             </p>

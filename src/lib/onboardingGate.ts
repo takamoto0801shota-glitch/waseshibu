@@ -370,6 +370,9 @@ export function saveLocalStateBackup(uid: string, state: CloudAppState): void {
     void import("@/lib/dailyRecordsArchive").then(({ archiveDailyRecords }) => {
       archiveDailyRecords(uid, merged.dailyRecords);
     });
+    void import("@/lib/studyStartsArchive").then(({ archiveStudyStarts }) => {
+      archiveStudyStarts(uid, merged.studyStarts);
+    });
   } catch {
     /* quota 等 */
   }

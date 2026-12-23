@@ -89,7 +89,9 @@ export function AfterTaskSubjectSheet({
             </button>
           </div>
           <p className="text-xs text-muted mb-4">
-            {t("break.afterTasksPickDesc")}
+            {subjects.length === 0
+              ? t("break.afterTasksPickDescOtherOnly")
+              : t("break.afterTasksPickDesc")}
           </p>
 
           <div className="flex flex-wrap gap-2 mb-2">
@@ -165,6 +167,7 @@ export function AfterTasksEditor({
   const { t } = useTranslation();
   const { locale } = useLocale();
   const subjects = useAppStore((s) => s.profile.subjects);
+  const subjectsEmpty = subjects.length === 0;
   const [sheetRow, setSheetRow] = useState<number | null>(null);
 
   const updateRow = (index: number, patch: Partial<AfterTaskRow>) => {
@@ -208,7 +211,9 @@ export function AfterTasksEditor({
           const label = subjectLabel(row.subjectId);
           const hasSubject = Boolean(row.subjectId);
           const emptyText = !row.text.trim();
-          const missingSubject = Boolean(row.text.trim() && !row.subjectId);
+          const missingSubject = Boolean(
+            !subjectsEmpty && row.text.trim() && !row.subjectId
+          );
           const missingText = Boolean(row.subjectId && emptyText);
 
           return (

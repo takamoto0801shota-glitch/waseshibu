@@ -44,10 +44,10 @@ export default function MyPage() {
     setResetting(true);
     setResetError("");
     try {
-      const { dailyRecords, todayMinutes } = useAppStore.getState();
+      const { dailyRecords, todayMinutes, studyStarts } = useAppStore.getState();
       clearSetupLock(uid);
       useAppStore.getState().resetAll();
-      useAppStore.setState({ dailyRecords, todayMinutes });
+      useAppStore.setState({ dailyRecords, todayMinutes, studyStarts });
       await saveCloudState({ allowOnboardingReset: true });
       router.replace(`${ONBOARDING_PATH}?force=1`);
     } catch (e) {

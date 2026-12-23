@@ -6,7 +6,10 @@ import { AfterTasksEditor } from "@/components/AfterTasksEditor";
 import { useTranslation } from "@/components/LocaleProvider";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { useSheetPresence } from "@/hooks/useSheetPresence";
-import { normalizeAfterTaskRows } from "@/lib/breakAfterTasks";
+import {
+  fillOtherSubjectWhenEmpty,
+  normalizeAfterTaskRows,
+} from "@/lib/breakAfterTasks";
 import { useAppStore } from "@/store/useAppStore";
 
 interface StudyPickupContentSheetProps {
@@ -21,6 +24,7 @@ export function StudyPickupContentSheet({
   const { t } = useTranslation();
   const storeRows = useAppStore((s) => s.studyPickupTasks);
   const setStudyPickupTasks = useAppStore((s) => s.setStudyPickupTasks);
+  const subjectsEmpty = useAppStore((s) => s.profile.subjects.length === 0);
   const [rows, setRows] = useState(storeRows);
   const [mounted, setMounted] = useState(false);
   const { present, exiting } = useSheetPresence(open);
@@ -43,7 +47,9 @@ export function StudyPickupContentSheet({
 
   const commit = () => {
     emitTapFeedback("study");
-    setStudyPickupTasks(normalizeAfterTaskRows(rows));
+    setStudyPickupTasks(
+      fillOtherSubjectWhenEmpty(normalizeAfterTaskRows(rows), subjectsEmpty)
+    );
     onClose();
   };
 

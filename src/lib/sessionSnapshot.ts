@@ -8,6 +8,7 @@ import {
   mergeStudyBookingMemoryPreferNewest,
   normalizeStudyBookingMemory,
 } from "@/lib/studyBookingMemory";
+import { mergeStudyStartsById } from "@/lib/studyStarts";
 import { preferCompleteAfterTaskRows } from "@/lib/studyPickupTasksSync";
 import { CloudAppState } from "@/lib/types";
 
@@ -308,6 +309,7 @@ export function applyBackupSession(
       base.dailyRecords,
       backup.dailyRecords
     ),
+    studyStarts: mergeStudyStartsById(base.studyStarts, backup.studyStarts),
     pendingStudyCompletionReward:
       backup.pendingStudyCompletionReward !== undefined
         ? backup.pendingStudyCompletionReward

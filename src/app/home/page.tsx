@@ -7,6 +7,7 @@ import { EnablePushCard } from "@/components/EnablePushCard";
 import { StudyPickupGauge } from "@/components/StudyPickupGauge";
 import { HomeTestDateBanner } from "@/components/HomeTestDateBanner";
 import { HomeChoiceCard } from "@/components/HomeChoiceCard";
+import { HomeTodayRecords } from "@/components/HomeTodayRecords";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { useTranslation } from "@/components/LocaleProvider";
 import { useAppAccess } from "@/hooks/useAppAccess";
@@ -94,6 +95,7 @@ export default function HomePage() {
       <main className="home-shell__main">
         <HomeTestDateBanner />
         <StudyPickupGauge />
+        <HomeTodayRecords />
 
         {!isGuest && user && needsPushSetup ? (
           <div className="mb-4">

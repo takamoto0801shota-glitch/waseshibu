@@ -21,6 +21,11 @@ import { isV4StudyingPlan } from "@/lib/v4Session";
 import { emitV4Event } from "@/lib/feedback/emitV4Event";
 import { persistSessionSnapshot } from "@/lib/sessionRestore";
 import {
+  buildStudyStart,
+  firstStudyStartContent,
+} from "@/lib/studyStarts";
+import { shouldPersistAppData } from "@/lib/guestMode";
+import {
   recoverStudyingFreeTimeAwaitingIfNeeded,
 } from "@/lib/restFirstRecovery";
 import { useAuth } from "@/components/AuthProvider";
@@ -87,6 +92,13 @@ export default function SessionPage() {
   const extendFreeTimeAfterComplete = useAppStore(
     (s) => s.extendFreeTimeAfterComplete
   );
+  const proceedAfterFreeTimeComplete = useAppStore(
+    (s) => s.proceedAfterFreeTimeComplete
+  );
+  const recordStudyStart = useAppStore((s) => s.recordStudyStart);
+  const studyPickupTasks = useAppStore((s) => s.studyPickupTasks);
+  const startedLockRef = useRef(false);
+  const restStartIdRef = useRef("");
   const pendingStudySetup = plan?.pendingStudySetup;
 
   const [extendSheetOpen, setExtendSheetOpen] = useState(false);
@@ -232,6 +244,28 @@ export default function SessionPage() {
     if (user) persistSessionSnapshot(user.uid);
   };
 
+  const handleStarted = () => {
+    if (startedLockRef.current) return;
+    startedLockRef.current = true;
+    if (!restStartIdRef.current) {
+      restStartIdRef.current =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? `break:${crypto.randomUUID()}`
+          : `break:${Date.now().toString(36)}`;
+    }
+    const { content, subjectId } = firstStudyStartContent(studyPickupTasks);
+    recordStudyStart(
+      buildStudyStart({
+        id: restStartIdRef.current,
+        content,
+        subjectId,
+      })
+    );
+    proceedAfterFreeTimeComplete();
+    if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
+    router.replace(HOME_PATH);
+  };
+
   const handleEnterFreeTime = (minutes: number) => {
     emitV4Event("free_time_start", { freeTimeMinutes: minutes });
     enterFreeTime(minutes);
@@ -276,6 +310,7 @@ export default function SessionPage() {
       <>
         <RestFirstBreakCompleteView
           completedMinutes={freeTimeCompletedMinutes}
+          onStarted={handleStarted}
           onExtend={() => setExtendSheetOpen(true)}
         />
         <FreeTimeDurationSheet

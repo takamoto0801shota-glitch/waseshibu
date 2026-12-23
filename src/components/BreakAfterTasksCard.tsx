@@ -5,6 +5,7 @@ import {
   BREAK_AFTER_TASKS_STORAGE_KEY,
   BREAK_AFTER_TASKS_SYNC_EVENT,
   emptyAfterTaskRows,
+  hasAfterTaskBody,
   hasCompleteAfterTaskRow,
   normalizeAfterTaskRows,
   readAfterTaskRows,
@@ -23,9 +24,12 @@ function useSyncedAfterTaskRows() {
 
   useEffect(() => {
     const fromLs = readAfterTaskRows();
-    if (hasCompleteAfterTaskRow(fromLs)) {
+    if (hasCompleteAfterTaskRow(fromLs) || hasAfterTaskBody(fromLs)) {
       setRows(fromLs);
-    } else if (hasCompleteAfterTaskRow(storeRows)) {
+    } else if (
+      hasCompleteAfterTaskRow(storeRows) ||
+      hasAfterTaskBody(storeRows)
+    ) {
       // LS が空でもストアに残っていれば復元
       setRows(storeRows);
       writeAfterTaskRows(storeRows);

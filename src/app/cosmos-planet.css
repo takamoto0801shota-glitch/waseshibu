@@ -1422,8 +1422,8 @@
 
 .pickup-card__start {
   appearance: none;
-  display: grid;
-  grid-template-columns: 1.5rem 1fr 1.5rem;
+  display: flex;
+  justify-content: center;
   align-items: center;
   width: 100%;
   min-height: 3.35rem;

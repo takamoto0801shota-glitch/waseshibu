@@ -8,12 +8,14 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 interface StudyPickupCompleteViewProps {
   /** 設定した先行お迎え時刻（例: 19:00） */
   scheduledClock: string;
+  onStarted: () => void;
   onExtend: () => void;
 }
 
-/** 先行お迎えの予約時刻到来後の選択画面（勉強中UIは一旦出さない。ホームは左上 ←ホーム） */
+/** 先行お迎えの予約時刻到来後の選択画面（勉強中UIは出さない。ホームは左上 ←ホーム） */
 export function StudyPickupCompleteView({
   scheduledClock,
+  onStarted,
   onExtend,
 }: StudyPickupCompleteViewProps) {
   const { t } = useTranslation();
@@ -58,6 +60,16 @@ export function StudyPickupCompleteView({
       </div>
 
       <div className="app-screen-footer app-screen-footer--stack flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            emitTapFeedback("reward");
+            onStarted();
+          }}
+          className="v4-btn-gradient-study v4-btn-tap v4-btn-tap--study w-full py-3.5 text-sm font-semibold rounded-full"
+        >
+          {t("studyPickupComplete.started")}
+        </button>
         <button
           type="button"
           onClick={() => {

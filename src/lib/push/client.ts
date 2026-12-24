@@ -1,5 +1,6 @@
 "use client";
 
+import { isGuestModeActive } from "@/lib/guestMode";
 import { getServiceWorkerUrl } from "@/lib/swUrl";
 import { collectLadderCoveredDedupeKeys } from "@/lib/push/ladderBatchCoverage";
 import {
@@ -1132,6 +1133,17 @@ async function cancelServerPushRequest(body: {
   /** true なら pending/cancelled を DELETE（積み上げない） */
   purge?: boolean;
 }): Promise<boolean> {
+  // ゲスト／未ログインの入口画面はサーバー Push を持たない
+  if (typeof window !== "undefined") {
+    if (isGuestModeActive()) return true;
+    const path = window.location.pathname;
+    if (
+      (path === "/login" || path.startsWith("/auth/")) &&
+      !isGuestModeActive()
+    ) {
+      return true;
+    }
+  }
   const { groupKey, reason } = body;
   const useFence = body.fence !== false;
   const purge = body.purge === true;
@@ -1242,6 +1254,10 @@ export function schedulePostCancelSweep(
 export async function cancelAllServerPushGroups(
   reason = "cancel-all"
 ): Promise<boolean> {
+  if (isGuestModeActive()) {
+    markGroupCancelled("*");
+    return true;
+  }
   markGroupCancelled("*");
   try {
     const res = await fetch("/api/push/cancel", {

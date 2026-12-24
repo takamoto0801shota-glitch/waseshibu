@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HomeMemoScreen } from "@/components/HomeMemoScreen";
 import { StudyPickupContentSheet } from "@/components/StudyPickupContentSheet";
 import { StudyPickupScheduleSheet } from "@/components/StudyPickupScheduleSheet";
 import { useAuth } from "@/components/AuthProvider";
@@ -40,7 +39,6 @@ export function StudyPickupGauge() {
   const { user, isGuest } = useAuth();
   const booking = useStudyPickupBooking();
   const [canPromiseNotify, setCanPromiseNotify] = useState(false);
-  const [memoOpen, setMemoOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,7 +90,7 @@ export function StudyPickupGauge() {
 
   let note: string | null = t("studyPickup.notifyUnavailable");
   if (booking.showMinBreakHint) {
-    note = t("break.minDurationHint");
+    note = null;
   } else if (incompleteLines.length > 0) {
     note = incompleteLines.join("\n");
   } else if (canPromiseNotify) {
@@ -175,14 +173,6 @@ export function StudyPickupGauge() {
               </button>
             );
           })}
-          <button
-            type="button"
-            className="pickup-card__tab v4-btn-tap"
-            aria-label={t("studyPickup.memoOpenAria")}
-            onClick={() => setMemoOpen(true)}
-          >
-            {t("studyPickup.memoButton")}
-          </button>
         </div>
 
         <div className="pickup-card__rows">
@@ -344,7 +334,6 @@ export function StudyPickupGauge() {
           booking.setShowIncomplete(false);
         }}
       />
-      <HomeMemoScreen open={memoOpen} onClose={() => setMemoOpen(false)} />
     </>
   );
 }

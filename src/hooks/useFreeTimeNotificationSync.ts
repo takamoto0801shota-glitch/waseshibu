@@ -47,6 +47,7 @@ import {
 import { emitFreeTimePushDebugBeacon } from "@/lib/push/debugBeacon";
 import { HOME_PATH } from "@/lib/onboardingGate";
 import { isLiveFreeTimeTimer } from "@/lib/sessionSnapshot";
+import { isGuestModeActive } from "@/lib/guestMode";
 import { isStudyPickupAwaitingFlow } from "@/lib/studyPickup";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -384,6 +385,8 @@ export function useFreeTimeNotificationSync(): void {
 
   // cancel / 危機維持
   useEffect(() => {
+    if (isGuestModeActive()) return;
+
     // 生きている間は FT ラダー cancel しない。
     // 延長中は no-return 危機の「予約行」を消し続ける。
     if (freeTimePushAlive) {

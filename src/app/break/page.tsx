@@ -38,6 +38,7 @@ import {
   buildStudyStart,
   firstStudyStartContent,
 } from "@/lib/studyStarts";
+import { allowIntentionalHomeNavigation } from "@/lib/homeNavigation";
 import { HOME_PATH } from "@/lib/onboardingGate";
 
 const PRESET_MINUTES = [5, 10, 20] as const;
@@ -362,6 +363,7 @@ export default function BreakPage() {
     );
     proceedAfterFreeTimeComplete();
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
+    allowIntentionalHomeNavigation();
     router.replace(HOME_PATH);
   };
 

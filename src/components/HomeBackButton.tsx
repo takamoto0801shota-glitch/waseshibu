@@ -71,9 +71,14 @@ export function HomeBackButton() {
   const [pressed, setPressed] = useState(false);
   const [queued, setQueued] = useState(false);
   const [navigating, setNavigating] = useState(false);
+  const [clientReady, setClientReady] = useState(false);
   const sessionTimerRunning = useSessionTimerRunning();
 
-  const preparing = loading || !hydrateComplete;
+  useEffect(() => {
+    setClientReady(true);
+  }, []);
+
+  const preparing = clientReady && (loading || !hydrateComplete);
   const busy = preparing || queued || navigating;
   const onHomeLike = HOME_LIKE_PATHS.some((p) => pathname === p);
   const onCosmosMap = isCosmosMapPath(pathname);

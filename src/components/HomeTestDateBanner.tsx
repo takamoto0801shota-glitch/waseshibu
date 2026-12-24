@@ -27,10 +27,10 @@ export function HomeTestDateBanner() {
     setMounted(true);
   }, []);
 
-  const daysLeft = getDaysUntilTest(testDate ?? "");
+  const daysLeft = mounted ? getDaysUntilTest(testDate ?? "") : null;
   const dateLabel = testDate ? formatTestDateLabel(testDate) : null;
   const hasDate = Boolean(testDate && dateLabel);
-  const hasActiveCountdown = hasDate && daysLeft != null;
+  const hasActiveCountdown = mounted && hasDate && daysLeft != null;
 
   const chipLabel = hasActiveCountdown
     ? daysLeft === 0
@@ -85,13 +85,7 @@ export function HomeTestDateBanner() {
             <p className="text-xs text-muted mb-4">
               {t("home.testDateSheetDesc")}
             </p>
-            <TestDatePicker
-              compact
-              value={draft}
-              onChange={setDraft}
-              onSkip={closeSheet}
-              skipLabel={t("common.save")}
-            />
+            <TestDatePicker compact value={draft} onChange={setDraft} />
           </div>
           <div className="shrink-0 border-t border-border px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <button

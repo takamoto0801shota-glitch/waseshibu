@@ -20,6 +20,7 @@ import {
 import {
   DEFAULT_BOOKING_HOUR,
   DEFAULT_BOOKING_MINUTE,
+  resolveSuggestedClock,
   resolveSuggestedTasks,
 } from "@/lib/studyBookingMemory";
 import {
@@ -106,6 +107,32 @@ export function useStudyPickupBooking() {
     setDayTouched(true);
     setTimeTouched(true);
   }, [reservation]);
+
+  // 未予約時：表示どおりの初期時刻を有効値にする（19:00 表示と未選択の食い違いを防ぐ）
+  useEffect(() => {
+    if (isBooked) return;
+    if (reservation && !isReservationPast(reservation)) return;
+    if (timeTouched) return;
+    const clock = resolveSuggestedClock(studyBookingMemory);
+    setHour(clock.hour);
+    setMinute(clock.minute);
+    setTimeTouched(true);
+  }, [isBooked, reservation, timeTouched, studyBookingMemory]);
+
+  // ホーム：日未選択のまま止まらないよう「今日」を初期提案（book-next は別 effect）
+  useEffect(() => {
+    if (onBookNextPage || isBooked) return;
+    if (reservation && !isReservationPast(reservation)) return;
+    if (dayTouched || dayChoice != null) return;
+    setDayChoice("today");
+    setDayTouched(true);
+  }, [
+    onBookNextPage,
+    isBooked,
+    reservation,
+    dayTouched,
+    dayChoice,
+  ]);
 
   // Slice 1: 終了後の軽い再予約は「明日」を初期選択（予約ロジック・Push 経路は変更しない）
   useEffect(() => {

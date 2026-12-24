@@ -1,3 +1,4 @@
+import { isGuestModeActive } from "@/lib/guestMode";
 import {
   getFreeTimeFiveMinuteMessage,
   getFreeTimeFiveMinuteBackupMessage,
@@ -1212,6 +1213,7 @@ export async function cancelFreeTimeNotifications(
 ): Promise<void> {
   const includeServer = options?.includeServer ?? true;
   if (!includeServer) return;
+  if (isGuestModeActive()) return;
   const reason = options?.reason ?? "free-time-cancel";
   const sessionAtStart = getFreeTimePushSessionId();
   const userIntentDiscard =
@@ -1388,6 +1390,7 @@ export async function cancelStudyEndNotification(
 ): Promise<void> {
   const includeServer = options?.includeServer ?? true;
   if (!includeServer) return;
+  if (isGuestModeActive()) return;
   studyEndDesired = null;
   studyEndSyncedEndsAt = null;
   studyEndSyncedAtMs = 0;
@@ -2557,6 +2560,7 @@ export function scheduleCrisisNoReturnWipeBurst(reason: string): void {
 export async function cancelAllCrisisForExtend(
   reason = "extend"
 ): Promise<void> {
+  if (isGuestModeActive()) return;
   console.info("[push] crisis: cancel-all", { reason });
   invalidateCrisisLocalStateForExtend(reason);
   const retainWipe = shouldRetainWipeAfterCancelAll(reason);
@@ -3784,6 +3788,7 @@ async function cancelStudyPickupNotificationUnlocked(): Promise<void> {
 export async function cancelStudyPickupNotification(
   options?: { force?: boolean; reason?: string }
 ): Promise<void> {
+  if (isGuestModeActive()) return;
   const reason = options?.reason ?? "unspecified";
   let blocked = false;
   await withPickupPushLock(async () => {

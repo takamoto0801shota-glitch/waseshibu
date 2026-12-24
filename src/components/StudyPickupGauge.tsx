@@ -87,7 +87,7 @@ export function StudyPickupGauge() {
     }
   }
 
-  let note = t("studyPickup.notifyUnavailable");
+  let note: string | null = t("studyPickup.notifyUnavailable");
   if (booking.showMinBreakHint) {
     note = t("break.minDurationHint");
   } else if (incompleteLines.length > 0) {
@@ -95,7 +95,7 @@ export function StudyPickupGauge() {
   } else if (canPromiseNotify) {
     note = t("studyPickup.notifyHint");
   } else if (isGuest || !user) {
-    note = t("studyPickup.notifyGuest");
+    note = null;
   } else {
     note = t("studyPickup.notifyUnavailable");
   }
@@ -276,7 +276,9 @@ export function StudyPickupGauge() {
           </p>
         ) : null}
 
-        <p className="pickup-card__note whitespace-pre-line">{note}</p>
+        {note ? (
+          <p className="pickup-card__note whitespace-pre-line">{note}</p>
+        ) : null}
 
         {!canPromiseNotify && !isGuest && user ? (
           <button

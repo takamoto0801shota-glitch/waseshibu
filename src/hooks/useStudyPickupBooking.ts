@@ -17,10 +17,7 @@ import {
   ensureStudyPickupLadderReadyAfterBook,
   reconcileStudyPickupPushFromStore,
 } from "@/lib/notifications/notificationService";
-import {
-  resolveSuggestedClock,
-  resolveSuggestedTasks,
-} from "@/lib/studyBookingMemory";
+import { resolveSuggestedTasks } from "@/lib/studyBookingMemory";
 import {
   formatPickupRemainingMs,
   isReservationPast,
@@ -76,11 +73,6 @@ export function useStudyPickupBooking() {
     (s) => s.setStudyPickupAwaitingContinue
   );
 
-  const suggestedClock = useMemo(
-    () => resolveSuggestedClock(studyBookingMemory),
-    [studyBookingMemory]
-  );
-
   const [dayChoice, setDayChoice] = useState<PickupDayChoice | null>(null);
   const [hour, setHour] = useState<number | null>(null);
   const [minute, setMinute] = useState<number | null>(null);
@@ -118,24 +110,6 @@ export function useStudyPickupBooking() {
     if (dayChoice != null) return;
     setDayChoice("tomorrow");
   }, [onBookNextPage, reservation, dayChoice]);
-
-  // Slice 3: 履歴の時刻を下書きデフォルトに（予約済みでないとき）
-  useEffect(() => {
-    if (isBooked) return;
-    if (timeTouched || hour != null || minute != null) return;
-    if (!suggestedClock.fromMemory) return;
-    setHour(suggestedClock.hour);
-    setMinute(suggestedClock.minute);
-    setTimeTouched(true);
-  }, [
-    isBooked,
-    timeTouched,
-    hour,
-    minute,
-    suggestedClock.fromMemory,
-    suggestedClock.hour,
-    suggestedClock.minute,
-  ]);
 
   // Slice 3: book-next では空の内容を履歴から1回だけ自動投入（ホームはチップで明示適用）
   useEffect(() => {

@@ -14,19 +14,10 @@ import { useAppStore } from "@/store/useAppStore";
 /** ホーム／記録：今日の記録（始めた行。0分だけの成果は出さない） */
 export function HomeTodayRecords() {
   const { t } = useTranslation();
-  const dailyRecords = useAppStore((s) => s.dailyRecords);
   const studyStarts = useAppStore((s) => s.studyStarts);
-  const plan = useAppStore((s) => s.plan);
   const cosmos = useAppStore((s) => s.cosmos);
 
   const today = todayStrLocal();
-
-  const focusMinutes = useMemo(() => {
-    const fromRecord =
-      dailyRecords.find((r) => r.date === today)?.studyMinutes ?? 0;
-    const fromPlan = plan?.studyDoneMinutes ?? 0;
-    return Math.max(fromRecord, fromPlan);
-  }, [dailyRecords, plan?.studyDoneMinutes, today]);
 
   const todayStarts = useMemo(
     () => studyStartsForDate(studyStarts, today),
@@ -37,8 +28,6 @@ export function HomeTodayRecords() {
     () => countCompletedBodies(cosmos),
     [cosmos]
   );
-
-  const showFocus = focusMinutes > 0;
 
   return (
     <section className="home-today-records" aria-label={t("home.todayRecords")}>
@@ -57,30 +46,17 @@ export function HomeTodayRecords() {
       ) : (
         <p className="home-today-records__empty">{t("records.empty")}</p>
       )}
-      {showFocus || COSMOS_UI_ENABLED ? (
+      {COSMOS_UI_ENABLED ? (
         <div className="home-today-records__grid mt-3">
-          {showFocus ? (
-            <div className="home-today-records__cell">
-              <span className="home-today-records__icon" aria-hidden>
-                ⭐
-              </span>
-              <p className="home-today-records__label">{t("home.statFocus")}</p>
-              <p className="home-today-records__value">
-                {t("home.statMinutes", { n: focusMinutes })}
-              </p>
-            </div>
-          ) : null}
-          {COSMOS_UI_ENABLED ? (
-            <div className="home-today-records__cell">
-              <span className="home-today-records__icon" aria-hidden>
-                🪐
-              </span>
-              <p className="home-today-records__label">{t("home.statPlanets")}</p>
-              <p className="home-today-records__value">
-                {t("home.statCount", { n: completedPlanets })}
-              </p>
-            </div>
-          ) : null}
+          <div className="home-today-records__cell">
+            <span className="home-today-records__icon" aria-hidden>
+              🪐
+            </span>
+            <p className="home-today-records__label">{t("home.statPlanets")}</p>
+            <p className="home-today-records__value">
+              {t("home.statCount", { n: completedPlanets })}
+            </p>
+          </div>
         </div>
       ) : null}
     </section>

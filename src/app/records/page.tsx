@@ -83,22 +83,12 @@ export default function RecordsPage() {
                       </p>
                     ) : null}
                   </div>
-                  {entry.record &&
-                  (entry.record.studyMinutes > 0 ||
-                    entry.record.unlockedMinutes > 0) ? (
+                  {entry.record && entry.record.unlockedMinutes > 0 ? (
                     <div className="records-list__stats">
-                      {entry.record.studyMinutes > 0 ? (
-                        <span>
-                          {t("common.study")} {entry.record.studyMinutes}
-                          {t("common.min")}
-                        </span>
-                      ) : null}
-                      {entry.record.unlockedMinutes > 0 ? (
-                        <span>
-                          {t("common.free")} {entry.record.unlockedMinutes}
-                          {t("common.min")}
-                        </span>
-                      ) : null}
+                      <span>
+                        {t("common.free")} {entry.record.unlockedMinutes}
+                        {t("common.min")}
+                      </span>
                     </div>
                   ) : null}
                 </li>

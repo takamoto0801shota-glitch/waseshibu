@@ -130,19 +130,18 @@ export default function BreakPage() {
     }
   }, [loading, appReady, isGuest, user, canUseApp, router]);
 
-  // 勉強中の自由時間は /session。誤って /break に来たら戻す
-  // 経過時間／勉強タイマー稼働中も同様（休憩完了待ちの誤復活で落とさない）
+  // 勉強セッション画面は廃止。勉強中の名残で /break に来たらホームへ戻す
   useEffect(() => {
     if (loading || !appReady) return;
     if (isStudying && studyingStartedAt != null) {
-      router.replace("/session");
+      router.replace("/home");
       return;
     }
     if (
       freeTimeAwaitingContinue &&
       freeTimeContinueMode === "resume-study"
     ) {
-      router.replace("/session");
+      router.replace("/home");
       return;
     }
     if (
@@ -152,7 +151,7 @@ export default function BreakPage() {
       !restFirstSpecialFreeTimeOnly &&
       !restFirstExtensionActive
     ) {
-      router.replace("/session");
+      router.replace("/home");
     }
   }, [
     loading,
@@ -242,10 +241,9 @@ export default function BreakPage() {
 
     openedExtendFromQuery.current = true;
 
-    // 稼働中の勉強中に休憩通知を踏んでも勉強を継続
     const live = useAppStore.getState();
     if (live.isStudying && live.studyingStartedAt != null) {
-      router.replace("/session");
+      router.replace("/home");
       return;
     }
 
@@ -373,7 +371,7 @@ export default function BreakPage() {
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
-  // 勉強セッション側の自由時間タイマーは /session へ（完了待ちは下で左上ホーム）
+  // 勉強セッション側の自由時間タイマーは出さない。ホームへ戻す
   if (
     currentBlock?.type === "reward" &&
     isStudying &&

@@ -99,11 +99,21 @@ export function SessionTimerHost() {
       const target = pathAndSearchFromUrl(data.url);
       if (!target) return;
 
+      if (
+        target.startsWith("/session") ||
+        target.startsWith("/complete") ||
+        target.startsWith("/menu") ||
+        target.startsWith("/study") ||
+        target.startsWith("/records/voyage")
+      ) {
+        router.replace("/home");
+        return;
+      }
+
       if (target.startsWith("/break")) {
         const live = useAppStore.getState();
-        // 稼働中の勉強中に休憩通知を踏んでも勉強画面を維持
         if (live.isStudying && live.studyingStartedAt != null) {
-          router.replace("/session");
+          router.replace("/home");
           return;
         }
         recoverRestFirstFreeTimeAwaitingIfNeeded({

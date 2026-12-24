@@ -168,6 +168,13 @@ export function StudyPickupGauge() {
               </button>
             );
           })}
+          <button
+            type="button"
+            className="pickup-card__tab v4-btn-tap"
+            aria-label={t("studyPickup.memoButton")}
+          >
+            {t("studyPickup.memoButton")}
+          </button>
         </div>
 
         <div className="pickup-card__rows">
@@ -210,35 +217,6 @@ export function StudyPickupGauge() {
                 {t("studyPickup.timeShortLabel")}
               </span>
               <span className="pickup-card__row-value">{booking.clockLabel}</span>
-            </span>
-            <ChevronIcon />
-          </button>
-
-          <button
-            type="button"
-            className="pickup-card__row v4-btn-tap"
-            aria-label={t("studyPickup.memoButton")}
-          >
-            <span className="pickup-card__row-icon" aria-hidden>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M7 4.5h10.5A1.5 1.5 0 0 1 19 6v13.2l-2.2-1.4-2.3 1.4-2.3-1.4-2.2 1.4V6A1.5 1.5 0 0 1 7 4.5z"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M9.2 9h6.2M9.2 12.2h4.4"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-            <span className="pickup-card__row-main">
-              <span className="pickup-card__row-text">
-                {t("studyPickup.memoButton")}
-              </span>
             </span>
             <ChevronIcon />
           </button>

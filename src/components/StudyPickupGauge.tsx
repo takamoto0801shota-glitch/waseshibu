@@ -161,6 +161,10 @@ export function StudyPickupGauge() {
                 aria-pressed={active}
                 className={`pickup-card__tab v4-btn-tap${
                   active ? " pickup-card__tab--active" : ""
+                }${
+                  active && day === "tomorrow"
+                    ? " pickup-card__tab--tomorrow-glow"
+                    : ""
                 }${invalid ? " pickup-card__field--invalid" : ""}`}
               >
                 {t(

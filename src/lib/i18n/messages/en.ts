@@ -197,7 +197,8 @@ export const en: MessageTree = {
     today: "Today",
     startedLine: "{time} {content} started",
     startedFallback: "Study",
-    guestNote: "This stays only while you use this device. Sign in to keep it.",
+    guestNote:
+      "Saved on this device and stays after reload. Sign in to save to the cloud.",
     cosmosBoard: "Cosmos board",
     openCosmosMap: "View solar system",
     cosmosGrowing: "Body you’re growing",

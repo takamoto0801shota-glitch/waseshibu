@@ -194,7 +194,8 @@ export const ja: MessageTree = {
     today: "今日",
     startedLine: "{time} {content} 始めた",
     startedFallback: "勉強",
-    guestNote: "この端末の利用中だけ残ります。ログインすると保存できます。",
+    guestNote:
+      "この端末に保存されます。再読み込みしても残ります。ログインするとクラウドに保存できます。",
     cosmosBoard: "宇宙ボード",
     openCosmosMap: "太陽系を見る",
     cosmosGrowing: "いま育てている天体",

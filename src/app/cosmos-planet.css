@@ -1196,32 +1196,6 @@
   color: rgba(180, 198, 225, 0.72);
 }
 
-.pickup-card__countdown {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  flex-shrink: 0;
-  padding: 0.28rem 0.55rem 0.28rem 0.4rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 200, 120, 0.35);
-  background: rgba(40, 28, 8, 0.45);
-  color: #ffe4a8;
-  box-shadow: 0 0 12px rgba(255, 183, 3, 0.18);
-}
-
-.pickup-card__countdown-icon {
-  display: inline-flex;
-  color: #ffd60a;
-}
-
-.pickup-card__countdown-text {
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .pickup-card__tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1248,51 +1222,11 @@
 }
 
 .pickup-card__tab--active {
-  border-color: rgba(255, 200, 80, 0.95);
-  background: rgba(48, 32, 6, 0.72);
-  color: #ffe566;
-  text-shadow: 0 0 12px rgba(255, 214, 10, 0.45);
-  box-shadow:
-    0 0 0 1px rgba(255, 183, 3, 0.35),
-    0 0 16px rgba(255, 183, 3, 0.4);
-}
-
-.pickup-card__tab--tomorrow-glow {
-  border-color: rgba(255, 200, 80, 0.95);
-  background: rgba(48, 32, 6, 0.72);
-  color: #ffe566;
-  text-shadow: 0 0 14px rgba(255, 214, 10, 0.55);
-  box-shadow:
-    0 0 0 1px rgba(255, 183, 3, 0.35),
-    0 0 18px rgba(255, 183, 3, 0.45),
-    0 0 32px rgba(255, 140, 40, 0.28);
-  animation: pickup-tomorrow-glow 1.8s ease-in-out infinite;
-}
-
-@keyframes pickup-tomorrow-glow {
-  0%,
-  100% {
-    box-shadow:
-      0 0 0 1px rgba(255, 183, 3, 0.3),
-      0 0 14px rgba(255, 183, 3, 0.35),
-      0 0 26px rgba(255, 140, 40, 0.2);
-  }
-  50% {
-    box-shadow:
-      0 0 0 1px rgba(255, 214, 10, 0.55),
-      0 0 22px rgba(255, 183, 3, 0.55),
-      0 0 40px rgba(255, 140, 40, 0.35);
-  }
-}
-
-.pickup-card__tab--filled {
-  border-color: rgba(255, 200, 80, 0.85);
-  background: rgba(48, 32, 6, 0.55);
-  color: #ffe566;
-  text-shadow: 0 0 12px rgba(255, 214, 10, 0.4);
-  box-shadow:
-    0 0 0 1px rgba(255, 183, 3, 0.25),
-    0 0 14px rgba(255, 183, 3, 0.28);
+  border-color: rgba(170, 205, 255, 0.9);
+  background: rgba(18, 36, 64, 0.82);
+  color: #f4f8ff;
+  text-shadow: none;
+  box-shadow: none;
 }
 
 .pickup-card__row--complete {
@@ -1303,23 +1237,23 @@
   margin-inline: 0;
   margin-bottom: 0;
   background: transparent;
-  color: #ffe566;
-  text-shadow: 0 0 10px rgba(255, 214, 10, 0.35);
+  color: #fff;
+  text-shadow: none;
   box-shadow: none;
 }
 
 .pickup-card__row--complete .pickup-card__row-icon,
 .pickup-card__row--complete .pickup-card__chevron {
-  color: #ffd60a;
+  color: rgba(235, 245, 255, 0.92);
 }
 
 .pickup-card__row--complete .pickup-card__row-label {
-  color: rgba(255, 230, 150, 0.78);
+  color: rgba(180, 200, 230, 0.78);
 }
 
 .pickup-card__row--complete .pickup-card__row-value,
 .pickup-card__row--complete .pickup-card__row-text {
-  color: #ffe566;
+  color: #fff;
 }
 
 .pickup-card__field--invalid {

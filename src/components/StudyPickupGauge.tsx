@@ -136,36 +136,8 @@ export function StudyPickupGauge() {
               </svg>
             </span>
             <h2 className="pickup-card__title">{t("studyPickup.chip")}</h2>
-            {!(booking.isBooked && booking.remainingLabel) ? (
-              <p className="pickup-card__motto">{t("studyPickup.cardMotto")}</p>
-            ) : null}
+            <p className="pickup-card__motto">{t("studyPickup.cardMotto")}</p>
           </div>
-
-          {booking.isBooked && booking.remainingLabel ? (
-            <div className="pickup-card__countdown" aria-live="polite">
-              <span className="pickup-card__countdown-icon" aria-hidden>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="8"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                  />
-                  <path
-                    d="M12 8v4.2l2.6 1.6"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <span className="pickup-card__countdown-text">
-                {booking.remainingLabel}
-              </span>
-            </div>
-          ) : null}
         </div>
 
         <div
@@ -187,10 +159,6 @@ export function StudyPickupGauge() {
                 aria-pressed={active}
                 className={`pickup-card__tab v4-btn-tap${
                   active ? " pickup-card__tab--active" : ""
-                }${
-                  active && day === "tomorrow"
-                    ? " pickup-card__tab--tomorrow-glow"
-                    : ""
                 }${invalid ? " pickup-card__field--invalid" : ""}`}
               >
                 {t(

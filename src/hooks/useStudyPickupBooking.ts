@@ -17,7 +17,11 @@ import {
   ensureStudyPickupLadderReadyAfterBook,
   reconcileStudyPickupPushFromStore,
 } from "@/lib/notifications/notificationService";
-import { resolveSuggestedTasks } from "@/lib/studyBookingMemory";
+import {
+  DEFAULT_BOOKING_HOUR,
+  DEFAULT_BOOKING_MINUTE,
+  resolveSuggestedTasks,
+} from "@/lib/studyBookingMemory";
 import {
   formatPickupRemainingMs,
   isReservationPast,
@@ -218,9 +222,10 @@ export function useStudyPickupBooking() {
     return () => window.clearInterval(id);
   }, [dayChoice, hour, minute]);
 
-  const clockLabel = hasTime
-    ? `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
-    : t("studyPickup.timeUnset");
+  const clockLabel =
+    hour != null && minute != null
+      ? `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
+      : `${String(DEFAULT_BOOKING_HOUR).padStart(2, "0")}:${String(DEFAULT_BOOKING_MINUTE).padStart(2, "0")}`;
 
   const contentSummary = firstAfterTaskSummary(studyPickupTasks);
 
@@ -350,7 +355,13 @@ export function useStudyPickupBooking() {
           hour,
           minute,
         }
-      : null;
+      : dayChoice != null
+        ? {
+            targetDate: dateForDay(dayChoice),
+            hour: DEFAULT_BOOKING_HOUR,
+            minute: DEFAULT_BOOKING_MINUTE,
+          }
+        : null;
 
   const commitSchedule = (next: StudyPickupReservation) => {
     setHour(next.hour);

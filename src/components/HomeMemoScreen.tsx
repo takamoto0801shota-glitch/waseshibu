@@ -9,7 +9,9 @@ import {
   createHomeMemoListBlock,
   defaultDueDate,
   loadHomeMemo,
+  memoHtmlToPlainText,
   parseLocalDate,
+  sanitizeMemoHtml,
   saveHomeMemo,
   type HomeMemoBlock,
   type HomeMemoDueBlock,
@@ -58,20 +60,53 @@ function toDateValue(year: number, month: number, day: number): string {
   return `${year}-${pad(month + 1)}-${pad(day)}`;
 }
 
+function editorIsEmpty(html: string): boolean {
+  return memoHtmlToPlainText(html).trim() === "";
+}
+
+function selectionInside(node: Node | null): boolean {
+  if (!node) return false;
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return false;
+  return node.contains(selection.anchorNode);
+}
+
+function saveSelection(root: HTMLElement | null): Range | null {
+  if (!root || !selectionInside(root)) return null;
+  return window.getSelection()?.getRangeAt(0).cloneRange() ?? null;
+}
+
+function restoreSelection(range: Range | null): void {
+  if (!range) return;
+  const selection = window.getSelection();
+  if (!selection) return;
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function applyBoldToSelection(): boolean {
+  document.execCommand("styleWithCSS", false, "false");
+  return document.execCommand("bold");
+}
+
 export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   const { t, locale } = useTranslation();
   const [mounted, setMounted] = useState(false);
-  const [text, setText] = useState("");
+  const [html, setHtml] = useState("");
   const [blocks, setBlocks] = useState<HomeMemoBlock[]>([]);
   const [tool, setTool] = useState<MemoTool>("write");
+  const [boldOn, setBoldOn] = useState(false);
   const [calendarTarget, setCalendarTarget] = useState<string | "new" | null>(
     null
   );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);
+  const editorRef = useRef<HTMLDivElement | null>(null);
   const drawingRef = useRef<string | null>(null);
   const textRef = useRef("");
+  const htmlRef = useRef("");
   const blocksRef = useRef<HomeMemoBlock[]>([]);
+  const savedRangeRef = useRef<Range | null>(null);
   const drawingActiveRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -83,12 +118,33 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     if (!open) return;
     const memo = loadHomeMemo();
     textRef.current = memo.text;
+    htmlRef.current = memo.html;
     drawingRef.current = memo.drawing;
     blocksRef.current = memo.blocks;
-    setText(memo.text);
+    setHtml(memo.html);
     setBlocks(memo.blocks);
     setTool("write");
+    setBoldOn(false);
     setCalendarTarget(null);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.innerHTML = htmlRef.current;
+  }, [open, mounted]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onSelectionChange = () => {
+      const page = pageRef.current;
+      if (!page || !selectionInside(page)) return;
+      savedRangeRef.current = saveSelection(page);
+      setBoldOn(document.queryCommandState("bold"));
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () => document.removeEventListener("selectionchange", onSelectionChange);
   }, [open]);
 
   useEffect(() => {
@@ -118,9 +174,45 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   const persist = () => {
     saveHomeMemo({
       text: textRef.current,
+      html: htmlRef.current,
       drawing: drawingRef.current,
       blocks: blocksRef.current,
     });
+  };
+
+  const syncEditor = () => {
+    const editor = editorRef.current;
+    const nextHtml = sanitizeMemoHtml(editor?.innerHTML ?? htmlRef.current);
+    htmlRef.current = nextHtml;
+    textRef.current = memoHtmlToPlainText(nextHtml);
+    setHtml(nextHtml);
+    persist();
+  };
+
+  const toggleBold = () => {
+    emitTapFeedback("study");
+    setTool("write");
+    const page = pageRef.current;
+    const editor = editorRef.current;
+    const active = document.activeElement;
+    const target =
+      active instanceof HTMLElement &&
+      page?.contains(active) &&
+      active.isContentEditable
+        ? active
+        : editor;
+    target?.focus();
+    restoreSelection(savedRangeRef.current);
+    applyBoldToSelection();
+    setBoldOn(document.queryCommandState("bold"));
+    if (target === editor || target?.classList.contains("home-memo__text")) {
+      syncEditor();
+      return;
+    }
+    const listInput = target?.closest(".home-memo__list-input");
+    if (listInput instanceof HTMLElement) {
+      listInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   };
 
   const updateBlocks = (next: HomeMemoBlock[]) => {
@@ -289,6 +381,21 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
           >
             {t("studyPickup.memoDrawTool")}
           </button>
+          <button
+            type="button"
+            className={`home-memo__tool home-memo__tool--bold v4-btn-tap${
+              boldOn ? " home-memo__tool--active" : ""
+            }`}
+            aria-pressed={boldOn}
+            aria-label={t("studyPickup.memoBoldAria")}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              savedRangeRef.current = saveSelection(pageRef.current);
+            }}
+            onClick={toggleBold}
+          >
+            {t("studyPickup.memoBoldTool")}
+          </button>
         </div>
         <button
           type="button"
@@ -320,18 +427,24 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
         </button>
       </div>
       <div className="home-memo__page" ref={pageRef}>
-        <textarea
-          className="home-memo__text"
-          value={text}
-          onChange={(event) => {
-            const next = event.target.value;
-            textRef.current = next;
-            setText(next);
-            persist();
-          }}
-          placeholder={t("studyPickup.memoPlaceholder")}
+        <div
+          ref={editorRef}
+          className={`home-memo__text${
+            editorIsEmpty(html) ? " home-memo__text--empty" : ""
+          }`}
+          contentEditable={tool !== "draw"}
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
           aria-label={t("studyPickup.memoTextAria")}
-          readOnly={tool === "draw"}
+          data-placeholder={t("studyPickup.memoPlaceholder")}
+          onInput={syncEditor}
+          onBlur={syncEditor}
+          onPaste={(event) => {
+            event.preventDefault();
+            const pasted = event.clipboardData.getData("text/plain");
+            document.execCommand("insertText", false, pasted);
+          }}
         />
         <div
           className={`home-memo__blocks${
@@ -396,6 +509,50 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   return createPortal(screen, document.body);
 }
 
+function MemoListItem({
+  value,
+  placeholder,
+  ariaLabel,
+  onChange,
+}: {
+  value: string;
+  placeholder: string;
+  ariaLabel: string;
+  onChange: (next: string) => void;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || document.activeElement === node) return;
+    const next = sanitizeMemoHtml(value, true);
+    if (node.innerHTML !== next) node.innerHTML = next;
+  }, [value]);
+
+  return (
+    <div
+      ref={ref}
+      className={`home-memo__list-input${
+        editorIsEmpty(value) ? " home-memo__list-input--empty" : ""
+      }`}
+      contentEditable
+      suppressContentEditableWarning
+      role="textbox"
+      aria-label={ariaLabel}
+      data-placeholder={placeholder}
+      onInput={() => onChange(sanitizeMemoHtml(ref.current?.innerHTML ?? "", true))}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.preventDefault();
+      }}
+      onPaste={(event) => {
+        event.preventDefault();
+        const pasted = event.clipboardData.getData("text/plain").replace(/\n/g, "");
+        document.execCommand("insertText", false, pasted);
+      }}
+    />
+  );
+}
+
 function MemoList({
   block,
   onChange,
@@ -414,14 +571,13 @@ function MemoList({
             <span className="home-memo__bullet" aria-hidden>
               ・
             </span>
-            <input
-              className="home-memo__list-input"
+            <MemoListItem
               value={item}
               placeholder={t("studyPickup.memoListItemPlaceholder")}
-              aria-label={t("studyPickup.memoListItemAria", { n: index + 1 })}
-              onChange={(event) => {
+              ariaLabel={t("studyPickup.memoListItemAria", { n: index + 1 })}
+              onChange={(next) => {
                 const items = [...block.items];
-                items[index] = event.target.value;
+                items[index] = next;
                 onChange({ ...block, items });
               }}
             />

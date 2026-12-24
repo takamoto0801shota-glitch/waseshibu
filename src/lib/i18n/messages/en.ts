@@ -235,6 +235,8 @@ export const en: MessageTree = {
     memoToolsAria: "Choose how to write",
     memoWriteTool: "Text",
     memoDrawTool: "Draw",
+    memoBoldTool: "B",
+    memoBoldAria: "Bold the selected text, or the text you type next",
     memoClose: "Close",
     memoAddAria: "Things to add to the memo",
     memoAddList: "List",

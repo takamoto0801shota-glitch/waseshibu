@@ -3843,6 +3843,14 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
   color: #f4f8ff;
 }
 
+.home-memo__tool--bold {
+  min-width: 2.2rem;
+  padding-left: 0.55rem;
+  padding-right: 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
 .home-memo__hint {
   margin: 0.55rem 0.15rem 0.45rem;
   font-size: 0.78rem;
@@ -3892,7 +3900,7 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
   width: 100%;
   min-height: 8rem;
   height: auto;
-  resize: none;
+  overflow: auto;
   border: 0;
   outline: none;
   padding: 1rem 1rem 1.2rem;
@@ -3901,6 +3909,8 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
   font-size: 1.02rem;
   line-height: 1.7;
   font-family: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .home-memo__page:has(.home-memo__list-block) .home-memo__text {
@@ -3909,8 +3919,18 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
   min-height: 6.4rem;
 }
 
-.home-memo__text::placeholder {
+.home-memo__text--empty::before,
+.home-memo__list-input--empty::before {
+  content: attr(data-placeholder);
   color: rgba(70, 88, 120, 0.55);
+  pointer-events: none;
+}
+
+.home-memo__text b,
+.home-memo__text strong,
+.home-memo__list-input b,
+.home-memo__list-input strong {
+  font-weight: 800;
 }
 
 .home-memo__canvas {
@@ -4015,6 +4035,7 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
 .home-memo__list-input {
   width: 100%;
   min-width: 0;
+  min-height: 1.5rem;
   border: 0;
   background: transparent;
   color: #1b2a4a;
@@ -4023,6 +4044,8 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
   line-height: 1.5;
   padding: 0.1rem 0;
   outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .home-memo__item-remove {

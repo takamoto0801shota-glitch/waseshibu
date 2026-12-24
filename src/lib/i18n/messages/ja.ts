@@ -232,6 +232,8 @@ export const ja: MessageTree = {
     memoToolsAria: "書く方法を選ぶ",
     memoWriteTool: "文字",
     memoDrawTool: "手書き",
+    memoBoldTool: "B",
+    memoBoldAria: "選んだ文字、またはこれから書く文字を太字にする",
     memoClose: "閉じる",
     memoAddAria: "メモに足すもの",
     memoAddList: "箇条書き",

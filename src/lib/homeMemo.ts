@@ -24,11 +24,12 @@ export type HomeMemoBlock = HomeMemoListBlock | HomeMemoDueBlock;
 
 export type HomeMemo = {
   text: string;
+  html: string;
   drawing: string | null;
   blocks: HomeMemoBlock[];
 };
 
-const EMPTY_MEMO: HomeMemo = { text: "", drawing: null, blocks: [] };
+const EMPTY_MEMO: HomeMemo = { text: "", html: "", drawing: null, blocks: [] };
 const MAX_BLOCKS = 20;
 const MAX_LIST_ITEMS = 40;
 
@@ -54,6 +55,102 @@ function clampPercent(value: unknown, fallback: number): number {
   return Math.min(96, Math.max(0, value));
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function plainTextToMemoHtml(text: string): string {
+  return escapeHtml(text).replace(/\n/g, "<br>");
+}
+
+export function memoHtmlToPlainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(div|p)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/\n+$/g, "");
+}
+
+function isBoldStyle(style: string): boolean {
+  return /(?:^|;)\s*font-weight\s*:\s*(bold|[6-9]00)\s*(?:;|$)/i.test(style);
+}
+
+function unwrapElement(element: Element): void {
+  const parent = element.parentNode;
+  if (!parent) return;
+  while (element.firstChild) parent.insertBefore(element.firstChild, element);
+  parent.removeChild(element);
+}
+
+function sanitizeNode(node: Node, inline: boolean): void {
+  const children = [...node.childNodes];
+  for (const child of children) {
+    if (child.nodeType === Node.TEXT_NODE) continue;
+    if (child.nodeType !== Node.ELEMENT_NODE) {
+      child.parentNode?.removeChild(child);
+      continue;
+    }
+    const element = child as HTMLElement;
+    const tag = element.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE") {
+      element.remove();
+      continue;
+    }
+    sanitizeNode(element, inline);
+    if (tag === "B" || tag === "STRONG") {
+      for (const attr of [...element.attributes]) element.removeAttribute(attr.name);
+      continue;
+    }
+    if (!inline && (tag === "BR" || tag === "DIV" || tag === "P")) {
+      for (const attr of [...element.attributes]) element.removeAttribute(attr.name);
+      continue;
+    }
+    if (tag === "SPAN" && isBoldStyle(element.getAttribute("style") ?? "")) {
+      const bold = element.ownerDocument.createElement("b");
+      while (element.firstChild) bold.appendChild(element.firstChild);
+      element.replaceWith(bold);
+      continue;
+    }
+    unwrapElement(element);
+  }
+}
+
+export function sanitizeMemoHtml(raw: string, inline = false): string {
+  if (typeof DOMParser === "undefined") {
+    return inline
+      ? escapeHtml(memoHtmlToPlainText(raw).replace(/\n/g, ""))
+      : plainTextToMemoHtml(memoHtmlToPlainText(raw));
+  }
+  const doc = new DOMParser().parseFromString(raw, "text/html");
+  const root = doc.body;
+  sanitizeNode(root, inline);
+  const html = root.innerHTML.replace(/^(<br\s*\/?>)+|(<br\s*\/?>)+$/gi, "");
+  if (inline) return html.replace(/<br\s*\/?>/gi, "");
+  return html;
+}
+
+function normalizeMemoBody(text: unknown, html: unknown): { text: string; html: string } {
+  const plain = typeof text === "string" ? text : "";
+  const source =
+    typeof html === "string" && html.trim()
+      ? html
+      : plainTextToMemoHtml(plain);
+  const clean = sanitizeMemoHtml(source);
+  return {
+    html: clean,
+    text: memoHtmlToPlainText(clean) || plain,
+  };
+}
+
 function newBlockId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -69,6 +166,7 @@ function normalizeBlock(raw: unknown): HomeMemoBlock | null {
     const items = Array.isArray(row.items)
       ? row.items
           .filter((item): item is string => typeof item === "string")
+          .map((item) => sanitizeMemoHtml(item, true))
           .slice(0, MAX_LIST_ITEMS)
       : [];
     return { id, type: "list", items: items.length > 0 ? items : [""] };
@@ -128,8 +226,10 @@ export function normalizeHomeMemo(raw: unknown): HomeMemo {
         .filter((block): block is HomeMemoBlock => block != null)
         .slice(0, MAX_BLOCKS)
     : [];
+  const body = normalizeMemoBody(row.text, row.html);
   return {
-    text: typeof row.text === "string" ? row.text : "",
+    text: body.text,
+    html: body.html,
     drawing: isDrawingDataUrl(row.drawing) ? row.drawing : null,
     blocks,
   };

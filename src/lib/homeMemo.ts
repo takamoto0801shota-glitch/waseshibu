@@ -16,6 +16,8 @@ export type HomeMemoDueBlock = {
   type: "due";
   title: string;
   dueAt: string;
+  x: number;
+  y: number;
 };
 
 export type HomeMemoBlock = HomeMemoListBlock | HomeMemoDueBlock;
@@ -47,6 +49,11 @@ function isDueAt(value: unknown): value is string {
   return typeof value === "string" && toDueDate(value) != null;
 }
 
+function clampPercent(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(96, Math.max(0, value));
+}
+
 function newBlockId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -72,6 +79,8 @@ function normalizeBlock(raw: unknown): HomeMemoBlock | null {
       type: "due",
       title: typeof row.title === "string" ? row.title : "",
       dueAt: toDueDate(row.dueAt) ?? row.dueAt,
+      x: clampPercent(row.x, 58),
+      y: clampPercent(row.y, 62),
     };
   }
   return null;
@@ -96,8 +105,18 @@ export function createHomeMemoListBlock(): HomeMemoListBlock {
   return { id: newBlockId(), type: "list", items: [""] };
 }
 
-export function createHomeMemoDueBlock(dueAt = defaultDueDate()): HomeMemoDueBlock {
-  return { id: newBlockId(), type: "due", title: "", dueAt };
+export function createHomeMemoDueBlock(
+  dueAt = defaultDueDate(),
+  position?: { x: number; y: number }
+): HomeMemoDueBlock {
+  return {
+    id: newBlockId(),
+    type: "due",
+    title: "",
+    dueAt,
+    x: clampPercent(position?.x, 58),
+    y: clampPercent(position?.y, 62),
+  };
 }
 
 export function normalizeHomeMemo(raw: unknown): HomeMemo {

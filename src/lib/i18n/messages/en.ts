@@ -244,7 +244,7 @@ export const en: MessageTree = {
     memoListAddItem: "Add item",
     memoListRemoveItem: "Remove item {n}",
     memoDueSeal: "By {day}",
-    memoDuePickAria: "By {day}. Choose the date again",
+    memoDuePickAria: "By {day}. Drag to place, tap to choose the date again",
     memoDueRemove: "Remove this due sticker",
     memoCalendarTitle: "Pick a date",
     memoCalendarPrev: "Previous month",

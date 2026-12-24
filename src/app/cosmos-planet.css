@@ -3903,8 +3903,7 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
   font-family: inherit;
 }
 
-.home-memo__page:has(.home-memo__list-block) .home-memo__text,
-.home-memo__page:has(.home-memo__seal) .home-memo__text {
+.home-memo__page:has(.home-memo__list-block) .home-memo__text {
   flex: 0 0 auto;
   height: 6.4rem;
   min-height: 6.4rem;
@@ -3953,13 +3952,26 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
   pointer-events: none;
 }
 
-.home-memo__list-block,
-.home-memo__seal-wrap {
+.home-memo__list-block {
   pointer-events: auto;
 }
 
-.home-memo__blocks--draw .home-memo__list-block,
-.home-memo__blocks--draw .home-memo__seal-wrap {
+.home-memo__blocks--draw .home-memo__list-block {
+  pointer-events: none;
+}
+
+.home-memo__seals {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.home-memo__seals--draw {
+  pointer-events: none;
+}
+
+.home-memo__seals--draw .home-memo__seal-wrap {
   pointer-events: none;
 }
 
@@ -4031,27 +4043,38 @@ button.cosmos-map-body--locked:not(.cosmos-map-body--complete).cosmos-map-body--
 }
 
 .home-memo__seal-wrap {
+  position: absolute;
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  align-self: flex-start;
+  gap: 0.15rem;
+  pointer-events: auto;
+  touch-action: none;
 }
 
 .home-memo__seal {
   appearance: none;
-  width: 3.35rem;
-  height: 3.35rem;
-  border: 0;
-  border-radius: 999px;
-  background: #d62828;
+  min-width: 4.55rem;
+  height: 1.9rem;
+  padding: 0 0.62rem;
+  border: 1.5px solid rgba(255, 232, 220, 0.72);
+  border-radius: 0.28rem;
+  background:
+    linear-gradient(180deg, #ef3b32 0%, #c4161c 100%);
   color: #fff8f4;
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  box-shadow: 0 3px 8px rgba(120, 16, 16, 0.28);
-  cursor: pointer;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  box-shadow:
+    0 6px 14px rgba(110, 12, 16, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transform: rotate(-7deg);
+  cursor: grab;
   -webkit-tap-highlight-color: transparent;
+}
+
+.home-memo__seal:active {
+  cursor: grabbing;
 }
 
 .home-memo__seal-remove {

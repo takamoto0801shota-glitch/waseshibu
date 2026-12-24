@@ -68,6 +68,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     null
   );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
   const drawingRef = useRef<string | null>(null);
   const textRef = useRef("");
   const blocksRef = useRef<HomeMemoBlock[]>([]);
@@ -158,7 +159,14 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
 
   const pickDate = (dueAt: string) => {
     if (calendarTarget === "new") {
-      updateBlocks([...blocksRef.current, createHomeMemoDueBlock(dueAt)]);
+      const dueCount = blocksRef.current.filter((block) => block.type === "due").length;
+      updateBlocks([
+        ...blocksRef.current,
+        createHomeMemoDueBlock(dueAt, {
+          x: 54 + (dueCount % 3) * 4,
+          y: 58 + (dueCount % 4) * 5,
+        }),
+      ]);
     } else if (calendarTarget) {
       const current = blocksRef.current.find((block) => block.id === calendarTarget);
       if (current?.type === "due") {
@@ -311,7 +319,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
           {t("studyPickup.memoAddDue")}
         </button>
       </div>
-      <div className="home-memo__page">
+      <div className="home-memo__page" ref={pageRef}>
         <textarea
           className="home-memo__text"
           value={text}
@@ -330,26 +338,37 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
             tool === "draw" ? " home-memo__blocks--draw" : ""
           }`}
         >
-          {blocks.map((block) =>
-            block.type === "list" ? (
+          {blocks
+            .filter((block): block is HomeMemoListBlock => block.type === "list")
+            .map((block) => (
               <MemoList
                 key={block.id}
                 block={block}
                 onChange={(next) => replaceBlock(block.id, next)}
                 onRemove={() => removeBlock(block.id)}
               />
-            ) : (
+            ))}
+        </div>
+        <div
+          className={`home-memo__seals${
+            tool === "draw" ? " home-memo__seals--draw" : ""
+          }`}
+        >
+          {blocks
+            .filter((block): block is HomeMemoDueBlock => block.type === "due")
+            .map((block) => (
               <MemoDueSeal
                 key={block.id}
                 block={block}
+                pageRef={pageRef}
+                onMove={(x, y) => replaceBlock(block.id, { ...block, x, y })}
                 onPick={() => {
                   emitTapFeedback("study");
                   setCalendarTarget(block.id);
                 }}
                 onRemove={() => removeBlock(block.id)}
               />
-            )
-          )}
+            ))}
         </div>
         <canvas
           ref={canvasRef}
@@ -437,23 +456,90 @@ function MemoList({
 
 function MemoDueSeal({
   block,
+  pageRef,
+  onMove,
   onPick,
   onRemove,
 }: {
   block: HomeMemoDueBlock;
+  pageRef: { current: HTMLDivElement | null };
+  onMove: (x: number, y: number) => void;
   onPick: () => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
   const date = parseLocalDate(block.dueAt);
   const day = date ? date.getDate() : "";
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
+
+  const clamp = (value: number, max: number) =>
+    Math.min(Math.max(0, max), Math.max(0, value));
+
   return (
-    <div className="home-memo__seal-wrap">
+    <div
+      className="home-memo__seal-wrap"
+      data-memo-due={block.id}
+      style={{ left: `${block.x}%`, top: `${block.y}%` }}
+    >
       <button
         type="button"
         className="home-memo__seal v4-btn-tap"
         aria-label={t("studyPickup.memoDuePickAria", { day })}
-        onClick={onPick}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          dragRef.current = {
+            pointerId: event.pointerId,
+            startX: event.clientX,
+            startY: event.clientY,
+            originX: block.x,
+            originY: block.y,
+            moved: false,
+          };
+        }}
+        onPointerMove={(event) => {
+          const drag = dragRef.current;
+          const page = pageRef.current;
+          if (!drag || drag.pointerId !== event.pointerId || !page) return;
+          const dx = event.clientX - drag.startX;
+          const dy = event.clientY - drag.startY;
+          if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+          drag.moved = true;
+          const rect = page.getBoundingClientRect();
+          const wrap = page.querySelector<HTMLElement>(
+            `[data-memo-due="${block.id}"]`
+          );
+          const maxX = wrap
+            ? ((rect.width - wrap.offsetWidth) / rect.width) * 100
+            : 92;
+          const maxY = wrap
+            ? ((rect.height - wrap.offsetHeight) / rect.height) * 100
+            : 92;
+          onMove(
+            clamp(drag.originX + (dx / rect.width) * 100, maxX),
+            clamp(drag.originY + (dy / rect.height) * 100, maxY)
+          );
+        }}
+        onPointerUp={(event) => {
+          const drag = dragRef.current;
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+          const moved = drag.moved;
+          dragRef.current = null;
+          if (!moved) onPick();
+        }}
+        onPointerCancel={() => {
+          dragRef.current = null;
+        }}
       >
         {t("studyPickup.memoDueSeal", { day })}
       </button>

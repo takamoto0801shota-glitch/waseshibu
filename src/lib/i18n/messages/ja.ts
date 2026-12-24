@@ -241,7 +241,7 @@ export const ja: MessageTree = {
     memoListAddItem: "項目を足す",
     memoListRemoveItem: "項目 {n} を消す",
     memoDueSeal: "{day}日まで",
-    memoDuePickAria: "{day}日まで。日付を選び直す",
+    memoDuePickAria: "{day}日まで。動かして置き、押すと日付を選び直す",
     memoDueRemove: "この期限を消す",
     memoCalendarTitle: "日付を選ぶ",
     memoCalendarPrev: "前の月",

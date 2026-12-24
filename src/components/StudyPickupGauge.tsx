@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { HomeMemoScreen } from "@/components/HomeMemoScreen";
 import { StudyPickupContentSheet } from "@/components/StudyPickupContentSheet";
 import { StudyPickupScheduleSheet } from "@/components/StudyPickupScheduleSheet";
 import { useAuth } from "@/components/AuthProvider";
@@ -40,7 +39,6 @@ export function StudyPickupGauge() {
   const { user, isGuest } = useAuth();
   const booking = useStudyPickupBooking();
   const [canPromiseNotify, setCanPromiseNotify] = useState(false);
-  const [memoOpen, setMemoOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,13 +90,13 @@ export function StudyPickupGauge() {
 
   let note: string | null = t("studyPickup.notifyUnavailable");
   if (booking.showMinBreakHint) {
-    note = t("break.minDurationHint");
+    note = t("studyPickup.minLeadHint");
   } else if (incompleteLines.length > 0) {
     note = incompleteLines.join("\n");
   } else if (canPromiseNotify) {
     note = t("studyPickup.notifyHint");
   } else if (isGuest || !user) {
-    note = null;
+    note = t("studyPickup.notifyGuest");
   } else {
     note = t("studyPickup.notifyUnavailable");
   }
@@ -175,14 +173,6 @@ export function StudyPickupGauge() {
               </button>
             );
           })}
-          <button
-            type="button"
-            className="pickup-card__tab v4-btn-tap"
-            aria-label={t("studyPickup.memoOpenAria")}
-            onClick={() => setMemoOpen(true)}
-          >
-            {t("studyPickup.memoButton")}
-          </button>
         </div>
 
         <div className="pickup-card__rows">
@@ -190,7 +180,7 @@ export function StudyPickupGauge() {
             type="button"
             tabIndex={0}
             className={`pickup-card__row v4-btn-tap${
-              booking.hasTime ? " pickup-card__row--complete" : ""
+              booking.timeConfirmed ? " pickup-card__row--complete" : ""
             }${
               booking.showIncomplete && booking.incomplete.includes("time")
                 ? " pickup-card__field--invalid"
@@ -288,12 +278,6 @@ export function StudyPickupGauge() {
           </button>
         )}
 
-        {booking.showMinBreakHint ? (
-          <p className="mt-2 text-center text-[0.7rem] font-medium leading-snug text-muted/70">
-            {t("break.minDurationHint")}
-          </p>
-        ) : null}
-
         {note ? (
           <p className="pickup-card__note whitespace-pre-line">{note}</p>
         ) : null}
@@ -344,7 +328,6 @@ export function StudyPickupGauge() {
           booking.setShowIncomplete(false);
         }}
       />
-      <HomeMemoScreen open={memoOpen} onClose={() => setMemoOpen(false)} />
     </>
   );
 }

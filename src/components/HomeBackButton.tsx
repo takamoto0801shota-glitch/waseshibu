@@ -71,6 +71,11 @@ export function HomeBackButton() {
   const [pressed, setPressed] = useState(false);
   const [queued, setQueued] = useState(false);
   const [navigating, setNavigating] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const sessionTimerRunning = useSessionTimerRunning();
 
   const preparing = loading || !hydrateComplete;
@@ -112,7 +117,7 @@ export function HomeBackButton() {
     return () => window.clearTimeout(id);
   }, [pressed]);
 
-  if (hidden) return null;
+  if (!mounted || hidden) return null;
 
   const saveThenGoHome = () => {
     if (STUDY_SAVE_PATHS.some((p) => pathname === p || pathname?.startsWith(p))) {

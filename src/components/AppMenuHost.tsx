@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { HomeMemoScreen } from "@/components/HomeMemoScreen";
 import { useTranslation } from "@/components/LocaleProvider";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 
@@ -56,6 +57,7 @@ export function AppMenuHost() {
   const menuId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
   const [triggerPressed, setTriggerPressed] = useState(false);
   const [itemPressed, setItemPressed] = useState<string | null>(null);
 
@@ -113,6 +115,13 @@ export function AppMenuHost() {
     },
   ];
 
+  const openMemo = () => {
+    emitTapFeedback("light");
+    setItemPressed("memo");
+    setOpen(false);
+    setMemoOpen(true);
+  };
+
   const pressTrigger = () => {
     emitTapFeedback("light");
     setTriggerPressed(true);
@@ -161,8 +170,19 @@ export function AppMenuHost() {
               {item.label}
             </Link>
           ))}
+          <button
+            type="button"
+            role="menuitem"
+            className={`app-menu__item v4-btn-tap${
+              itemPressed === "memo" ? " app-menu__item--pressed" : ""
+            }`}
+            onClick={openMemo}
+          >
+            {t("common.memo")}
+          </button>
         </div>
       ) : null}
+      <HomeMemoScreen open={memoOpen} onClose={() => setMemoOpen(false)} />
     </div>
   );
 }

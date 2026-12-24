@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Noto_Sans_JP, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
 import { Suspense } from "react";
@@ -61,18 +62,22 @@ export const viewport: Viewport = {
   themeColor: "#0a1424",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const { url, anonKey } = getSupabaseConfig();
+  const cookieStore = await cookies();
+  const initialGuest = cookieStore.get("astrofocus_guest")?.value === "1";
+  const initialLocale =
+    cookieStore.get("astrofocus_locale")?.value === "en" ? "en" : "ja";
 
   return (
     <html
-      lang="ja"
+      lang={initialLocale}
       className={`${notoSansJp.variable} ${spaceGrotesk.variable}`}
       suppressHydrationWarning
     >
-      <body className={notoSansJp.className}>
+      <body className={notoSansJp.className} suppressHydrationWarning>
         <Script
           id="af-early-boot-recovery"
           strategy="beforeInteractive"
@@ -85,9 +90,13 @@ export default function RootLayout({
         />
         <ViewportRootFont />
         <ViewportAppHeight />
-        <LocaleProvider>
+        <LocaleProvider initialLocale={initialLocale}>
           <ClientBootRecovery />
-          <AuthProvider supabaseUrl={url} supabaseAnonKey={anonKey}>
+          <AuthProvider
+            supabaseUrl={url}
+            supabaseAnonKey={anonKey}
+            initialGuest={initialGuest}
+          >
             <V4FeedbackHost />
             <SessionTimerHost />
             <NotificationHost />

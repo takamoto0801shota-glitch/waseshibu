@@ -2436,6 +2436,47 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   margin-bottom: 0.372rem;
 }
 
+/* ホーム：「始めた」直後の着地。予約カードの上に今日の開始だけ出す */
+.home-started-ack {
+  width: 100%;
+  padding: 0.75rem 0.95rem 0.8rem;
+  border-radius: 1.1rem;
+  border: 1px solid rgba(160, 220, 190, 0.28);
+  background: rgba(12, 28, 28, 0.55);
+}
+
+.home-started-ack__title {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(186, 230, 200, 0.92);
+}
+
+.home-started-ack__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.home-started-ack__line {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: rgba(236, 246, 255, 0.96);
+}
+
+.home-started-ack__more {
+  margin: 0.3rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(190, 210, 230, 0.78);
+}
+
 /* ホーム：今日の記録（モック比率） */
 .home-today-records {
   width: 100%;
@@ -3712,6 +3753,10 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
 
 .app-menu__item {
   display: block;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: transparent;
   padding: 0.75rem 0.9rem;
   border-radius: 0.75rem;
   color: color-mix(in srgb, var(--text-main) 92%, transparent);
@@ -3719,6 +3764,7 @@ html[data-af-display="standalone"] .home-shell.cosmos-navy-bg {
   font-weight: 700;
   text-decoration: none;
   text-align: left;
+  cursor: pointer;
   transition: transform 0.12s ease, background 0.15s, color 0.15s;
 }
 

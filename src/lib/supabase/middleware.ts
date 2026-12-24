@@ -53,6 +53,10 @@ export async function updateSession(request: NextRequest) {
       if (isApiPath(pathname)) {
         return NextResponse.next({ request });
       }
+      // ゲストは Supabase なしでもアプリ本体へ入れる
+      if (isGuestRequest(request)) {
+        return NextResponse.next({ request });
+      }
       const redirectUrl = request.nextUrl.clone();
       redirectUrl.pathname = "/login";
       redirectUrl.searchParams.set("error", "config");

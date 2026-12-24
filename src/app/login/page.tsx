@@ -27,6 +27,11 @@ export default function LoginPage() {
     appName: string | null;
   }>({ isInApp: false, appName: null });
   const [urlCopied, setUrlCopied] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setInAppBrowser(detectInAppBrowser());
@@ -60,7 +65,7 @@ export default function LoginPage() {
     router.replace("/home");
   };
 
-  if (loading || (user && !hydrateComplete)) {
+  if (!mounted || loading || (user && !hydrateComplete)) {
     return (
       <LoginShell>
         <p className="text-sm text-muted">{t("common.loading")}</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { getServiceWorkerUrl } from "@/lib/swUrl";
+import { isServerPushAllowed } from "@/lib/push/serverPushAccess";
 import { collectLadderCoveredDedupeKeys } from "@/lib/push/ladderBatchCoverage";
 import {
   PUSH_TRUST_TTL_MS,
@@ -233,7 +234,7 @@ async function unsubscribeQuietly(
     /* ignore */
   }
   // サーバ側の死んだ行も掃除（失敗しても無視）
-  if (endpoint) {
+  if (endpoint && isServerPushAllowed()) {
     try {
       await fetch("/api/push/subscribe", {
         method: "DELETE",
@@ -250,6 +251,7 @@ async function unsubscribeQuietly(
 async function validateSubscriptionOnServer(
   subscription: PushSubscription
 ): Promise<"alive" | "gone" | "unknown"> {
+  if (!isServerPushAllowed()) return "unknown";
   const json = subscription.toJSON();
   const endpoint = json.endpoint;
   if (!endpoint || !json.keys?.p256dh || !json.keys?.auth) return "gone";
@@ -364,6 +366,7 @@ async function refreshPushSubscriptionTrust(
 export async function recoverPushDeliveryOnForeground(
   options?: { forceRefresh?: boolean }
 ): Promise<PushSubscription | null> {
+  if (!isServerPushAllowed()) return null;
   if (!isWebPushSupported()) return null;
   if (Notification.permission !== "granted") return null;
 
@@ -430,6 +433,7 @@ export async function recoverPushDeliveryOnForeground(
 }
 
 export async function ensurePushSubscription(): Promise<PushSubscription | null> {
+  if (!isServerPushAllowed()) return null;
   if (!isWebPushSupported()) return null;
   if (Notification.permission !== "granted") return null;
 
@@ -520,6 +524,9 @@ export async function ensurePushSubscription(): Promise<PushSubscription | null>
 async function persistSubscription(
   subscription: PushSubscription
 ): Promise<void> {
+  if (!isServerPushAllowed()) {
+    throw new Error("push subscribe skipped: no signed-in session");
+  }
   const json = subscription.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
     throw new Error("push subscribe failed: incomplete subscription keys");
@@ -662,6 +669,7 @@ export async function scheduleServerPush(
   },
   fenceOptions?: ScheduleFenceOptions
 ): Promise<boolean> {
+  if (!isServerPushAllowed()) return false;
   const startedAtMs = Date.now();
   try {
     const fence = isFencedPushGroup(input.groupKey)
@@ -739,6 +747,15 @@ export async function scheduleServerPushBatch(
       ok: true,
       okCount: 0,
       total: 0,
+      okDedupeKeys: [],
+      coveredDedupeKeys: [],
+    };
+  }
+  if (!isServerPushAllowed()) {
+    return {
+      ok: false,
+      okCount: 0,
+      total: items.length,
       okDedupeKeys: [],
       coveredDedupeKeys: [],
     };
@@ -1132,6 +1149,7 @@ async function cancelServerPushRequest(body: {
   /** true なら pending/cancelled を DELETE（積み上げない） */
   purge?: boolean;
 }): Promise<boolean> {
+  if (!isServerPushAllowed()) return true;
   const { groupKey, reason } = body;
   const useFence = body.fence !== false;
   const purge = body.purge === true;
@@ -1229,6 +1247,7 @@ export function schedulePostCancelSweep(
   options?: { purge?: boolean }
 ): void {
   if (typeof window === "undefined") return;
+  if (!isServerPushAllowed()) return;
   const purge = options?.purge === true;
   for (const delay of delaysMs) {
     window.setTimeout(() => {
@@ -1242,6 +1261,7 @@ export function schedulePostCancelSweep(
 export async function cancelAllServerPushGroups(
   reason = "cancel-all"
 ): Promise<boolean> {
+  if (!isServerPushAllowed()) return true;
   markGroupCancelled("*");
   try {
     const res = await fetch("/api/push/cancel", {
@@ -1275,6 +1295,9 @@ export async function sendTestPush(): Promise<{
   ok: boolean;
   error?: string;
 }> {
+  if (!isServerPushAllowed()) {
+    return { ok: false, error: "signed_in_required" };
+  }
   try {
     const res = await fetch("/api/push/test", {
       method: "POST",

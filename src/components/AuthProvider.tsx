@@ -5,7 +5,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -42,6 +41,10 @@ import {
 import { fetchCloudWithRetry } from "@/lib/cloudFetch";
 import { fetchUserDataFromApi } from "@/lib/userDataClient";
 import { scheduleBackgroundCloudSync } from "@/lib/backgroundCloudSync";
+import {
+  setServerPushAllowed,
+  syncServerPushAllowed,
+} from "@/lib/push/serverPushAccess";
 import { recoverSetupState } from "@/lib/recoverSetup";
 import {
   mergeHydratedAppState,
@@ -89,19 +92,26 @@ interface AuthProviderProps {
   children: React.ReactNode;
   supabaseUrl: string;
   supabaseAnonKey: string;
+  /** サーバーがゲスト cookie を見たとき true。SSR と初回クライアント描画を揃える */
+  initialGuest?: boolean;
 }
 
 export function AuthProvider({
   children,
   supabaseUrl,
   supabaseAnonKey,
+  initialGuest = false,
 }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [isGuest, setIsGuest] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [dataReady, setDataReady] = useState(false);
-  const [hydrateComplete, setHydrateComplete] = useState(false);
+  const [isGuest, setIsGuest] = useState(initialGuest);
+  const [loading, setLoading] = useState(!initialGuest);
+  const [dataReady, setDataReady] = useState(initialGuest);
+  const [hydrateComplete, setHydrateComplete] = useState(initialGuest);
   const configError = validateSupabaseConfig(supabaseUrl, supabaseAnonKey);
+  // 子の useEffect より先に門を合わせる。通知は effect に任せ、描画中の購読更新を避ける。
+  if (typeof window !== "undefined") {
+    syncServerPushAllowed(Boolean(user) && !isGuest);
+  }
   const hydrated = useRef(false);
   const hydratedUid = useRef<string | null>(null);
   const hydratePromiseRef = useRef<Promise<void> | null>(null);
@@ -312,7 +322,9 @@ export function AuthProvider({
     [user, persistLocal, clearSaveTimer, syncToCloud]
   );
 
-  useLayoutEffect(() => {
+  // Suspense 配下のハイドレーションより先に状態を変えない。
+  // useLayoutEffect だとサーバーの読み込み画面とクライアント初回描画が食い違う。
+  useEffect(() => {
     if (isGuestModeActive()) {
       setIsGuest(true);
       setLoading(false);
@@ -477,6 +489,10 @@ export function AuthProvider({
       clearSaveTimer();
     };
   }, [supabase, loadAndHydrate, clearSaveTimer, unlockUi]);
+
+  useEffect(() => {
+    setServerPushAllowed(Boolean(user) && !isGuest);
+  }, [user, isGuest]);
 
   useEffect(() => {
     if (!user || isGuest) return;

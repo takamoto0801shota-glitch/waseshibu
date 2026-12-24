@@ -22,15 +22,19 @@ import {
   ensurePushSubscription,
   recoverPushDeliveryOnForeground,
 } from "@/lib/push/client";
+import { useServerPushAllowed } from "@/hooks/useServerPushAllowed";
 
 /** 通知 Service Worker 登録 + 自由時間/勉強終了の Push 同期 */
 export function NotificationHost() {
+  const serverPushAllowed = useServerPushAllowed();
+
   useEffect(() => {
     void (async () => {
       await registerNotifications();
       await purgeLegacyLocalSchedulesOnce();
       // 予約時の載せ込みを速くするため、権限ありなら購読を先に張る
       if (
+        serverPushAllowed &&
         typeof Notification !== "undefined" &&
         Notification.permission === "granted"
       ) {
@@ -41,7 +45,7 @@ export function NotificationHost() {
         }
       }
     })();
-  }, []);
+  }, [serverPushAllowed]);
 
   // フォアグラウンド復帰で購読を張り直し、未完了の desired を再同期
   // pageshow + visibilitychange の二重発火で sync を自己中断させない
@@ -74,11 +78,14 @@ export function NotificationHost() {
     };
 
     const enqueueResync = (forceRefresh = false) => {
+      if (!serverPushAllowed) return;
       const decision = requestResync(gate, forceRefresh);
       if (decision.action === "start") {
         void runResync(decision.forceRefresh);
       }
     };
+
+    if (serverPushAllowed) enqueueResync(false);
 
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
@@ -109,7 +116,7 @@ export function NotificationHost() {
         navigator.serviceWorker.removeEventListener("message", onSwMessage);
       }
     };
-  }, []);
+  }, [serverPushAllowed]);
 
   useFreeTimeNotificationSync();
   useStudyEndPushSync();

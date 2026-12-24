@@ -9,6 +9,7 @@ export const en: MessageTree = {
     home: "Home",
     myPage: "My Page",
     records: "Records",
+    memo: "Memo",
     cosmos: "Space",
     settings: "Settings",
     menu: "Menu",
@@ -161,6 +162,9 @@ export const en: MessageTree = {
     testDateSheetDesc:
       "Pick your next test date to see days left on Home.",
     todayRecords: "Today's records",
+    startedAckTitle: "Started",
+    startedAckLine: "{time} {content}",
+    startedAckMore: "{n} more",
     statFocus: "Focus time",
     statPlanets: "Planets completed",
     statMinutes: "{n} min",
@@ -266,6 +270,7 @@ export const en: MessageTree = {
     notifyGuest:
       "Notifications will not arrive in this state. Sign in to set them up.",
     notifyUnavailable: "Notifications will not arrive in this state.",
+    minLeadHint: "Leave at least 4 minutes 30 seconds before pickup.",
     notifyLoginCta: "Sign in to set up notifications",
     notifySetupCta: "Go to notification settings",
     pastTimeError: "Pick a time later than now",

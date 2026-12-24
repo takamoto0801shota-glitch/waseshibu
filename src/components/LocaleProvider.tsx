@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { setI18nLocale, translate } from "@/lib/i18n";
@@ -21,37 +22,71 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-function readStoredLocale(): Locale {
-  if (typeof window === "undefined") return "ja";
+const listeners = new Set<() => void>();
+
+function emitLocaleChange(): void {
+  for (const listener of listeners) listener();
+}
+
+function subscribeLocale(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function normalizeLocale(value: string | null | undefined): Locale | null {
+  return value === "en" || value === "ja" ? value : null;
+}
+
+function readStoredLocale(fallback: Locale): Locale {
+  if (typeof window === "undefined") return fallback;
   try {
-    const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-    return stored === "en" ? "en" : "ja";
+    return normalizeLocale(localStorage.getItem(LOCALE_STORAGE_KEY)) ?? fallback;
   } catch {
-    return "ja";
+    return fallback;
   }
 }
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("ja");
-  const [ready, setReady] = useState(false);
+function writeLocaleCookie(locale: Locale): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${LOCALE_STORAGE_KEY}=${locale}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;
+}
 
-  useEffect(() => {
-    const stored = readStoredLocale();
-    setLocaleState(stored);
-    setI18nLocale(stored);
-    document.documentElement.lang = stored;
-    setReady(true);
-  }, []);
+function applyLocale(locale: Locale): void {
+  setI18nLocale(locale);
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = locale;
+  }
+}
+
+export function LocaleProvider({
+  children,
+  initialLocale = "ja",
+}: {
+  children: ReactNode;
+  initialLocale?: Locale;
+}) {
+  const serverLocale: Locale = initialLocale === "en" ? "en" : "ja";
+
+  const storedLocale = useSyncExternalStore(
+    subscribeLocale,
+    () => readStoredLocale(serverLocale),
+    () => serverLocale
+  );
+  // ハイドレーション完了まではサーバーと同じ言語だけを使う。
+  const [hydrated, setHydrated] = useState(false);
+  const locale = hydrated ? storedLocale : serverLocale;
 
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    setI18nLocale(next);
-    document.documentElement.lang = next;
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
       /* private mode */
     }
+    writeLocaleCookie(next);
+    applyLocale(next);
+    emitLocaleChange();
   }, []);
 
   const t = useCallback(
@@ -64,11 +99,21 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     [locale, setLocale, t]
   );
 
-  if (!ready) {
-    return (
-      <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
-    );
-  }
+  useEffect(() => {
+    const stored = readStoredLocale(serverLocale);
+    writeLocaleCookie(stored);
+    // Suspense 配下の遅いハイドレーションが終わるまで、サーバー言語のままにする。
+    const id = window.setTimeout(() => {
+      applyLocale(stored);
+      setHydrated(true);
+      emitLocaleChange();
+    }, 50);
+    return () => window.clearTimeout(id);
+  }, [serverLocale]);
+
+  useEffect(() => {
+    applyLocale(locale);
+  }, [locale]);
 
   return (
     <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>

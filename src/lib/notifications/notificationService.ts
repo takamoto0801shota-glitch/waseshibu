@@ -123,6 +123,8 @@ export async function retryNotificationSchedule(
   isStale: () => boolean = () => false,
   delaysMs: readonly number[] = SCHEDULE_RETRY_DELAYS_MS
 ): Promise<boolean> {
+  const { isServerPushAllowed } = await import("@/lib/push/serverPushAccess");
+  if (!isServerPushAllowed()) return false;
   for (let i = 0; i < delaysMs.length; i += 1) {
     const delay = delaysMs[i]!;
     if (delay > 0) await new Promise((r) => setTimeout(r, delay));

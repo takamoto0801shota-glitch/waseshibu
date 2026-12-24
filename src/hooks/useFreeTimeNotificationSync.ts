@@ -49,6 +49,7 @@ import { HOME_PATH } from "@/lib/onboardingGate";
 import { isLiveFreeTimeTimer } from "@/lib/sessionSnapshot";
 import { isStudyPickupAwaitingFlow } from "@/lib/studyPickup";
 import { useAppStore } from "@/store/useAppStore";
+import { useServerPushAllowed } from "@/hooks/useServerPushAllowed";
 
 /** PWA 再起動などで一瞬非タイマー画面に居ても、すぐ戻るなら Push を消さない */
 function shouldPreservePushOnPath(pathname: string | null): boolean {
@@ -101,6 +102,7 @@ function ladderDeliveryOpen(scheduledEnd: number, now = Date.now()): boolean {
  */
 export function useFreeTimeNotificationSync(): void {
   const pathname = usePathname();
+  const serverPushAllowed = useServerPushAllowed();
   const currentBlock = useAppStore((s) => s.currentBlock);
   const plan = useAppStore((s) => s.plan);
   const timerEndsAt = useAppStore((s) => s.timerEndsAt);
@@ -217,6 +219,7 @@ export function useFreeTimeNotificationSync(): void {
   // 送信前準備ループ: 全スロットが揃うまで短間隔。揃ったら停止（reinforce/gap-fill なし）
   // kickFreeTimePushFromStore と併用。pathname 変化で in-flight を殺さないよう returnUrl は ref
   useEffect(() => {
+    if (!serverPushAllowed) return;
     if (!freeTimePushAlive || timerEndsAt == null) {
       if (isFreeTime || timerEndsAt != null) {
         emitFreeTimePushDebugBeacon("schedule-effect", {
@@ -380,10 +383,12 @@ export function useFreeTimeNotificationSync(): void {
     freeTimeAwaitingContinue,
     intentionalHome,
     currentBlock?.durationMinutes,
+    serverPushAllowed,
   ]);
 
   // cancel / 危機維持
   useEffect(() => {
+    if (!serverPushAllowed) return;
     // 生きている間は FT ラダー cancel しない。
     // 延長中は no-return 危機の「予約行」を消し続ける。
     if (freeTimePushAlive) {
@@ -701,5 +706,6 @@ export function useFreeTimeNotificationSync(): void {
     studyPickupAwaitingContinue,
     liveFreeTimeTimer,
     returnUrl,
+    serverPushAllowed,
   ]);
 }

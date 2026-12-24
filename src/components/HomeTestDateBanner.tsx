@@ -89,7 +89,7 @@ export function HomeTestDateBanner() {
               compact
               value={draft}
               onChange={setDraft}
-              onSkip={closeSheet}
+              onSkip={saveAndClose}
               skipLabel={t("common.save")}
             />
           </div>

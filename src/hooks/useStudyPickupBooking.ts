@@ -78,9 +78,11 @@ export function useStudyPickupBooking() {
   );
 
   const [dayChoice, setDayChoice] = useState<PickupDayChoice | null>(null);
-  const [hour, setHour] = useState<number | null>(null);
-  const [minute, setMinute] = useState<number | null>(null);
+  // カードに出している時刻と予約可否を一致させる。未操作でも表示中の 19:00 を使う。
+  const [hour, setHour] = useState<number | null>(DEFAULT_BOOKING_HOUR);
+  const [minute, setMinute] = useState<number | null>(DEFAULT_BOOKING_MINUTE);
   const [dayTouched, setDayTouched] = useState(false);
+  // 黄色表示は時刻シートで確定したときだけ。表示中の 19:00 自体は予約に使う。
   const [timeTouched, setTimeTouched] = useState(false);
   const [memoryTasksApplied, setMemoryTasksApplied] = useState(false);
 
@@ -186,7 +188,8 @@ export function useStudyPickupBooking() {
   ]);
 
   const hasDay = dayTouched && dayChoice != null;
-  const hasTime = timeTouched && hour != null && minute != null;
+  const hasTime = hour != null && minute != null;
+  const timeConfirmed = timeTouched && hasTime;
   const hasContent = hasAfterTaskBody(studyPickupTasks);
   const hasSubject = hasBookableAfterTaskRows(studyPickupTasks, subjectsEmpty);
   const hasTasks = hasSubject;
@@ -398,6 +401,7 @@ export function useStudyPickupBooking() {
     isBooked,
     hasDay,
     hasTime,
+    timeConfirmed,
     hasTasks,
     hasContent,
     hasSubject,

@@ -10,6 +10,7 @@ import {
   scheduleStudyEndNotification,
 } from "@/lib/notifications/notificationService";
 import { useAppStore } from "@/store/useAppStore";
+import { useServerPushAllowed } from "@/hooks/useServerPushAllowed";
 
 /** 終了 Push が届くまで待つ猶予 */
 const END_NOTICE_GRACE_MS = 120_000;
@@ -53,6 +54,7 @@ function resolveStudyEndPushCopy(endsAt: number): {
  */
 export function useStudyEndPushSync(): void {
   const pathname = usePathname();
+  const serverPushAllowed = useServerPushAllowed();
   const currentBlock = useAppStore((s) => s.currentBlock);
   const isRunning = useAppStore((s) => s.isRunning);
   const timerEndsAt = useAppStore((s) => s.timerEndsAt);
@@ -93,6 +95,7 @@ export function useStudyEndPushSync(): void {
     activeEndsAt != null && !isIntentionalHomeNavigationAllowed();
 
   useEffect(() => {
+    if (!serverPushAllowed) return;
     if (!studyEndPushAlive || activeEndsAt == null) return;
     if (lastScheduled.current === activeEndsAt) return;
 
@@ -115,9 +118,10 @@ export function useStudyEndPushSync(): void {
     return () => {
       cancelled = true;
     };
-  }, [studyEndPushAlive, activeEndsAt]);
+  }, [studyEndPushAlive, activeEndsAt, serverPushAllowed]);
 
   useEffect(() => {
+    if (!serverPushAllowed) return;
     if (!studyEndPushAlive || activeEndsAt == null) return;
     const id = window.setInterval(() => {
       const copy = resolveStudyEndPushCopy(activeEndsAt);
@@ -131,9 +135,10 @@ export function useStudyEndPushSync(): void {
       });
     }, GAP_FILL_MS);
     return () => window.clearInterval(id);
-  }, [studyEndPushAlive, activeEndsAt]);
+  }, [studyEndPushAlive, activeEndsAt, serverPushAllowed]);
 
   useEffect(() => {
+    if (!serverPushAllowed) return;
     if (studyEndPushAlive) return;
 
     if (isIntentionalHomeNavigationAllowed()) {
@@ -182,5 +187,6 @@ export function useStudyEndPushSync(): void {
     isStudyBlock,
     isStudying,
     isRunning,
+    serverPushAllowed,
   ]);
 }

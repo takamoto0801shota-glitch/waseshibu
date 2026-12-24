@@ -34,6 +34,7 @@ import {
   reservationFireAtMs,
 } from "@/lib/studyPickup";
 import { useAppStore } from "@/store/useAppStore";
+import { useServerPushAllowed } from "@/hooks/useServerPushAllowed";
 
 /**
  * 先行お迎え予約 ↔ サーバー Push 同期。
@@ -50,6 +51,7 @@ import { useAppStore } from "@/store/useAppStore";
 export function useStudyPickupNotificationSync() {
   const router = useAppRouter();
   const pathname = usePathname();
+  const serverPushAllowed = useServerPushAllowed();
   const studyPickup = useAppStore((s) => s.studyPickup);
   const studyPickupAwaitingContinue = useAppStore(
     (s) => s.studyPickupAwaitingContinue
@@ -109,6 +111,30 @@ export function useStudyPickupNotificationSync() {
     let cancelled = false;
 
     void (async () => {
+      if (!serverPushAllowed) {
+        const studyingStartedAtNow = useAppStore.getState().studyingStartedAt;
+        const activelyStudyingNow =
+          isStudying && currentBlock == null && studyingStartedAtNow != null;
+        if (activelyStudyingNow || !studyPickup) return;
+        const pastOrAwaiting =
+          isReservationPast(studyPickup) || studyPickupAwaitingContinue;
+        if (!pastOrAwaiting) return;
+        if (pathname?.startsWith("/book-next")) return;
+        if (isIntentionalHomeNavigationAllowed()) return;
+        if (!studyPickupAwaitingContinue) {
+          setStudyPickupAwaitingContinue(true);
+        }
+        if (
+          pathname &&
+          !pathname.startsWith("/pickup-complete") &&
+          !pathname.startsWith("/session") &&
+          !pathname.startsWith("/study") &&
+          !pathname.startsWith("/book-next")
+        ) {
+          router.replace("/pickup-complete");
+        }
+        return;
+      }
       const studyingStartedAtNow = useAppStore.getState().studyingStartedAt;
       const activelyStudyingNow =
         isStudying && currentBlock == null && studyingStartedAtNow != null;
@@ -251,10 +277,12 @@ export function useStudyPickupNotificationSync() {
     setStudyPickupAwaitingContinue,
     setStudyPickupReservation,
     bumpHomeNav,
+    serverPushAllowed,
   ]);
 
   // 送信前準備ループ（全スロットそろえ。完了後は停止）+ 画面復帰で即 tick
   useEffect(() => {
+    if (!serverPushAllowed) return;
     const studyingStartedAtNow = useAppStore.getState().studyingStartedAt;
     const activelyStudyingNow =
       isStudying && currentBlock == null && studyingStartedAtNow != null;
@@ -353,5 +381,11 @@ export function useStudyPickupNotificationSync() {
       window.removeEventListener("pageshow", onVisible);
       window.removeEventListener("astrofocus:home-nav-window-end", onHomeNavEnd);
     };
-  }, [studyPickup, studyPickupAwaitingContinue, isStudying, currentBlock]);
+  }, [
+    studyPickup,
+    studyPickupAwaitingContinue,
+    isStudying,
+    currentBlock,
+    serverPushAllowed,
+  ]);
 }

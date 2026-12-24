@@ -13,10 +13,13 @@ export function getEarlyViewportHeightScript(): string {
     var canvas = "#0a1424";
     root.style.backgroundColor = canvas;
     root.style.background = canvas;
-    if (document.body) {
-      document.body.style.backgroundColor = canvas;
-    }
     root.dataset.afBuild = ${JSON.stringify(buildId)};
+    try {
+      var storedLocale = localStorage.getItem("astrofocus_locale");
+      if (storedLocale === "en" || storedLocale === "ja") {
+        document.cookie = "astrofocus_locale=" + storedLocale + "; path=/; max-age=31536000; SameSite=Lax";
+      }
+    } catch (e) {}
 
     function isStandalone() {
       try {

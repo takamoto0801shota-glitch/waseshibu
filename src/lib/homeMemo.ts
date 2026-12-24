@@ -5,34 +5,125 @@
 
 export const HOME_MEMO_STORAGE_KEY = "astrofocus_home_memo_v1";
 
+export type HomeMemoListBlock = {
+  id: string;
+  type: "list";
+  items: string[];
+};
+
+export type HomeMemoDueBlock = {
+  id: string;
+  type: "due";
+  title: string;
+  dueAt: string;
+};
+
+export type HomeMemoBlock = HomeMemoListBlock | HomeMemoDueBlock;
+
 export type HomeMemo = {
   text: string;
   drawing: string | null;
+  blocks: HomeMemoBlock[];
 };
 
-const EMPTY_MEMO: HomeMemo = { text: "", drawing: null };
+const EMPTY_MEMO: HomeMemo = { text: "", drawing: null, blocks: [] };
+const MAX_BLOCKS = 20;
+const MAX_LIST_ITEMS = 40;
 
 function isDrawingDataUrl(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("data:image/");
 }
 
-export function normalizeHomeMemo(raw: unknown): HomeMemo {
-  if (!raw || typeof raw !== "object") return { ...EMPTY_MEMO };
+function isDueAt(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+  );
+}
+
+function newBlockId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `m${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function normalizeBlock(raw: unknown): HomeMemoBlock | null {
+  if (!raw || typeof raw !== "object") return null;
   const row = raw as Record<string, unknown>;
+  const id = typeof row.id === "string" && row.id ? row.id : newBlockId();
+  if (row.type === "list") {
+    const items = Array.isArray(row.items)
+      ? row.items
+          .filter((item): item is string => typeof item === "string")
+          .slice(0, MAX_LIST_ITEMS)
+      : [];
+    return { id, type: "list", items: items.length > 0 ? items : [""] };
+  }
+  if (row.type === "due" && isDueAt(row.dueAt)) {
+    return {
+      id,
+      type: "due",
+      title: typeof row.title === "string" ? row.title : "",
+      dueAt: row.dueAt,
+    };
+  }
+  return null;
+}
+
+export function defaultDueAt(): string {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  date.setHours(19, 0, 0, 0);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T19:00`;
+}
+
+export function parseLocalDateTime(value: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4]),
+    Number(match[5])
+  );
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function createHomeMemoListBlock(): HomeMemoListBlock {
+  return { id: newBlockId(), type: "list", items: [""] };
+}
+
+export function createHomeMemoDueBlock(): HomeMemoDueBlock {
+  return { id: newBlockId(), type: "due", title: "", dueAt: defaultDueAt() };
+}
+
+export function normalizeHomeMemo(raw: unknown): HomeMemo {
+  if (!raw || typeof raw !== "object") return { ...EMPTY_MEMO, blocks: [] };
+  const row = raw as Record<string, unknown>;
+  const blocks = Array.isArray(row.blocks)
+    ? row.blocks
+        .map(normalizeBlock)
+        .filter((block): block is HomeMemoBlock => block != null)
+        .slice(0, MAX_BLOCKS)
+    : [];
   return {
     text: typeof row.text === "string" ? row.text : "",
     drawing: isDrawingDataUrl(row.drawing) ? row.drawing : null,
+    blocks,
   };
 }
 
 export function loadHomeMemo(): HomeMemo {
-  if (typeof window === "undefined") return { ...EMPTY_MEMO };
+  if (typeof window === "undefined") return { ...EMPTY_MEMO, blocks: [] };
   try {
     const raw = window.localStorage.getItem(HOME_MEMO_STORAGE_KEY);
-    if (!raw) return { ...EMPTY_MEMO };
+    if (!raw) return { ...EMPTY_MEMO, blocks: [] };
     return normalizeHomeMemo(JSON.parse(raw) as unknown);
   } catch {
-    return { ...EMPTY_MEMO };
+    return { ...EMPTY_MEMO, blocks: [] };
   }
 }
 

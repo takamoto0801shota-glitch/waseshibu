@@ -34,11 +34,17 @@ function isDrawingDataUrl(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("data:image/");
 }
 
+function pad(value: number): string {
+  return String(value).padStart(2, "0");
+}
+
+export function toDueDate(value: string): string | null {
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2})?$/.exec(value);
+  return match ? match[1] : null;
+}
+
 function isDueAt(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
-  );
+  return typeof value === "string" && toDueDate(value) != null;
 }
 
 function newBlockId(): string {
@@ -65,30 +71,24 @@ function normalizeBlock(raw: unknown): HomeMemoBlock | null {
       id,
       type: "due",
       title: typeof row.title === "string" ? row.title : "",
-      dueAt: row.dueAt,
+      dueAt: toDueDate(row.dueAt) ?? row.dueAt,
     };
   }
   return null;
 }
 
-export function defaultDueAt(): string {
+export function defaultDueDate(): string {
   const date = new Date();
   date.setDate(date.getDate() + 1);
-  date.setHours(19, 0, 0, 0);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T19:00`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function parseLocalDateTime(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+export function parseLocalDate(value: string): Date | null {
+  const dueDate = toDueDate(value);
+  if (!dueDate) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dueDate);
   if (!match) return null;
-  const date = new Date(
-    Number(match[1]),
-    Number(match[2]) - 1,
-    Number(match[3]),
-    Number(match[4]),
-    Number(match[5])
-  );
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
@@ -96,8 +96,8 @@ export function createHomeMemoListBlock(): HomeMemoListBlock {
   return { id: newBlockId(), type: "list", items: [""] };
 }
 
-export function createHomeMemoDueBlock(): HomeMemoDueBlock {
-  return { id: newBlockId(), type: "due", title: "", dueAt: defaultDueAt() };
+export function createHomeMemoDueBlock(dueAt = defaultDueDate()): HomeMemoDueBlock {
+  return { id: newBlockId(), type: "due", title: "", dueAt };
 }
 
 export function normalizeHomeMemo(raw: unknown): HomeMemo {

@@ -7,8 +7,9 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import {
   createHomeMemoDueBlock,
   createHomeMemoListBlock,
+  defaultDueDate,
   loadHomeMemo,
-  parseLocalDateTime,
+  parseLocalDate,
   saveHomeMemo,
   type HomeMemoBlock,
   type HomeMemoDueBlock,
@@ -42,25 +43,19 @@ function paintDrawing(
   image.src = drawing;
 }
 
-function formatDueParts(
-  dueAt: string,
-  locale: string
-): { dateLabel: string; timeLabel: string } {
-  const date = parseLocalDateTime(dueAt);
-  if (!date) return { dateLabel: dueAt, timeLabel: "" };
-  const localeTag = locale === "en" ? "en-US" : "ja-JP";
-  return {
-    dateLabel: new Intl.DateTimeFormat(localeTag, {
-      month: "short",
-      day: "numeric",
-      weekday: "short",
-    }).format(date),
-    timeLabel: new Intl.DateTimeFormat(localeTag, {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(date),
-  };
+function monthMatrix(year: number, month: number): Array<number | null> {
+  const first = new Date(year, month, 1).getDay();
+  const days = new Date(year, month + 1, 0).getDate();
+  const cells: Array<number | null> = [];
+  for (let i = 0; i < first; i += 1) cells.push(null);
+  for (let day = 1; day <= days; day += 1) cells.push(day);
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
+function toDateValue(year: number, month: number, day: number): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${year}-${pad(month + 1)}-${pad(day)}`;
 }
 
 export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
@@ -69,6 +64,9 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   const [text, setText] = useState("");
   const [blocks, setBlocks] = useState<HomeMemoBlock[]>([]);
   const [tool, setTool] = useState<MemoTool>("write");
+  const [calendarTarget, setCalendarTarget] = useState<string | "new" | null>(
+    null
+  );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef<string | null>(null);
   const textRef = useRef("");
@@ -89,6 +87,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     setText(memo.text);
     setBlocks(memo.blocks);
     setTool("write");
+    setCalendarTarget(null);
   }, [open]);
 
   useEffect(() => {
@@ -138,13 +137,14 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   const addList = () => {
     emitTapFeedback("study");
     setTool("write");
+    setCalendarTarget(null);
     updateBlocks([...blocksRef.current, createHomeMemoListBlock()]);
   };
 
   const addDue = () => {
     emitTapFeedback("study");
     setTool("write");
-    updateBlocks([...blocksRef.current, createHomeMemoDueBlock()]);
+    setCalendarTarget("new");
   };
 
   const replaceBlock = (id: string, next: HomeMemoBlock) => {
@@ -155,6 +155,26 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     emitTapFeedback("light");
     updateBlocks(blocksRef.current.filter((block) => block.id !== id));
   };
+
+  const pickDate = (dueAt: string) => {
+    if (calendarTarget === "new") {
+      updateBlocks([...blocksRef.current, createHomeMemoDueBlock(dueAt)]);
+    } else if (calendarTarget) {
+      const current = blocksRef.current.find((block) => block.id === calendarTarget);
+      if (current?.type === "due") {
+        replaceBlock(calendarTarget, { ...current, dueAt });
+      }
+    }
+    setCalendarTarget(null);
+  };
+
+  const calendarValue =
+    calendarTarget && calendarTarget !== "new"
+      ? blocks.find(
+          (block): block is HomeMemoDueBlock =>
+            block.id === calendarTarget && block.type === "due"
+        )?.dueAt ?? defaultDueDate()
+      : defaultDueDate();
 
   const pointFromEvent = (
     event: PointerEvent<HTMLCanvasElement>
@@ -312,18 +332,20 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
         >
           {blocks.map((block) =>
             block.type === "list" ? (
-              <MemoListCard
+              <MemoList
                 key={block.id}
                 block={block}
                 onChange={(next) => replaceBlock(block.id, next)}
                 onRemove={() => removeBlock(block.id)}
               />
             ) : (
-              <MemoDueCard
+              <MemoDueSeal
                 key={block.id}
                 block={block}
-                locale={locale}
-                onChange={(next) => replaceBlock(block.id, next)}
+                onPick={() => {
+                  emitTapFeedback("study");
+                  setCalendarTarget(block.id);
+                }}
                 onRemove={() => removeBlock(block.id)}
               />
             )
@@ -340,6 +362,14 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
           onPointerUp={endDraw}
           onPointerCancel={endDraw}
         />
+        {calendarTarget ? (
+          <MemoCalendar
+            value={calendarValue}
+            locale={locale}
+            onPick={pickDate}
+            onClose={() => setCalendarTarget(null)}
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -347,7 +377,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   return createPortal(screen, document.body);
 }
 
-function MemoListCard({
+function MemoList({
   block,
   onChange,
   onRemove,
@@ -358,23 +388,12 @@ function MemoListCard({
 }) {
   const { t } = useTranslation();
   return (
-    <section className="home-memo__card home-memo__card--list">
-      <div className="home-memo__card-head">
-        <h3 className="home-memo__card-title">{t("studyPickup.memoListTitle")}</h3>
-        <button
-          type="button"
-          className="home-memo__card-remove v4-btn-tap"
-          aria-label={t("studyPickup.memoListRemove")}
-          onClick={onRemove}
-        >
-          {t("studyPickup.memoBlockRemove")}
-        </button>
-      </div>
+    <section className="home-memo__list-block">
       <ul className="home-memo__list">
         {block.items.map((item, index) => (
           <li key={`${block.id}-${index}`} className="home-memo__list-row">
             <span className="home-memo__bullet" aria-hidden>
-              •
+              ・
             </span>
             <input
               className="home-memo__list-input"
@@ -393,7 +412,11 @@ function MemoListCard({
               aria-label={t("studyPickup.memoListRemoveItem", { n: index + 1 })}
               onClick={() => {
                 const items = block.items.filter((_, itemIndex) => itemIndex !== index);
-                onChange({ ...block, items: items.length > 0 ? items : [""] });
+                if (items.length === 0) {
+                  onRemove();
+                  return;
+                }
+                onChange({ ...block, items });
               }}
             >
               ×
@@ -412,51 +435,131 @@ function MemoListCard({
   );
 }
 
-function MemoDueCard({
+function MemoDueSeal({
   block,
-  locale,
-  onChange,
+  onPick,
   onRemove,
 }: {
   block: HomeMemoDueBlock;
-  locale: string;
-  onChange: (next: HomeMemoDueBlock) => void;
+  onPick: () => void;
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
-  const due = formatDueParts(block.dueAt, locale);
+  const date = parseLocalDate(block.dueAt);
+  const day = date ? date.getDate() : "";
   return (
-    <section className="home-memo__card home-memo__card--due">
-      <div className="home-memo__card-head">
-        <p className="home-memo__due-kicker">{t("studyPickup.memoDueLabel")}</p>
+    <div className="home-memo__seal-wrap">
+      <button
+        type="button"
+        className="home-memo__seal v4-btn-tap"
+        aria-label={t("studyPickup.memoDuePickAria", { day })}
+        onClick={onPick}
+      >
+        {t("studyPickup.memoDueSeal", { day })}
+      </button>
+      <button
+        type="button"
+        className="home-memo__seal-remove v4-btn-tap"
+        aria-label={t("studyPickup.memoDueRemove")}
+        onClick={onRemove}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+function MemoCalendar({
+  value,
+  locale,
+  onPick,
+  onClose,
+}: {
+  value: string;
+  locale: string;
+  onPick: (dueAt: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const selected = parseLocalDate(value) ?? new Date();
+  const [year, setYear] = useState(selected.getFullYear());
+  const [month, setMonth] = useState(selected.getMonth());
+  const cells = monthMatrix(year, month);
+  const weekdays = [
+    t("studyPickup.memoWeekSun"),
+    t("studyPickup.memoWeekMon"),
+    t("studyPickup.memoWeekTue"),
+    t("studyPickup.memoWeekWed"),
+    t("studyPickup.memoWeekThu"),
+    t("studyPickup.memoWeekFri"),
+    t("studyPickup.memoWeekSat"),
+  ];
+  const monthLabel = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "ja-JP", {
+    year: "numeric",
+    month: "long",
+  }).format(new Date(year, month, 1));
+
+  return (
+    <div className="home-memo__calendar" role="dialog" aria-label={t("studyPickup.memoCalendarTitle")}>
+      <div className="home-memo__calendar-head">
         <button
           type="button"
-          className="home-memo__card-remove v4-btn-tap"
-          aria-label={t("studyPickup.memoDueRemove")}
-          onClick={onRemove}
+          className="home-memo__calendar-nav v4-btn-tap"
+          aria-label={t("studyPickup.memoCalendarPrev")}
+          onClick={() => {
+            const next = new Date(year, month - 1, 1);
+            setYear(next.getFullYear());
+            setMonth(next.getMonth());
+          }}
         >
-          {t("studyPickup.memoBlockRemove")}
+          ‹
+        </button>
+        <p className="home-memo__calendar-month">{monthLabel}</p>
+        <button
+          type="button"
+          className="home-memo__calendar-nav v4-btn-tap"
+          aria-label={t("studyPickup.memoCalendarNext")}
+          onClick={() => {
+            const next = new Date(year, month + 1, 1);
+            setYear(next.getFullYear());
+            setMonth(next.getMonth());
+          }}
+        >
+          ›
         </button>
       </div>
-      <p className="home-memo__due-date">{due.dateLabel}</p>
-      <p className="home-memo__due-time">{due.timeLabel}</p>
-      <input
-        className="home-memo__due-title"
-        value={block.title}
-        placeholder={t("studyPickup.memoDueTitlePlaceholder")}
-        aria-label={t("studyPickup.memoDueTitleAria")}
-        onChange={(event) => onChange({ ...block, title: event.target.value })}
-      />
-      <input
-        className="home-memo__due-input"
-        type="datetime-local"
-        value={block.dueAt}
-        aria-label={t("studyPickup.memoDueInputAria")}
-        onChange={(event) => {
-          if (!event.target.value) return;
-          onChange({ ...block, dueAt: event.target.value });
-        }}
-      />
-    </section>
+      <div className="home-memo__calendar-week">
+        {weekdays.map((day) => (
+          <span key={day}>{day}</span>
+        ))}
+      </div>
+      <div className="home-memo__calendar-grid">
+        {cells.map((day, index) =>
+          day == null ? (
+            <span key={`empty-${index}`} />
+          ) : (
+            <button
+              key={`${year}-${month}-${day}`}
+              type="button"
+              className={`home-memo__calendar-day v4-btn-tap${
+                value === toDateValue(year, month, day)
+                  ? " home-memo__calendar-day--selected"
+                  : ""
+              }`}
+              onClick={() => onPick(toDateValue(year, month, day))}
+            >
+              {day}
+            </button>
+          )
+        )}
+      </div>
+      <button
+        type="button"
+        className="home-memo__calendar-close v4-btn-tap"
+        onClick={onClose}
+      >
+        {t("studyPickup.memoClose")}
+      </button>
+    </div>
   );
 }

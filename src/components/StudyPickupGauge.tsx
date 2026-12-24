@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { StudyPickupContentSheet } from "@/components/StudyPickupContentSheet";
 import { StudyPickupScheduleSheet } from "@/components/StudyPickupScheduleSheet";
 import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/components/LocaleProvider";
@@ -217,31 +216,28 @@ export function StudyPickupGauge() {
 
           <button
             type="button"
-            className={`pickup-card__row v4-btn-tap${
-              booking.hasTasks ? " pickup-card__row--complete" : ""
-            }${
-              booking.showIncomplete &&
-              (booking.incomplete.includes("content") ||
-                booking.incomplete.includes("subject"))
-                ? " pickup-card__field--invalid"
-                : ""
-            }`}
-            onClick={booking.openContentSheet}
-            aria-label={t("studyPickup.openContentAria")}
+            className="pickup-card__row v4-btn-tap"
+            aria-label={t("studyPickup.memoButton")}
           >
             <span className="pickup-card__row-icon" aria-hidden>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path
-                  d="M4.5 6.5c2.2-1.2 4.4-1.2 6.5 0v11c-2.1-1.1-4.3-1.1-6.5 0v-11zM19.5 6.5c-2.2-1.2-4.4-1.2-6.5 0v11c2.1-1.1 4.3-1.1 6.5 0v-11z"
+                  d="M7 4.5h10.5A1.5 1.5 0 0 1 19 6v13.2l-2.2-1.4-2.3 1.4-2.3-1.4-2.2 1.4V6A1.5 1.5 0 0 1 7 4.5z"
                   stroke="currentColor"
                   strokeWidth="1.7"
                   strokeLinejoin="round"
+                />
+                <path
+                  d="M9.2 9h6.2M9.2 12.2h4.4"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
                 />
               </svg>
             </span>
             <span className="pickup-card__row-main">
               <span className="pickup-card__row-text">
-                {booking.contentSummary || t("studyPickup.setupButton")}
+                {t("studyPickup.memoButton")}
               </span>
             </span>
             <ChevronIcon />
@@ -320,13 +316,6 @@ export function StudyPickupGauge() {
         isBooked={booking.isBooked}
         dayChoice={booking.dayChoice ?? "today"}
         onCommit={booking.commitSchedule}
-      />
-      <StudyPickupContentSheet
-        open={booking.contentOpen}
-        onClose={() => {
-          booking.setContentOpen(false);
-          booking.setShowIncomplete(false);
-        }}
       />
     </>
   );

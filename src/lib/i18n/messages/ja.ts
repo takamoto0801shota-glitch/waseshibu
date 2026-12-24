@@ -222,6 +222,7 @@ export const ja: MessageTree = {
     tasksButton: "勉強内容",
     setupButton: "勉強内容を決める",
     openContentAria: "勉強内容を決める",
+    memoButton: "メモ",
     startButton: "開始する",
     bookButton: "予約する",
     bookedButton: "予約済み",

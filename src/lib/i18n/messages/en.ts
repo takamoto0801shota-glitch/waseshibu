@@ -225,6 +225,7 @@ export const en: MessageTree = {
     tasksButton: "Study plan",
     setupButton: "Decide what to study",
     openContentAria: "Decide what to study",
+    memoButton: "Memo",
     startButton: "Start",
     bookButton: "Book",
     bookedButton: "Booked",

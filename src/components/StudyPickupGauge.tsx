@@ -146,7 +146,7 @@ export function StudyPickupGauge() {
           aria-label={t("studyPickup.dayGroupAria")}
         >
           {(["today", "tomorrow"] as const).map((day) => {
-            const active = booking.dayChoice === day;
+            const active = booking.dayTouched && booking.dayChoice === day;
             const invalid =
               booking.showIncomplete &&
               booking.incomplete.includes("day") &&
@@ -180,7 +180,7 @@ export function StudyPickupGauge() {
             type="button"
             tabIndex={0}
             className={`pickup-card__row v4-btn-tap${
-              booking.hasTime ? " pickup-card__row--complete" : ""
+              booking.timeComplete ? " pickup-card__row--complete" : ""
             }${
               booking.showIncomplete && booking.incomplete.includes("time")
                 ? " pickup-card__field--invalid"

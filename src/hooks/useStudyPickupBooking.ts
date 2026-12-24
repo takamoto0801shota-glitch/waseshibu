@@ -79,8 +79,8 @@ export function useStudyPickupBooking() {
   );
 
   const [dayChoice, setDayChoice] = useState<PickupDayChoice | null>(null);
-  const [hour, setHour] = useState<number | null>(null);
-  const [minute, setMinute] = useState<number | null>(null);
+  const [hour, setHour] = useState<number | null>(DEFAULT_BOOKING_HOUR);
+  const [minute, setMinute] = useState<number | null>(DEFAULT_BOOKING_MINUTE);
   const [dayTouched, setDayTouched] = useState(false);
   const [timeTouched, setTimeTouched] = useState(false);
   const [memoryTasksApplied, setMemoryTasksApplied] = useState(false);
@@ -108,7 +108,7 @@ export function useStudyPickupBooking() {
     setTimeTouched(true);
   }, [reservation]);
 
-  // 未予約時：表示どおりの初期時刻を有効値にする（19:00 表示と未選択の食い違いを防ぐ）
+  // 未予約時：履歴があれば時刻だけ反映（黄色表示は timeTouched まで出さない）
   useEffect(() => {
     if (isBooked) return;
     if (reservation && !isReservationPast(reservation)) return;
@@ -116,23 +116,7 @@ export function useStudyPickupBooking() {
     const clock = resolveSuggestedClock(studyBookingMemory);
     setHour(clock.hour);
     setMinute(clock.minute);
-    setTimeTouched(true);
   }, [isBooked, reservation, timeTouched, studyBookingMemory]);
-
-  // ホーム：日未選択のまま止まらないよう「今日」を初期提案（book-next は別 effect）
-  useEffect(() => {
-    if (onBookNextPage || isBooked) return;
-    if (reservation && !isReservationPast(reservation)) return;
-    if (dayTouched || dayChoice != null) return;
-    setDayChoice("today");
-    setDayTouched(true);
-  }, [
-    onBookNextPage,
-    isBooked,
-    reservation,
-    dayTouched,
-    dayChoice,
-  ]);
 
   // Slice 1: 終了後の軽い再予約は「明日」を初期選択（予約ロジック・Push 経路は変更しない）
   useEffect(() => {
@@ -212,8 +196,10 @@ export function useStudyPickupBooking() {
     setStudyPickupAwaitingContinue,
   ]);
 
-  const hasDay = dayTouched && dayChoice != null;
-  const hasTime = timeTouched && hour != null && minute != null;
+  const hasDay = dayChoice != null;
+  const hasTime = hour != null && minute != null;
+  const dayComplete = dayTouched && dayChoice != null;
+  const timeComplete = timeTouched && hasTime;
   const hasContent = hasAfterTaskBody(studyPickupTasks);
   const hasSubject = hasBookableAfterTaskRows(studyPickupTasks, subjectsEmpty);
   const hasTasks = hasSubject;
@@ -425,6 +411,9 @@ export function useStudyPickupBooking() {
     isBooked,
     hasDay,
     hasTime,
+    dayTouched,
+    dayComplete,
+    timeComplete,
     hasTasks,
     hasContent,
     hasSubject,

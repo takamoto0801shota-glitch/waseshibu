@@ -8,6 +8,7 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { useSheetPresence } from "@/hooks/useSheetPresence";
 import { getDaysUntilTest } from "@/lib/planGenerator";
 import { formatTestDateLabel } from "@/lib/testDateUtils";
+import { isGuestModeActive, saveGuestTestDate } from "@/lib/guestMode";
 import { useAppStore } from "@/store/useAppStore";
 
 /**
@@ -50,6 +51,7 @@ export function HomeTestDateBanner() {
 
   const saveAndClose = () => {
     setTestDate(draft);
+    if (isGuestModeActive()) saveGuestTestDate(draft);
     emitTapFeedback("study");
     setSheetOpen(false);
   };

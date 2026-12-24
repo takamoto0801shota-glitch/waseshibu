@@ -66,7 +66,9 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
+      <LocaleContext.Provider value={value}>
+        <div className="min-h-dvh" aria-busy="true" />
+      </LocaleContext.Provider>
     );
   }
 

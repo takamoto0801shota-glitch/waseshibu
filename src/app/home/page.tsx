@@ -6,7 +6,6 @@ import { AstrofocusHomeHeader } from "@/components/AstrofocusHomeHeader";
 import { EnablePushCard } from "@/components/EnablePushCard";
 import { StudyPickupGauge } from "@/components/StudyPickupGauge";
 import { HomeMemoEntry } from "@/components/HomeMemoEntry";
-import { HomeStartedLanding } from "@/components/HomeStartedLanding";
 import { HomeTestDateBanner } from "@/components/HomeTestDateBanner";
 import { HomeChoiceCard } from "@/components/HomeChoiceCard";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -81,7 +80,6 @@ export default function HomePage() {
         <HomeTestDateBanner />
         <HomeMemoEntry />
         <StudyPickupGauge />
-        <HomeStartedLanding />
 
         {!isGuest && user && needsPushSetup ? (
           <div className="mb-4">

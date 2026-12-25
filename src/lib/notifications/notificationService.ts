@@ -78,6 +78,7 @@ import {
   shouldProtectLiveFreeTimePush,
   shouldWipeCrisisOnFreeTimeCancel,
 } from "./freeTimePushGuard";
+import { listSchedulableBreakLadderFires } from "./breakStartLadderPlan";
 import { listSchedulableStudyStartLadderFires } from "./studyStartLadderPlan";
 import type { StudyStartLadderSlot } from "./studyStartLadderPlan";
 import {
@@ -250,7 +251,6 @@ async function scheduleFreeTimeServerPushes(
   const soft3 = getFreeTimeThreeMinuteSoftMessage();
   const thirty = getFreeTimeThirtySecondsMessage();
   const softEnd = getFreeTimeEndSoftMessage();
-  const shortLadder = shouldUseShortFreeTimeLadder(durationMs);
 
   const slotMeta: Record<
     StudyStartLadderSlot,
@@ -307,10 +307,9 @@ async function scheduleFreeTimeServerPushes(
     },
   };
 
-  // 単一計画から予約（通常／短休憩の時刻差も plan 側）
+  // 休憩専用計画（3分枠なし・5分枠は常に T−3:30）
   // catchUpAt は同一 endsAt で固定 → preparing 再試行でも catch-up fire_at が滑らない
-  const planned = listSchedulableStudyStartLadderFires(endsAt, {
-    shortFreeTime: shortLadder,
+  const planned = listSchedulableBreakLadderFires(endsAt, {
     now,
     catchUpAt: resolveFreeTimeLadderCatchUpAt(endsAt),
   });
@@ -692,8 +691,12 @@ async function syncFreeTimeServerPush(options?: {
           "break_one_minute_backup",
           "break_one_minute_soft",
           "break_one_minute_soft_backup",
+          "break_three_minutes",
+          "break_three_minutes_backup",
+          "break_three_minutes_soft",
+          "break_three_minutes_soft_backup",
         ],
-        "free-time-obsolete-drop-1min",
+        "free-time-obsolete-drop-retired-slots",
         { fence: false }
       );
     } catch {

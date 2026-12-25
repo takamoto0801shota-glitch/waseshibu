@@ -12,7 +12,7 @@ function appendPlan(bodyCore: string, locale: Locale, newline = false): string {
   return newline ? `${bodyCore}\n${plan}` : `${bodyCore}${plan}`;
 }
 
-/** 短休憩でも「あと3分」タイトルは使わない（予約 ladder5minShortTitle とは別） */
+/** 休憩は常に breakLadder5minTitle（T−3:30 枠）。予約 ladder* とは別キー */
 export function getBreakLadderFiveMinuteMessage(_options?: {
   shortFreeTime?: boolean;
 }): { title: string; body: string } {

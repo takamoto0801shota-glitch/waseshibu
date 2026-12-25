@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isPageVisible, usePageVisibility } from "@/hooks/usePageVisibility";
 import { isGuestModeActive } from "@/lib/guestMode";
 import { LADDER_LATE_JOIN_MS } from "@/lib/notifications/leadWarningTiming";
+import { listSchedulableBreakLadderFires } from "@/lib/notifications/breakStartLadderPlan";
 import { listSchedulableStudyStartLadderFires } from "@/lib/notifications/studyStartLadderPlan";
 
 type MilestoneKey =
@@ -20,10 +21,12 @@ export interface ForegroundNotificationTimersOptions {
   /** セッション切替時に発火済み状態をリセット */
   sessionKey?: string;
   /**
-   * 休憩 <7分のとき true。
+   * 休憩 <7分のとき true（お迎え FG のみ）。
    * 5分枠文言→T−3:30 / 3分枠文言→T−2:00。
    */
   shortFreeTimeLadder?: boolean;
+  /** 勉強中休憩 FG。3分枠なし・5分枠は常に T−3:30 */
+  breakLadderPlan?: boolean;
   onFiveMinutes?: () => void;
   onThreeMinutes?: () => void;
   onThirtySeconds?: () => void;
@@ -44,6 +47,7 @@ export function useForegroundNotificationTimers(
     enabled,
     sessionKey,
     shortFreeTimeLadder = false,
+    breakLadderPlan = false,
     onFiveMinutes,
     onThreeMinutes,
     onThirtySeconds,
@@ -120,10 +124,12 @@ export function useForegroundNotificationTimers(
 
     const now = Date.now();
     // Push と同じ単一計画から本命時刻だけ取る（時刻ズレ禁止）
-    const planned = listSchedulableStudyStartLadderFires(endsAt, {
-      shortFreeTime: shortFreeTimeLadder,
-      now,
-    });
+    const planned = breakLadderPlan
+      ? listSchedulableBreakLadderFires(endsAt, { now })
+      : listSchedulableStudyStartLadderFires(endsAt, {
+          shortFreeTime: shortFreeTimeLadder,
+          now,
+        });
     const primaryAt = (slot: string) =>
       planned.find((p) => p.slot === slot)?.fires.primary ?? null;
 
@@ -183,6 +189,7 @@ export function useForegroundNotificationTimers(
     endsAt,
     pushHandlesLadder,
     shortFreeTimeLadder,
+    breakLadderPlan,
     visible,
   ]);
 

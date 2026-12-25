@@ -687,7 +687,7 @@ export const en: MessageTree = {
     ladderStartSoftTitle: "Toss your phone aside and start studying!",
     ladderStartSoftBody: "Start right now.",
     // Home “break while studying” ladder (separate from ladder*; initial copy)
-    breakLadder5minTitle: "5 minutes left — today's study",
+    breakLadder5minTitle: "3 minutes left — today's study",
     breakLadder5minShortTitle: "3 minutes left — today's study",
     breakLadder5minBody: "First, let's sit in your chair.",
     breakLadder5minBackupTitle: "First, let's sit in your chair.",
@@ -697,7 +697,7 @@ export const en: MessageTree = {
     breakLadder3minSoftTitle: "Get your study materials ready.",
     breakLadder3minSoftBody:
       "Then open the page and get everything ready so all that's left is to start.",
-    breakLadder30sTitle: "Are you ready to go?",
+    breakLadder30sTitle: "Study resumes soon",
     breakLadder30sBody: "1 minute left! Please take your seat.",
     breakLadderStartTitle: "It's time!",
     breakLadderStartBody: "Toss your phone aside and start studying!",

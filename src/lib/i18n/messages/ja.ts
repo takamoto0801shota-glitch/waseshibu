@@ -677,7 +677,7 @@ export const ja: MessageTree = {
     ladderStartSoftTitle: "スマホを放り投げて、勉強開始！",
     ladderStartSoftBody: "今すぐ始めよう",
     // ホーム「勉強中にひと休憩」ラダー（予約 ladder* とは別。初期文言はコピー）
-    breakLadder5minTitle: "あと5分で、今日の勉強です",
+    breakLadder5minTitle: "あと3分で、今日の勉強です",
     breakLadder5minShortTitle: "あと3分で、今日の勉強です",
     breakLadder5minBody: "まずは、椅子に座りましょう",
     breakLadder5minBackupTitle: "まずは、椅子に座りましょう",
@@ -686,7 +686,7 @@ export const ja: MessageTree = {
     breakLadder3minBody: "次は、勉強道具を取りに行きましょう。",
     breakLadder3minSoftTitle: "勉強道具を準備しましょう",
     breakLadder3minSoftBody: "そして、ページを開いてあとはやるだけの状態にします",
-    breakLadder30sTitle: "あとはやるだけにしましたか？",
+    breakLadder30sTitle: "もうすぐ勉強再開します",
     breakLadder30sBody: "残り1分です！席に座っておいてください",
     breakLadderStartTitle: "時間になりました！",
     breakLadderStartBody: "スマホを放り投げて、勉強開始！",

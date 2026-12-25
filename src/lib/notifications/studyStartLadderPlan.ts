@@ -170,11 +170,11 @@ export function listRequiredCoverageStudyStartLadderSlots(
  * preparing 再試行で now が進んでも同じ catchUpAt を渡せば fire_at が滑らない。
  * 段の採用／却下（遅れ判定）は常に now 基準（late-join 窓を壊さない）。
  */
-export function listSchedulableStudyStartLadderFires(
+export function listSchedulableLadderFiresByOffsetResolver(
   eventAt: number,
-  options?: { shortFreeTime?: boolean; now?: number; catchUpAt?: number }
+  resolveOffset: (def: StudyStartLadderStepDef) => number | null,
+  options?: { now?: number; catchUpAt?: number }
 ): StudyStartLadderFire[] {
-  const short = options?.shortFreeTime === true;
   const now = options?.now ?? Date.now();
   const catchUpAt =
     options?.catchUpAt != null && Number.isFinite(options.catchUpAt)
@@ -183,7 +183,7 @@ export function listSchedulableStudyStartLadderFires(
   const candidates: LadderCandidate[] = [];
 
   for (const def of STUDY_START_LADDER_STEPS) {
-    const offset = resolveStudyStartLadderOffsetMs(def, short);
+    const offset = resolveOffset(def);
     if (offset == null) continue;
     candidates.push({ def, intendedAt: eventAt - offset });
   }
@@ -236,6 +236,18 @@ export function listSchedulableStudyStartLadderFires(
     onTime[0]?.fires.primary ?? null
   );
   return [...spacedCatchUp, ...onTime];
+}
+
+export function listSchedulableStudyStartLadderFires(
+  eventAt: number,
+  options?: { shortFreeTime?: boolean; now?: number; catchUpAt?: number }
+): StudyStartLadderFire[] {
+  const short = options?.shortFreeTime === true;
+  return listSchedulableLadderFiresByOffsetResolver(
+    eventAt,
+    (def) => resolveStudyStartLadderOffsetMs(def, short),
+    options
+  );
 }
 
 /**

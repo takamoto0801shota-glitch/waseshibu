@@ -29,6 +29,7 @@ import {
   resolveStudyPickupLadderShortFreeTime,
   retryNotificationSchedule,
 } from "@/lib/notifications/notificationService";
+import { isGuestModeActive } from "@/lib/guestMode";
 import {
   isReservationPast,
   reservationFireAtMs,
@@ -105,6 +106,8 @@ export function useStudyPickupNotificationSync() {
   }, []);
 
   useEffect(() => {
+    if (isGuestModeActive()) return;
+
     const gen = ++genRef.current;
     let cancelled = false;
 
@@ -255,6 +258,8 @@ export function useStudyPickupNotificationSync() {
 
   // 送信前準備ループ（全スロットそろえ。完了後は停止）+ 画面復帰で即 tick
   useEffect(() => {
+    if (isGuestModeActive()) return;
+
     const studyingStartedAtNow = useAppStore.getState().studyingStartedAt;
     const activelyStudyingNow =
       isStudying && currentBlock == null && studyingStartedAtNow != null;

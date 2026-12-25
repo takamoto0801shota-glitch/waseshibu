@@ -34,3 +34,26 @@ export function clearGuestMode(): void {
 export function shouldPersistAppData(): boolean {
   return !isGuestModeActive();
 }
+
+const GUEST_TEST_DATE_KEY = "astrofocus_guest_test_date";
+
+/** ゲストのテスト日だけ端末に残す（他プロフィールはクラウド非同期） */
+export function loadGuestTestDate(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return localStorage.getItem(GUEST_TEST_DATE_KEY)?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveGuestTestDate(testDate: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const trimmed = testDate.trim();
+    if (trimmed) localStorage.setItem(GUEST_TEST_DATE_KEY, trimmed);
+    else localStorage.removeItem(GUEST_TEST_DATE_KEY);
+  } catch {
+    /* private mode */
+  }
+}

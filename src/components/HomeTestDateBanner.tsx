@@ -8,6 +8,7 @@ import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { useSheetPresence } from "@/hooks/useSheetPresence";
 import { getDaysUntilTest } from "@/lib/planGenerator";
 import { formatTestDateLabel } from "@/lib/testDateUtils";
+import { isGuestModeActive, saveGuestTestDate } from "@/lib/guestMode";
 import { useAppStore } from "@/store/useAppStore";
 
 /**
@@ -27,10 +28,10 @@ export function HomeTestDateBanner() {
     setMounted(true);
   }, []);
 
-  const daysLeft = getDaysUntilTest(testDate ?? "");
+  const daysLeft = mounted ? getDaysUntilTest(testDate ?? "") : null;
   const dateLabel = testDate ? formatTestDateLabel(testDate) : null;
   const hasDate = Boolean(testDate && dateLabel);
-  const hasActiveCountdown = hasDate && daysLeft != null;
+  const hasActiveCountdown = mounted && hasDate && daysLeft != null;
 
   const chipLabel = hasActiveCountdown
     ? daysLeft === 0
@@ -50,6 +51,7 @@ export function HomeTestDateBanner() {
 
   const saveAndClose = () => {
     setTestDate(draft);
+    if (isGuestModeActive()) saveGuestTestDate(draft);
     emitTapFeedback("study");
     setSheetOpen(false);
   };
@@ -85,13 +87,7 @@ export function HomeTestDateBanner() {
             <p className="text-xs text-muted mb-4">
               {t("home.testDateSheetDesc")}
             </p>
-            <TestDatePicker
-              compact
-              value={draft}
-              onChange={setDraft}
-              onSkip={closeSheet}
-              skipLabel={t("common.save")}
-            />
+            <TestDatePicker compact value={draft} onChange={setDraft} />
           </div>
           <div className="shrink-0 border-t border-border px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             <button

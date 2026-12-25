@@ -100,6 +100,8 @@ function dismissAbandonedSessionContinue(): void {
 function cancelNotificationsOnIntentionalHome(): void {
   void (async () => {
     try {
+      const { isGuestModeActive } = await import("@/lib/guestMode");
+      if (isGuestModeActive()) return;
       const {
         cancelAllCrisisForExtend,
         cancelFreeTimeNotifications,

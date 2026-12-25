@@ -31,6 +31,8 @@ import {
   isGuestModeActive,
   shouldPersistAppData,
 } from "@/lib/guestMode";
+import { restoreGuestLocalState } from "@/lib/guestLocalState";
+import { useGuestLocalPersist } from "@/hooks/useGuestLocalPersist";
 import {
   authUserFromSupabase,
   defaultCloudState,
@@ -98,6 +100,7 @@ export function AuthProvider({
 }: AuthProviderProps) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isGuest, setIsGuest] = useState(false);
+  useGuestLocalPersist(isGuest);
   const [loading, setLoading] = useState(true);
   const [dataReady, setDataReady] = useState(false);
   const [hydrateComplete, setHydrateComplete] = useState(false);
@@ -315,6 +318,7 @@ export function AuthProvider({
   useLayoutEffect(() => {
     if (isGuestModeActive()) {
       setIsGuest(true);
+      restoreGuestLocalState();
       setLoading(false);
       setDataReady(true);
       setHydrateComplete(true);
@@ -546,6 +550,7 @@ export function AuthProvider({
     clearGuestMode();
     enableGuestMode();
     useAppStore.getState().resetAll();
+    restoreGuestLocalState();
     setUser(null);
     setIsGuest(true);
     hydrated.current = false;

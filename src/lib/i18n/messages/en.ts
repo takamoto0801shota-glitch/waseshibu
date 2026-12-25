@@ -142,9 +142,9 @@ export const en: MessageTree = {
     titleAccent: "do today?",
     brandTagline: "Have to study, but don’t want to. For those times.",
     heroSub: "A small step changes the future.",
-    breakFirst: "One short break",
+    breakFirst: "A break while studying",
     breakFirstDesc:
-      "When studying has worn you out,\nreset your head and heart here.",
+      "Take a short break,\nthen get back to studying.",
     studyNow: "Study now",
     studyNowDesc: "Just sit down at your desk",
     statusBuilding: "Building {name}",
@@ -197,7 +197,8 @@ export const en: MessageTree = {
     today: "Today",
     startedLine: "{time} {content} started",
     startedFallback: "Study",
-    guestNote: "This stays only while you use this device. Sign in to keep it.",
+    guestNote:
+      "Saved on this device and stays after reload. Sign in to save to the cloud.",
     cosmosBoard: "Cosmos board",
     openCosmosMap: "View solar system",
     cosmosGrowing: "Body you’re growing",
@@ -591,7 +592,7 @@ export const en: MessageTree = {
     nextSubject2: "{subject}",
   },
   freeTimeComplete: {
-    chip: "☕ Break's over",
+    chip: "☕ Study start",
     title: "Let's start ",
     titleAccent: "studying",
     titleSuffix: "",
@@ -665,7 +666,7 @@ export const en: MessageTree = {
       "If you're ready, go to your desk,\nand switch into study mode.",
     endTitle: "It's time!",
     endBodyAction: "Alright — let's start studying.",
-    // Shared ladder (reservation + free time)
+    // Study pickup reservation ladder
     ladder5minTitle: "5 minutes left — today's study",
     /** Short break (<7m): 5-min slot fires at T−3:30 */
     ladder5minShortTitle: "3 minutes left — today's study",
@@ -682,6 +683,23 @@ export const en: MessageTree = {
     ladderStartBody: "Toss your phone aside and start studying!",
     ladderStartSoftTitle: "Toss your phone aside and start studying!",
     ladderStartSoftBody: "Start right now.",
+    // Home “break while studying” ladder (separate from ladder*; initial copy)
+    breakLadder5minTitle: "3 minutes left — today's study",
+    breakLadder5minShortTitle: "3 minutes left — today's study",
+    breakLadder5minBody: "First, let's sit in your chair.",
+    breakLadder5minBackupTitle: "First, let's sit in your chair.",
+    breakLadder5minBackupBody: "You can do it while looking at your phone.",
+    breakLadder3minTitle: "Did you sit down?",
+    breakLadder3minBody: "Next, go get your study materials.",
+    breakLadder3minSoftTitle: "Get your study materials ready.",
+    breakLadder3minSoftBody:
+      "Then open the page and get everything ready so all that's left is to start.",
+    breakLadder30sTitle: "Study resumes soon",
+    breakLadder30sBody: "1 minute left! Please take your seat.",
+    breakLadderStartTitle: "It's time!",
+    breakLadderStartBody: "Toss your phone aside and start studying!",
+    breakLadderStartSoftTitle: "Toss your phone aside and start studying!",
+    breakLadderStartSoftBody: "Start right now.",
     crisisTitleWithPlan: "⚠️Study{plan}⚠️",
     // Stage 1 (+3 min)
     crisisS1v1Title: "⚠️If you stay still now,⚠️",

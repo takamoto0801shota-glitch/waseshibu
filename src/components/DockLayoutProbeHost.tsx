@@ -274,7 +274,6 @@ function isProbeEnabled(): boolean {
 export function DockLayoutProbeHost() {
   const [snap, setSnap] = useState<DockLayoutProbeSnapshot | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [posted, setPosted] = useState<string>("");
 
   useEffect(() => {
     setEnabled(isProbeEnabled());
@@ -305,25 +304,6 @@ export function DockLayoutProbeHost() {
         "safe-area-inset-bottom": next.safeAreaInsetBottomPx,
         "unintended(inner-safe)": next.gaps.unintendedBeyondSafeArea_inner,
       });
-
-      void fetch("/api/debug/dock-layout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
-        keepalive: true,
-      })
-        .then(async (res) => {
-          const j = (await res.json().catch(() => null)) as {
-            ok?: boolean;
-            path?: string;
-          } | null;
-          setPosted(
-            res.ok
-              ? `posted ok ${j?.path ?? ""}`
-              : `posted fail ${res.status}`
-          );
-        })
-        .catch((e) => setPosted(`posted error ${String(e)}`));
     };
 
     run();
@@ -375,7 +355,6 @@ export function DockLayoutProbeHost() {
     ["nav.paddingBottom", snap.bottomNav.computed?.paddingBottom],
     ["nav.position", snap.bottomNav.computed?.position],
     ["siblingsAfterNav", snap.siblingsAfterNav.length],
-    ["posted", posted],
   ];
 
   return (

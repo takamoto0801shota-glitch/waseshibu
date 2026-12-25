@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
+import { requireUser, unauthorized } from "@/lib/supabase/api-auth";
 
 /**
  * 一時的な free-time Push 診断 beacon。
- * クライアント各ゲートから fire-and-forget で呼ばれ、Railway にだけ残す。
+ * ログイン済みのクライアントから fire-and-forget で呼ばれ、Railway にだけ残す。
+ * 未ログインの記録はしない。
  * 機密（subscription / endpoint / VAPID / user id）は受け取っても捨てる。
  */
 
@@ -48,6 +50,9 @@ const ALLOWED_KEYS = new Set([
 ]);
 
 export async function POST(request: Request) {
+  const auth = await requireUser();
+  if (!auth) return unauthorized();
+
   let body: Record<string, unknown> = {};
   try {
     body = (await request.json()) as Record<string, unknown>;

@@ -8,17 +8,16 @@ import {
 } from "@/lib/homeNavigation";
 import { isV4FreeTimeRewardBlock } from "@/lib/notifications/isV4FreeTimeReward";
 import {
-  resolveFirstLadderFireAt,
+  resolveFirstBreakLadderFireAt,
   resolveLadderPrepareDelayMs,
   resolveLadderPreparePhase,
-  resolveNextLadderFireAt,
+  resolveNextBreakLadderFireAt,
   shouldForceLadderRewrite,
 } from "@/lib/notifications/ladderPrepare";
 import {
   EVENT_END_BACKUP_MS,
   LADDER_DELIVERY_WINDOW_JOIN_MS,
   isPushWindowFullyExpired,
-  shouldUseShortFreeTimeLadder,
 } from "@/lib/notifications/leadWarningTiming";
 import {
   shouldAllowFreeTimeEndGrace,
@@ -47,6 +46,7 @@ import {
 import { emitFreeTimePushDebugBeacon } from "@/lib/push/debugBeacon";
 import { HOME_PATH } from "@/lib/onboardingGate";
 import { isLiveFreeTimeTimer } from "@/lib/sessionSnapshot";
+import { isGuestModeActive } from "@/lib/guestMode";
 import { isStudyPickupAwaitingFlow } from "@/lib/studyPickup";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -240,12 +240,10 @@ export function useFreeTimeNotificationSync(): void {
       Number.isFinite(currentBlock.durationMinutes)
         ? currentBlock.durationMinutes * 60_000
         : null;
-    const shortFreeTime = shouldUseShortFreeTimeLadder(durationMs);
     let cancelled = false;
     let timeoutId = 0;
 
     const planOpts = () => ({
-      shortFreeTime,
       now: Date.now(),
     });
 
@@ -257,8 +255,8 @@ export function useFreeTimeNotificationSync(): void {
         document.visibilityState === "hidden";
 
       const now = Date.now();
-      const firstFireAt = resolveFirstLadderFireAt(timerEndsAt, planOpts());
-      const nextFireAt = resolveNextLadderFireAt(timerEndsAt, planOpts());
+      const firstFireAt = resolveFirstBreakLadderFireAt(timerEndsAt, planOpts());
+      const nextFireAt = resolveNextBreakLadderFireAt(timerEndsAt, planOpts());
       const snapBefore = getFreeTimeLadderPrepareSnapshot(timerEndsAt);
       const phaseBefore = resolveLadderPreparePhase({
         requiredReady: snapBefore.requiredReady,
@@ -309,8 +307,8 @@ export function useFreeTimeNotificationSync(): void {
       }
 
       const snap = getFreeTimeLadderPrepareSnapshot(timerEndsAt);
-      const firstAfter = resolveFirstLadderFireAt(timerEndsAt, planOpts());
-      const nextAfter = resolveNextLadderFireAt(timerEndsAt, planOpts());
+      const firstAfter = resolveFirstBreakLadderFireAt(timerEndsAt, planOpts());
+      const nextAfter = resolveNextBreakLadderFireAt(timerEndsAt, planOpts());
       const phase = resolveLadderPreparePhase({
         requiredReady: snap.requiredReady,
         softIncomplete: snap.softIncomplete,
@@ -384,6 +382,8 @@ export function useFreeTimeNotificationSync(): void {
 
   // cancel / 危機維持
   useEffect(() => {
+    if (isGuestModeActive()) return;
+
     // 生きている間は FT ラダー cancel しない。
     // 延長中は no-return 危機の「予約行」を消し続ける。
     if (freeTimePushAlive) {

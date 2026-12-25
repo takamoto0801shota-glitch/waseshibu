@@ -9,8 +9,6 @@ const CRON_PATH_PREFIX = "/api/push/dispatch";
 /** VAPID 公開鍵は秘密ではない。未ログインでも購読準備できるようにする */
 const PUBLIC_API_PATHS = [
   "/api/push/vapid-public-key",
-  /** 一時的な free-time Push 診断（auth 失敗で観測が欠けないように公開） */
-  "/api/push/debug-beacon",
 ];
 const GUEST_COOKIE = "astrofocus_guest";
 

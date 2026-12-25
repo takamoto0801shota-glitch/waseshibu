@@ -1,12 +1,12 @@
 /**
- * 普通の休憩ラダー — 予約と同じ studyStartLadderMessages を使う
+ * ホーム「勉強中にひと休憩」ラダー — notification.breakLadder*（予約 ladder* とは分離）
  */
 export {
-  getLadderFiveMinuteMessage as getFreeTimeFiveMinuteMessage,
-  getLadderFiveMinuteBackupMessage as getFreeTimeFiveMinuteBackupMessage,
-  getLadderThreeMinuteMessage as getFreeTimeThreeMinuteMessage,
-  getLadderThreeMinuteSoftMessage as getFreeTimeThreeMinuteSoftMessage,
-  getLadderThirtySecondsMessage as getFreeTimeThirtySecondsMessage,
-  getLadderStartMessage as pickFreeTimeEndMessage,
-  getLadderStartSoftMessage as getFreeTimeEndSoftMessage,
-} from "./studyStartLadderMessages";
+  getBreakLadderFiveMinuteMessage as getFreeTimeFiveMinuteMessage,
+  getBreakLadderFiveMinuteBackupMessage as getFreeTimeFiveMinuteBackupMessage,
+  getBreakLadderThreeMinuteMessage as getFreeTimeThreeMinuteMessage,
+  getBreakLadderThreeMinuteSoftMessage as getFreeTimeThreeMinuteSoftMessage,
+  getBreakLadderThirtySecondsMessage as getFreeTimeThirtySecondsMessage,
+  getBreakLadderStartMessage as pickFreeTimeEndMessage,
+  getBreakLadderStartSoftMessage as getFreeTimeEndSoftMessage,
+} from "./breakStartLadderMessages";

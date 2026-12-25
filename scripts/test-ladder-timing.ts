@@ -3,6 +3,7 @@
  * 実行: npx tsx scripts/test-ladder-timing.ts
  */
 import assert from "node:assert/strict";
+import { listSchedulableBreakLadderFires } from "../src/lib/notifications/breakStartLadderPlan";
 import {
   expectedPrimaryOffsetsMs,
   listSchedulableStudyStartLadderFires,
@@ -92,6 +93,25 @@ assert.equal(
   assert.equal(
     fires.find((f) => f.slot === "3min")!.fires.primary,
     T - LADDER_SHORT_3MIN_OFFSET_MS
+  );
+}
+
+{
+  const fires = listSchedulableBreakLadderFires(T, { now: nowFar });
+  assert.deepEqual(
+    fires.map((f) => f.slot),
+    ["5min", "30s", "start"],
+    "休憩は3分枠なし"
+  );
+  assert.equal(
+    fires.find((f) => f.slot === "5min")!.fires.primary,
+    T - LADDER_SHORT_5MIN_OFFSET_MS,
+    "休憩5分枠は常に T−3:30"
+  );
+  const five = fires.find((f) => f.slot === "5min")!;
+  assert.equal(
+    five.fires.backup,
+    five.fires.primary + LADDER_STEP_BACKUP_OFFSET_MS
   );
 }
 

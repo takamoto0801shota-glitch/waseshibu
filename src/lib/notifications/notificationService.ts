@@ -1,3 +1,4 @@
+import { isGuestModeActive } from "@/lib/guestMode";
 import {
   getFreeTimeFiveMinuteMessage,
   getFreeTimeFiveMinuteBackupMessage,
@@ -77,6 +78,7 @@ import {
   shouldProtectLiveFreeTimePush,
   shouldWipeCrisisOnFreeTimeCancel,
 } from "./freeTimePushGuard";
+import { listSchedulableBreakLadderFires } from "./breakStartLadderPlan";
 import { listSchedulableStudyStartLadderFires } from "./studyStartLadderPlan";
 import type { StudyStartLadderSlot } from "./studyStartLadderPlan";
 import {
@@ -249,7 +251,6 @@ async function scheduleFreeTimeServerPushes(
   const soft3 = getFreeTimeThreeMinuteSoftMessage();
   const thirty = getFreeTimeThirtySecondsMessage();
   const softEnd = getFreeTimeEndSoftMessage();
-  const shortLadder = shouldUseShortFreeTimeLadder(durationMs);
 
   const slotMeta: Record<
     StudyStartLadderSlot,
@@ -306,10 +307,9 @@ async function scheduleFreeTimeServerPushes(
     },
   };
 
-  // 単一計画から予約（通常／短休憩の時刻差も plan 側）
+  // 休憩専用計画（3分枠なし・5分枠は常に T−3:30）
   // catchUpAt は同一 endsAt で固定 → preparing 再試行でも catch-up fire_at が滑らない
-  const planned = listSchedulableStudyStartLadderFires(endsAt, {
-    shortFreeTime: shortLadder,
+  const planned = listSchedulableBreakLadderFires(endsAt, {
     now,
     catchUpAt: resolveFreeTimeLadderCatchUpAt(endsAt),
   });
@@ -691,8 +691,12 @@ async function syncFreeTimeServerPush(options?: {
           "break_one_minute_backup",
           "break_one_minute_soft",
           "break_one_minute_soft_backup",
+          "break_three_minutes",
+          "break_three_minutes_backup",
+          "break_three_minutes_soft",
+          "break_three_minutes_soft_backup",
         ],
-        "free-time-obsolete-drop-1min",
+        "free-time-obsolete-drop-retired-slots",
         { fence: false }
       );
     } catch {
@@ -1054,6 +1058,16 @@ export async function scheduleFreeTimeNotifications(
     return false;
   }
 
+  // ゲストはサーバー Push なし。FG タイマーがラダーを担当（prepare の空回しを止める）
+  if (isGuestModeActive()) {
+    emitFreeTimePushDebugBeacon("short-circuit", {
+      endsAt,
+      returned: true,
+      nowMs: Date.now(),
+    });
+    return true;
+  }
+
   // ホーム戻り中は新規予約しない（破棄と再準備の競合＝溜め込み防止）
   try {
     const { isIntentionalHomeNavigationAllowed } = await import(
@@ -1212,6 +1226,7 @@ export async function cancelFreeTimeNotifications(
 ): Promise<void> {
   const includeServer = options?.includeServer ?? true;
   if (!includeServer) return;
+  if (isGuestModeActive()) return;
   const reason = options?.reason ?? "free-time-cancel";
   const sessionAtStart = getFreeTimePushSessionId();
   const userIntentDiscard =
@@ -1388,6 +1403,7 @@ export async function cancelStudyEndNotification(
 ): Promise<void> {
   const includeServer = options?.includeServer ?? true;
   if (!includeServer) return;
+  if (isGuestModeActive()) return;
   studyEndDesired = null;
   studyEndSyncedEndsAt = null;
   studyEndSyncedAtMs = 0;
@@ -2557,6 +2573,7 @@ export function scheduleCrisisNoReturnWipeBurst(reason: string): void {
 export async function cancelAllCrisisForExtend(
   reason = "extend"
 ): Promise<void> {
+  if (isGuestModeActive()) return;
   console.info("[push] crisis: cancel-all", { reason });
   invalidateCrisisLocalStateForExtend(reason);
   const retainWipe = shouldRetainWipeAfterCancelAll(reason);
@@ -3784,6 +3801,7 @@ async function cancelStudyPickupNotificationUnlocked(): Promise<void> {
 export async function cancelStudyPickupNotification(
   options?: { force?: boolean; reason?: string }
 ): Promise<void> {
+  if (isGuestModeActive()) return;
   const reason = options?.reason ?? "unspecified";
   let blocked = false;
   await withPickupPushLock(async () => {

@@ -12,15 +12,13 @@ function appendPlan(bodyCore: string, locale: Locale, newline = false): string {
   return newline ? `${bodyCore}\n${plan}` : `${bodyCore}${plan}`;
 }
 
-export function getBreakLadderFiveMinuteMessage(options?: {
+/** 短休憩でも「あと3分」タイトルは使わない（予約 ladder5minShortTitle とは別） */
+export function getBreakLadderFiveMinuteMessage(_options?: {
   shortFreeTime?: boolean;
 }): { title: string; body: string } {
   const locale = getI18nLocale();
-  const titleKey = options?.shortFreeTime
-    ? "notification.breakLadder5minShortTitle"
-    : "notification.breakLadder5minTitle";
   return {
-    title: translate(titleKey, undefined, locale),
+    title: translate("notification.breakLadder5minTitle", undefined, locale),
     body: translate("notification.breakLadder5minBody", undefined, locale),
   };
 }

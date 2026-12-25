@@ -142,9 +142,9 @@ export const en: MessageTree = {
     titleAccent: "do today?",
     brandTagline: "Have to study, but don’t want to. For those times.",
     heroSub: "A small step changes the future.",
-    breakFirst: "One short break",
+    breakFirst: "A break while studying",
     breakFirstDesc:
-      "When studying has worn you out,\nreset your head and heart here.",
+      "Take a short break,\nthen get back to studying.",
     studyNow: "Study now",
     studyNowDesc: "Just sit down at your desk",
     statusBuilding: "Building {name}",
@@ -595,7 +595,7 @@ export const en: MessageTree = {
     nextSubject2: "{subject}",
   },
   freeTimeComplete: {
-    chip: "☕ Break's over",
+    chip: "☕ Study start",
     title: "Let's start ",
     titleAccent: "studying",
     titleSuffix: "",

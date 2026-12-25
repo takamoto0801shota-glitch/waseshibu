@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isPageVisible, usePageVisibility } from "@/hooks/usePageVisibility";
+import { isGuestModeActive } from "@/lib/guestMode";
 import { LADDER_LATE_JOIN_MS } from "@/lib/notifications/leadWarningTiming";
 import { listSchedulableStudyStartLadderFires } from "@/lib/notifications/studyStartLadderPlan";
 
@@ -58,6 +59,10 @@ export function useForegroundNotificationTimers(
 
   useEffect(() => {
     let cancelled = false;
+    if (isGuestModeActive()) {
+      setPushHandlesLadder(false);
+      return;
+    }
     void (async () => {
       if (typeof Notification === "undefined") {
         if (!cancelled) setPushHandlesLadder(false);

@@ -1055,6 +1055,16 @@ export async function scheduleFreeTimeNotifications(
     return false;
   }
 
+  // ゲストはサーバー Push なし。FG タイマーがラダーを担当（prepare の空回しを止める）
+  if (isGuestModeActive()) {
+    emitFreeTimePushDebugBeacon("short-circuit", {
+      endsAt,
+      returned: true,
+      nowMs: Date.now(),
+    });
+    return true;
+  }
+
   // ホーム戻り中は新規予約しない（破棄と再準備の競合＝溜め込み防止）
   try {
     const { isIntentionalHomeNavigationAllowed } = await import(

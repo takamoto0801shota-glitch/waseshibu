@@ -220,6 +220,8 @@ export async function hasTrustedPushSubscription(): Promise<boolean> {
  * ゾンビ購読・gone 確定では false → FG 本命 fallback。
  */
 export async function shouldMuteForegroundLadder(): Promise<boolean> {
+  // ゲストはサーバー Push が届かないので FG 補助を黙らせない
+  if (isGuestModeActive()) return false;
   return hasTrustedPushSubscription();
 }
 

@@ -5,12 +5,6 @@
 
 export const HOME_MEMO_STORAGE_KEY = "astrofocus_home_memo_v1";
 
-export type HomeMemoListBlock = {
-  id: string;
-  type: "list";
-  items: string[];
-};
-
 export type HomeMemoDueBlock = {
   id: string;
   type: "due";
@@ -20,7 +14,7 @@ export type HomeMemoDueBlock = {
   y: number;
 };
 
-export type HomeMemoBlock = HomeMemoListBlock | HomeMemoDueBlock;
+export type HomeMemoBlock = HomeMemoDueBlock;
 
 export type HomeMemo = {
   text: string;
@@ -32,6 +26,12 @@ export type HomeMemo = {
 const EMPTY_MEMO: HomeMemo = { text: "", html: "", drawing: null, blocks: [] };
 const MAX_BLOCKS = 20;
 const MAX_LIST_ITEMS = 40;
+
+type LegacyListBlock = {
+  id: string;
+  type: "list";
+  items: string[];
+};
 
 function isDrawingDataUrl(value: unknown): value is string {
   return typeof value === "string" && value.startsWith("data:image/");
@@ -158,19 +158,10 @@ function newBlockId(): string {
   return `m${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-function normalizeBlock(raw: unknown): HomeMemoBlock | null {
+function normalizeDueBlock(raw: unknown): HomeMemoDueBlock | null {
   if (!raw || typeof raw !== "object") return null;
   const row = raw as Record<string, unknown>;
   const id = typeof row.id === "string" && row.id ? row.id : newBlockId();
-  if (row.type === "list") {
-    const items = Array.isArray(row.items)
-      ? row.items
-          .filter((item): item is string => typeof item === "string")
-          .map((item) => sanitizeMemoHtml(item, true))
-          .slice(0, MAX_LIST_ITEMS)
-      : [];
-    return { id, type: "list", items: items.length > 0 ? items : [""] };
-  }
   if (row.type === "due" && isDueAt(row.dueAt)) {
     return {
       id,
@@ -182,6 +173,38 @@ function normalizeBlock(raw: unknown): HomeMemoBlock | null {
     };
   }
   return null;
+}
+
+function normalizeLegacyList(raw: unknown): LegacyListBlock | null {
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  if (row.type !== "list") return null;
+  const id = typeof row.id === "string" && row.id ? row.id : newBlockId();
+  const items = Array.isArray(row.items)
+    ? row.items
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => sanitizeMemoHtml(item, true))
+        .slice(0, MAX_LIST_ITEMS)
+    : [];
+  return { id, type: "list", items: items.length > 0 ? items : [""] };
+}
+
+function legacyListToHtml(block: LegacyListBlock): string {
+  return block.items
+    .map((item) => {
+      const plain = memoHtmlToPlainText(item).replace(/\n/g, "");
+      return plain ? `・${escapeHtml(plain)}` : "・";
+    })
+    .join("<br>");
+}
+
+/** Calendar-day difference. The due date itself is 0. Past dates stay 0. */
+export function remainingDaysUntil(dueAt: string, now = new Date()): number {
+  const due = parseLocalDate(dueAt);
+  if (!due) return 0;
+  const dueUtc = Date.UTC(due.getFullYear(), due.getMonth(), due.getDate());
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.round((dueUtc - todayUtc) / 86_400_000));
 }
 
 export function defaultDueDate(): string {
@@ -197,10 +220,6 @@ export function parseLocalDate(value: string): Date | null {
   if (!match) return null;
   const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   return Number.isNaN(date.getTime()) ? null : date;
-}
-
-export function createHomeMemoListBlock(): HomeMemoListBlock {
-  return { id: newBlockId(), type: "list", items: [""] };
 }
 
 export function createHomeMemoDueBlock(
@@ -220,18 +239,30 @@ export function createHomeMemoDueBlock(
 export function normalizeHomeMemo(raw: unknown): HomeMemo {
   if (!raw || typeof raw !== "object") return { ...EMPTY_MEMO, blocks: [] };
   const row = raw as Record<string, unknown>;
-  const blocks = Array.isArray(row.blocks)
-    ? row.blocks
-        .map(normalizeBlock)
-        .filter((block): block is HomeMemoBlock => block != null)
-        .slice(0, MAX_BLOCKS)
-    : [];
+  const rawBlocks = Array.isArray(row.blocks) ? row.blocks : [];
+  const dueBlocks: HomeMemoDueBlock[] = [];
+  const listHtmlParts: string[] = [];
+  for (const rawBlock of rawBlocks) {
+    if (dueBlocks.length + listHtmlParts.length >= MAX_BLOCKS) break;
+    const due = normalizeDueBlock(rawBlock);
+    if (due) {
+      dueBlocks.push(due);
+      continue;
+    }
+    const list = normalizeLegacyList(rawBlock);
+    if (list) listHtmlParts.push(legacyListToHtml(list));
+  }
   const body = normalizeMemoBody(row.text, row.html);
+  const mergedHtml = listHtmlParts.length
+    ? sanitizeMemoHtml(
+        [body.html, ...listHtmlParts].filter((part) => part.trim()).join("<br>")
+      )
+    : body.html;
   return {
-    text: body.text,
-    html: body.html,
+    text: memoHtmlToPlainText(mergedHtml) || body.text,
+    html: mergedHtml,
     drawing: isDrawingDataUrl(row.drawing) ? row.drawing : null,
-    blocks,
+    blocks: dueBlocks,
   };
 }
 

@@ -6,23 +6,28 @@ import { useTranslation } from "@/components/LocaleProvider";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import {
   createHomeMemoDueBlock,
-  createHomeMemoListBlock,
   defaultDueDate,
   loadHomeMemo,
   memoHtmlToPlainText,
   parseLocalDate,
+  remainingDaysUntil,
   sanitizeMemoHtml,
   saveHomeMemo,
-  type HomeMemoBlock,
   type HomeMemoDueBlock,
-  type HomeMemoListBlock,
 } from "@/lib/homeMemo";
 
-type MemoTool = "write" | "draw";
+type MemoTool = "write" | "draw" | "erase";
 
 interface HomeMemoScreenProps {
   open: boolean;
   onClose: () => void;
+}
+
+const PEN_WIDTH = 2.4;
+const ERASER_WIDTH = 22;
+
+function isInkTool(tool: MemoTool): boolean {
+  return tool === "draw" || tool === "erase";
 }
 
 function paintDrawing(
@@ -89,11 +94,28 @@ function applyBoldToSelection(): boolean {
   return document.execCommand("bold");
 }
 
+function applyInkStyle(
+  ctx: CanvasRenderingContext2D,
+  tool: MemoTool
+): void {
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (tool === "erase") {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.strokeStyle = "rgba(0,0,0,1)";
+    ctx.lineWidth = ERASER_WIDTH;
+    return;
+  }
+  ctx.globalCompositeOperation = "source-over";
+  ctx.strokeStyle = "#1b2a4a";
+  ctx.lineWidth = PEN_WIDTH;
+}
+
 export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   const { t, locale } = useTranslation();
   const [mounted, setMounted] = useState(false);
   const [html, setHtml] = useState("");
-  const [blocks, setBlocks] = useState<HomeMemoBlock[]>([]);
+  const [blocks, setBlocks] = useState<HomeMemoDueBlock[]>([]);
   const [tool, setTool] = useState<MemoTool>("write");
   const [boldOn, setBoldOn] = useState(false);
   const [calendarTarget, setCalendarTarget] = useState<string | "new" | null>(
@@ -105,10 +127,13 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   const drawingRef = useRef<string | null>(null);
   const textRef = useRef("");
   const htmlRef = useRef("");
-  const blocksRef = useRef<HomeMemoBlock[]>([]);
+  const blocksRef = useRef<HomeMemoDueBlock[]>([]);
   const savedRangeRef = useRef<Range | null>(null);
   const drawingActiveRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
+  const toolRef = useRef<MemoTool>("write");
+
+  toolRef.current = tool;
 
   useEffect(() => {
     setMounted(true);
@@ -126,6 +151,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     setTool("write");
     setBoldOn(false);
     setCalendarTarget(null);
+    saveHomeMemo(memo);
   }, [open]);
 
   useEffect(() => {
@@ -205,17 +231,10 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     restoreSelection(savedRangeRef.current);
     applyBoldToSelection();
     setBoldOn(document.queryCommandState("bold"));
-    if (target === editor || target?.classList.contains("home-memo__text")) {
-      syncEditor();
-      return;
-    }
-    const listInput = target?.closest(".home-memo__list-input");
-    if (listInput instanceof HTMLElement) {
-      listInput.dispatchEvent(new Event("input", { bubbles: true }));
-    }
+    syncEditor();
   };
 
-  const updateBlocks = (next: HomeMemoBlock[]) => {
+  const updateBlocks = (next: HomeMemoDueBlock[]) => {
     blocksRef.current = next;
     setBlocks(next);
     persist();
@@ -227,20 +246,13 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     onClose();
   };
 
-  const addList = () => {
-    emitTapFeedback("study");
-    setTool("write");
-    setCalendarTarget(null);
-    updateBlocks([...blocksRef.current, createHomeMemoListBlock()]);
-  };
-
   const addDue = () => {
     emitTapFeedback("study");
     setTool("write");
     setCalendarTarget("new");
   };
 
-  const replaceBlock = (id: string, next: HomeMemoBlock) => {
+  const replaceBlock = (id: string, next: HomeMemoDueBlock) => {
     updateBlocks(blocksRef.current.map((block) => (block.id === id ? next : block)));
   };
 
@@ -251,7 +263,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
 
   const pickDate = (dueAt: string) => {
     if (calendarTarget === "new") {
-      const dueCount = blocksRef.current.filter((block) => block.type === "due").length;
+      const dueCount = blocksRef.current.length;
       updateBlocks([
         ...blocksRef.current,
         createHomeMemoDueBlock(dueAt, {
@@ -261,7 +273,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
       ]);
     } else if (calendarTarget) {
       const current = blocksRef.current.find((block) => block.id === calendarTarget);
-      if (current?.type === "due") {
+      if (current) {
         replaceBlock(calendarTarget, { ...current, dueAt });
       }
     }
@@ -270,10 +282,8 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
 
   const calendarValue =
     calendarTarget && calendarTarget !== "new"
-      ? blocks.find(
-          (block): block is HomeMemoDueBlock =>
-            block.id === calendarTarget && block.type === "due"
-        )?.dueAt ?? defaultDueDate()
+      ? blocks.find((block) => block.id === calendarTarget)?.dueAt ??
+        defaultDueDate()
       : defaultDueDate();
 
   const pointFromEvent = (
@@ -289,7 +299,8 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   };
 
   const startDraw = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (tool !== "draw") return;
+    const currentTool = toolRef.current;
+    if (!isInkTool(currentTool)) return;
     const canvas = canvasRef.current;
     const point = pointFromEvent(event);
     if (!canvas || !point) return;
@@ -299,10 +310,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     lastPointRef.current = point;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.strokeStyle = "#1b2a4a";
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+    applyInkStyle(ctx, currentTool);
     ctx.beginPath();
     ctx.moveTo(point.x, point.y);
     ctx.lineTo(point.x + 0.01, point.y + 0.01);
@@ -310,7 +318,8 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   };
 
   const moveDraw = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingActiveRef.current || tool !== "draw") return;
+    const currentTool = toolRef.current;
+    if (!drawingActiveRef.current || !isInkTool(currentTool)) return;
     const canvas = canvasRef.current;
     const point = pointFromEvent(event);
     const last = lastPointRef.current;
@@ -318,10 +327,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
     event.preventDefault();
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.strokeStyle = "#1b2a4a";
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+    applyInkStyle(ctx, currentTool);
     ctx.beginPath();
     ctx.moveTo(last.x, last.y);
     ctx.lineTo(point.x, point.y);
@@ -338,12 +344,16 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
       canvas.releasePointerCapture(event.pointerId);
     }
     if (canvas) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) ctx.globalCompositeOperation = "source-over";
       drawingRef.current = canvas.toDataURL("image/png");
       persist();
     }
   };
 
   if (!open || !mounted) return null;
+
+  const inkMode = isInkTool(tool);
 
   const screen = (
     <div
@@ -396,6 +406,20 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
           >
             {t("studyPickup.memoBoldTool")}
           </button>
+          <button
+            type="button"
+            className={`home-memo__tool home-memo__tool--erase v4-btn-tap${
+              tool === "erase" ? " home-memo__tool--active" : ""
+            }`}
+            aria-pressed={tool === "erase"}
+            aria-label={t("studyPickup.memoEraseAria")}
+            onClick={() => {
+              emitTapFeedback("study");
+              setTool((current) => (current === "erase" ? "draw" : "erase"));
+            }}
+          >
+            {t("studyPickup.memoEraseTool")}
+          </button>
         </div>
         <button
           type="button"
@@ -414,13 +438,6 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
         <button
           type="button"
           className="home-memo__insert v4-btn-tap"
-          onClick={addList}
-        >
-          {t("studyPickup.memoAddList")}
-        </button>
-        <button
-          type="button"
-          className="home-memo__insert v4-btn-tap"
           onClick={addDue}
         >
           {t("studyPickup.memoAddDue")}
@@ -432,7 +449,7 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
           className={`home-memo__text${
             editorIsEmpty(html) ? " home-memo__text--empty" : ""
           }`}
-          contentEditable={tool !== "draw"}
+          contentEditable={!inkMode}
           suppressContentEditableWarning
           role="textbox"
           aria-multiline="true"
@@ -447,48 +464,34 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
           }}
         />
         <div
-          className={`home-memo__blocks${
-            tool === "draw" ? " home-memo__blocks--draw" : ""
-          }`}
-        >
-          {blocks
-            .filter((block): block is HomeMemoListBlock => block.type === "list")
-            .map((block) => (
-              <MemoList
-                key={block.id}
-                block={block}
-                onChange={(next) => replaceBlock(block.id, next)}
-                onRemove={() => removeBlock(block.id)}
-              />
-            ))}
-        </div>
-        <div
           className={`home-memo__seals${
-            tool === "draw" ? " home-memo__seals--draw" : ""
+            inkMode ? " home-memo__seals--draw" : ""
           }`}
         >
-          {blocks
-            .filter((block): block is HomeMemoDueBlock => block.type === "due")
-            .map((block) => (
-              <MemoDueSeal
-                key={block.id}
-                block={block}
-                pageRef={pageRef}
-                onMove={(x, y) => replaceBlock(block.id, { ...block, x, y })}
-                onPick={() => {
-                  emitTapFeedback("study");
-                  setCalendarTarget(block.id);
-                }}
-                onRemove={() => removeBlock(block.id)}
-              />
-            ))}
+          {blocks.map((block) => (
+            <MemoDueSeal
+              key={block.id}
+              block={block}
+              pageRef={pageRef}
+              onMove={(x, y) => replaceBlock(block.id, { ...block, x, y })}
+              onPick={() => {
+                emitTapFeedback("study");
+                setCalendarTarget(block.id);
+              }}
+              onRemove={() => removeBlock(block.id)}
+            />
+          ))}
         </div>
         <canvas
           ref={canvasRef}
           className={`home-memo__canvas${
-            tool === "draw" ? " home-memo__canvas--draw" : ""
-          }`}
-          aria-label={t("studyPickup.memoDrawAria")}
+            inkMode ? " home-memo__canvas--draw" : ""
+          }${tool === "erase" ? " home-memo__canvas--erase" : ""}`}
+          aria-label={
+            tool === "erase"
+              ? t("studyPickup.memoEraseAria")
+              : t("studyPickup.memoDrawAria")
+          }
           onPointerDown={startDraw}
           onPointerMove={moveDraw}
           onPointerUp={endDraw}
@@ -509,107 +512,6 @@ export function HomeMemoScreen({ open, onClose }: HomeMemoScreenProps) {
   return createPortal(screen, document.body);
 }
 
-function MemoListItem({
-  value,
-  placeholder,
-  ariaLabel,
-  onChange,
-}: {
-  value: string;
-  placeholder: string;
-  ariaLabel: string;
-  onChange: (next: string) => void;
-}) {
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || document.activeElement === node) return;
-    const next = sanitizeMemoHtml(value, true);
-    if (node.innerHTML !== next) node.innerHTML = next;
-  }, [value]);
-
-  return (
-    <div
-      ref={ref}
-      className={`home-memo__list-input${
-        editorIsEmpty(value) ? " home-memo__list-input--empty" : ""
-      }`}
-      contentEditable
-      suppressContentEditableWarning
-      role="textbox"
-      aria-label={ariaLabel}
-      data-placeholder={placeholder}
-      onInput={() => onChange(sanitizeMemoHtml(ref.current?.innerHTML ?? "", true))}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") event.preventDefault();
-      }}
-      onPaste={(event) => {
-        event.preventDefault();
-        const pasted = event.clipboardData.getData("text/plain").replace(/\n/g, "");
-        document.execCommand("insertText", false, pasted);
-      }}
-    />
-  );
-}
-
-function MemoList({
-  block,
-  onChange,
-  onRemove,
-}: {
-  block: HomeMemoListBlock;
-  onChange: (next: HomeMemoListBlock) => void;
-  onRemove: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <section className="home-memo__list-block">
-      <ul className="home-memo__list">
-        {block.items.map((item, index) => (
-          <li key={`${block.id}-${index}`} className="home-memo__list-row">
-            <span className="home-memo__bullet" aria-hidden>
-              ・
-            </span>
-            <MemoListItem
-              value={item}
-              placeholder={t("studyPickup.memoListItemPlaceholder")}
-              ariaLabel={t("studyPickup.memoListItemAria", { n: index + 1 })}
-              onChange={(next) => {
-                const items = [...block.items];
-                items[index] = next;
-                onChange({ ...block, items });
-              }}
-            />
-            <button
-              type="button"
-              className="home-memo__item-remove v4-btn-tap"
-              aria-label={t("studyPickup.memoListRemoveItem", { n: index + 1 })}
-              onClick={() => {
-                const items = block.items.filter((_, itemIndex) => itemIndex !== index);
-                if (items.length === 0) {
-                  onRemove();
-                  return;
-                }
-                onChange({ ...block, items });
-              }}
-            >
-              ×
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        className="home-memo__item-add v4-btn-tap"
-        onClick={() => onChange({ ...block, items: [...block.items, ""] })}
-      >
-        {t("studyPickup.memoListAddItem")}
-      </button>
-    </section>
-  );
-}
-
 function MemoDueSeal({
   block,
   pageRef,
@@ -624,8 +526,7 @@ function MemoDueSeal({
   onRemove: () => void;
 }) {
   const { t } = useTranslation();
-  const date = parseLocalDate(block.dueAt);
-  const day = date ? date.getDate() : "";
+  const remaining = remainingDaysUntil(block.dueAt);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -647,7 +548,7 @@ function MemoDueSeal({
       <button
         type="button"
         className="home-memo__seal v4-btn-tap"
-        aria-label={t("studyPickup.memoDuePickAria", { day })}
+        aria-label={t("studyPickup.memoDuePickAria", { n: remaining })}
         onPointerDown={(event) => {
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -697,7 +598,7 @@ function MemoDueSeal({
           dragRef.current = null;
         }}
       >
-        {t("studyPickup.memoDueSeal", { day })}
+        {t("studyPickup.memoDueSeal", { n: remaining })}
       </button>
       <button
         type="button"

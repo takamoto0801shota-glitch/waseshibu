@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAppRouter } from "@/hooks/useAppRouter";
-import { hasCompleteAfterTaskRow } from "@/lib/breakAfterTasks";
+import {
+  afterTaskGap,
+  fillOtherSubjectWhenEmpty,
+  firstAfterTaskSummary,
+  hasAfterTaskBody,
+  hasBookableAfterTaskRows,
+} from "@/lib/breakAfterTasks";
 import { emitTapFeedback } from "@/lib/feedback/emitV4Event";
 import { isIntentionalHomeNavigationAllowed } from "@/lib/homeNavigation";
 import {
@@ -12,7 +18,8 @@ import {
   reconcileStudyPickupPushFromStore,
 } from "@/lib/notifications/notificationService";
 import {
-  resolveSuggestedClock,
+  DEFAULT_BOOKING_HOUR,
+  DEFAULT_BOOKING_MINUTE,
   resolveSuggestedTasks,
 } from "@/lib/studyBookingMemory";
 import {
@@ -56,6 +63,7 @@ export function useStudyPickupBooking() {
   const { t } = useTranslation();
   const reservation = useAppStore((s) => s.studyPickup);
   const studyPickupTasks = useAppStore((s) => s.studyPickupTasks);
+  const subjectsEmpty = useAppStore((s) => s.profile.subjects.length === 0);
   const studyBookingMemory = useAppStore((s) => s.studyBookingMemory);
   const studyPickupAwaitingContinue = useAppStore(
     (s) => s.studyPickupAwaitingContinue
@@ -67,11 +75,6 @@ export function useStudyPickupBooking() {
   const rememberStudyBooking = useAppStore((s) => s.rememberStudyBooking);
   const setStudyPickupAwaitingContinue = useAppStore(
     (s) => s.setStudyPickupAwaitingContinue
-  );
-
-  const suggestedClock = useMemo(
-    () => resolveSuggestedClock(studyBookingMemory),
-    [studyBookingMemory]
   );
 
   const [dayChoice, setDayChoice] = useState<PickupDayChoice | null>(null);
@@ -112,28 +115,10 @@ export function useStudyPickupBooking() {
     setDayChoice("tomorrow");
   }, [onBookNextPage, reservation, dayChoice]);
 
-  // Slice 3: 履歴の時刻を下書きデフォルトに（予約済みでないとき）
-  useEffect(() => {
-    if (isBooked) return;
-    if (timeTouched || hour != null || minute != null) return;
-    if (!suggestedClock.fromMemory) return;
-    setHour(suggestedClock.hour);
-    setMinute(suggestedClock.minute);
-    setTimeTouched(true);
-  }, [
-    isBooked,
-    timeTouched,
-    hour,
-    minute,
-    suggestedClock.fromMemory,
-    suggestedClock.hour,
-    suggestedClock.minute,
-  ]);
-
   // Slice 3: book-next では空の内容を履歴から1回だけ自動投入（ホームはチップで明示適用）
   useEffect(() => {
     if (!onBookNextPage || isBooked || memoryTasksApplied) return;
-    if (hasCompleteAfterTaskRow(studyPickupTasks)) return;
+    if (hasBookableAfterTaskRows(studyPickupTasks, subjectsEmpty)) return;
     const suggested = resolveSuggestedTasks(
       studyBookingMemory,
       studyPickupTasks
@@ -148,6 +133,7 @@ export function useStudyPickupBooking() {
     studyPickupTasks,
     studyBookingMemory,
     setStudyPickupTasks,
+    subjectsEmpty,
   ]);
 
   useEffect(() => {
@@ -201,16 +187,20 @@ export function useStudyPickupBooking() {
 
   const hasDay = dayTouched && dayChoice != null;
   const hasTime = timeTouched && hour != null && minute != null;
-  const hasTasks = hasCompleteAfterTaskRow(studyPickupTasks);
+  const hasContent = hasAfterTaskBody(studyPickupTasks);
+  const hasSubject = hasBookableAfterTaskRows(studyPickupTasks, subjectsEmpty);
+  const hasTasks = hasSubject;
+  const taskGap = afterTaskGap(studyPickupTasks, subjectsEmpty);
 
   const incomplete = useMemo(
     () =>
       pickupIncompleteFields({
         hasDay,
         hasTime,
-        hasTasks,
+        hasSubject,
+        hasContent,
       }),
-    [hasDay, hasTime, hasTasks]
+    [hasDay, hasTime, hasSubject, hasContent]
   );
 
   const canBook = incomplete.length === 0;
@@ -235,7 +225,9 @@ export function useStudyPickupBooking() {
   const clockLabel =
     hour != null && minute != null
       ? `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
-      : `${String(suggestedClock.hour).padStart(2, "0")}:${String(suggestedClock.minute).padStart(2, "0")}`;
+      : `${String(DEFAULT_BOOKING_HOUR).padStart(2, "0")}:${String(DEFAULT_BOOKING_MINUTE).padStart(2, "0")}`;
+
+  const contentSummary = firstAfterTaskSummary(studyPickupTasks);
 
   const remainingLabel = useMemo(() => {
     if (!reservation || !isBooked) return null;
@@ -314,11 +306,18 @@ export function useStudyPickupBooking() {
     emitTapFeedback("reward");
     setShowIncomplete(false);
     setShowMinBreakHint(false);
+    const tasksForBook = fillOtherSubjectWhenEmpty(
+      studyPickupTasks,
+      subjectsEmpty
+    );
+    if (tasksForBook !== studyPickupTasks) {
+      setStudyPickupTasks(tasksForBook);
+    }
     // Slice 3: 成功予約を履歴デフォルトに残す（Push 非変更）
     rememberStudyBooking({
       hour,
       minute,
-      tasks: studyPickupTasks,
+      tasks: tasksForBook,
     });
     // 短ラダー判定用 lead を予約時に固定（リロード後の残り再判定を防ぐ）
     setStudyPickupReservation({
@@ -359,8 +358,8 @@ export function useStudyPickupBooking() {
       : dayChoice != null
         ? {
             targetDate: dateForDay(dayChoice),
-            hour: suggestedClock.hour,
-            minute: suggestedClock.minute,
+            hour: DEFAULT_BOOKING_HOUR,
+            minute: DEFAULT_BOOKING_MINUTE,
           }
         : null;
 
@@ -400,6 +399,10 @@ export function useStudyPickupBooking() {
     hasDay,
     hasTime,
     hasTasks,
+    hasContent,
+    hasSubject,
+    taskGap,
+    contentSummary,
     incomplete,
     canBook,
     isDraftPast,

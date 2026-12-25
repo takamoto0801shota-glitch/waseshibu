@@ -86,9 +86,59 @@ export function writeAfterTaskRows(rows: AfterTaskRow[]): void {
   }
 }
 
+/** 本文がある行が1つ以上あるか */
+export function hasAfterTaskBody(
+  rows: AfterTaskRow[] = readAfterTaskRows()
+): boolean {
+  return rows.some((row) => Boolean(row.text.trim()));
+}
+
 /** 科目＋やることが揃った行が1つ以上あるか */
 export function hasCompleteAfterTaskRow(
   rows: AfterTaskRow[] = readAfterTaskRows()
 ): boolean {
   return rows.some((row) => Boolean(row.subjectId && row.text.trim()));
+}
+
+/**
+ * 予約・休憩開始に足りるか。
+ * 科目が空の人は本文だけで足りる。科目がある人は科目も要る。
+ */
+export function hasBookableAfterTaskRows(
+  rows: AfterTaskRow[],
+  subjectsEmpty: boolean
+): boolean {
+  if (subjectsEmpty) return hasAfterTaskBody(rows);
+  return hasCompleteAfterTaskRow(rows);
+}
+
+export function afterTaskGap(
+  rows: AfterTaskRow[],
+  subjectsEmpty: boolean
+): "content" | "subject" | null {
+  if (hasBookableAfterTaskRows(rows, subjectsEmpty)) return null;
+  if (!hasAfterTaskBody(rows)) return "content";
+  return "subject";
+}
+
+/** 科目が空の人の本文だけの行に「その他」を付ける */
+export function fillOtherSubjectWhenEmpty(
+  rows: AfterTaskRow[],
+  subjectsEmpty: boolean
+): AfterTaskRow[] {
+  const normalized = normalizeAfterTaskRows(rows);
+  if (!subjectsEmpty) return normalized;
+  return normalized.map((row) =>
+    row.text.trim() && !row.subjectId
+      ? { ...row, subjectId: AFTER_TASK_OTHER_SUBJECT_ID }
+      : row
+  );
+}
+
+export function firstAfterTaskSummary(rows: AfterTaskRow[]): string {
+  for (const row of rows) {
+    const text = row.text.trim();
+    if (text) return text;
+  }
+  return "";
 }

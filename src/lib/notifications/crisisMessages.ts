@@ -97,11 +97,12 @@ export function formatCrisisPlanLines(
   const row = rows[0];
   if (!row) return "";
   const text = row.text.trim();
-  if (!row.subjectId || !text) return "";
+  if (!text) return "";
+  if (!row.subjectId) return `→${text}`;
   const subject = isAfterTaskOtherSubjectId(row.subjectId)
     ? translate("break.afterTasksOther", undefined, locale)
     : translateSubject(row.subjectId, locale);
-  if (!subject) return "";
+  if (!subject) return `→${text}`;
   return `→${subject}　${text}`;
 }
 

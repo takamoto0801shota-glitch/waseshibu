@@ -7,6 +7,10 @@ import { clearIntentionalHomeNavigation } from "@/lib/homeNavigation";
 import { withStableProfile } from "@/lib/onboardingGate";
 import { mergeDailyRecordsPreferMax } from "@/lib/progressPersist";
 import {
+  mergeStudyStartsById,
+  type StudyStart,
+} from "@/lib/studyStarts";
+import {
   clampSessionNote,
   createSessionReflectionId,
   mergeSessionReflectionsPreferNewest,
@@ -288,6 +292,8 @@ interface AppState {
   studyTimerEndsAt: number | null;
   studyTimerEnded: boolean;
   dailyRecords: DailyRecord[];
+  /** 「始めた」記録。dailyRecords には足さない */
+  studyStarts: StudyStart[];
   /** 終了時のできた／途中／できなかった＋一言 */
   sessionReflections: SessionReflection[];
   /** 終了直後の振り返り待ち（永続化しない） */
@@ -397,6 +403,8 @@ interface AppState {
     tasks: AfterTaskRow[];
   }) => void;
   setStudyPickupAwaitingContinue: (value: boolean) => void;
+  /** 同じ id は1件だけ残す */
+  recordStudyStart: (row: StudyStart) => void;
 }
 
 function startBlock(block: ScheduleBlock, autoRun: boolean) {
@@ -490,6 +498,7 @@ const initialState = {
   studyTimerEndsAt: null,
   studyTimerEnded: false,
   dailyRecords: [] as DailyRecord[],
+  studyStarts: [] as StudyStart[],
   sessionReflections: [] as SessionReflection[],
   awaitingSessionReflection: false,
   cosmos: defaultCosmosProgress(),
@@ -1941,6 +1950,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
       setStudyPickupAwaitingContinue: (value) =>
         set({ studyPickupAwaitingContinue: value }),
+
+      recordStudyStart: (row) =>
+        set((s) => ({
+          studyStarts: mergeStudyStartsById(s.studyStarts, [row]),
+        })),
 }));
 
 export { formatTime } from "@/lib/timeFormat";

@@ -22,49 +22,34 @@ type SessionLike = Pick<
   | "studyPickupAwaitingContinue"
 >;
 
-/** 進行中セッションを再開する画面 */
+/** 進行中の休憩を再開する画面。勉強セッション画面は廃止したので戻さない。 */
 export function resolveActiveSessionPath(
   state: SessionLike
 ): "/session" | "/break" | null {
-  // 経過時間／勉強タイマー稼働中は常に /session（休憩完了待ちの復活より優先）
-  if (isLiveStudyingSession(state)) {
-    return "/session";
+  if (isLiveStudyingSession(state) || state.isStudying) {
+    return null;
   }
 
   if (state.freeTimeAwaitingContinue) {
-    // 勉強中フリータイムの完了待ちだけ /session。それ以外（先に休む）は /break
-    if (state.freeTimeContinueMode === "resume-study" || state.isStudying) {
-      return "/session";
+    if (state.freeTimeContinueMode === "resume-study") {
+      return null;
     }
     return "/break";
   }
 
-  // 壁時計上まだ生きている休憩タイマーはフラグ欠損でもタイマー画面へ戻す
   if (isLiveFreeTimeTimer(state)) {
-    if (
-      state.restFirstSpecialFreeTimeOnly ||
-      state.restFirstExtensionActive ||
-      (state.restFirstPath && !state.isStudying) ||
-      !state.isStudying
-    ) {
-      return "/break";
-    }
-    return "/session";
+    return "/break";
   }
 
   if (
     state.currentBlock?.type === "reward" &&
     (state.restFirstSpecialFreeTimeOnly ||
       state.restFirstExtensionActive ||
-      (state.restFirstPath && !state.isStudying))
+      state.restFirstPath)
   ) {
     return "/break";
   }
 
-  if (state.currentBlock) return "/session";
-  if (state.isStudying) return "/session";
-
-  // 先に休むセットアップ中（タイマー開始前）も /break に戻す
   if (state.restFirstPath) {
     return "/break";
   }
@@ -81,9 +66,9 @@ const AUTH_OR_SETUP_PATHS = [
 ] as const;
 
 /**
- * ホーム等に居て進行中セッションがあるとき、戻すべきパス。
- * タイマー表示中（/session・/break）や初回 /study セットアップはそのまま。
- * 例外: 稼働中の勉強なのに /break に居る場合は /session へ戻す。
+ * ホーム等に居て進行中の休憩があるとき、戻すべきパス。
+ * 勉強セッション画面は廃止したので /session へは戻さない。
+ * タイマー表示中の /break や初回 /study セットアップはそのまま。
  */
 export function resolveForcedSessionReturnPath(
   pathname: string,
@@ -114,15 +99,6 @@ export function resolveForcedSessionReturnPath(
     if (state.freeTimeAwaitingContinue) return target;
     if (isLiveStudyingSession(state)) return target;
     return null;
-  }
-
-  // 稼働中の勉強なのに /break に居る → 強制で勉強画面へ戻す
-  if (
-    target === "/session" &&
-    isLiveStudyingSession(state) &&
-    pathname.startsWith("/break")
-  ) {
-    return "/session";
   }
 
   if (isFreeTimeTimerPath(pathname)) return null;

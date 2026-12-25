@@ -22,6 +22,11 @@ import {
   loadArchivedDailyRecords,
 } from "@/lib/dailyRecordsArchive";
 import {
+  archiveStudyStarts,
+  loadArchivedStudyStarts,
+} from "@/lib/studyStartsArchive";
+import { mergeStudyStartsById } from "@/lib/studyStarts";
+import {
   mergeCosmosProgressPreferMax,
   mergeDailyRecordsPreferMax,
 } from "@/lib/progressPersist";
@@ -90,7 +95,15 @@ export function applyLocalProgressBackup(uid: string): boolean {
   const backup = loadLocalStateBackup(uid);
   const archivedCosmos = loadArchivedCosmosProgress(uid);
   const archivedRecords = loadArchivedDailyRecords(uid);
-  if (!backup && !archivedCosmos && archivedRecords.length === 0) return false;
+  const archivedStarts = loadArchivedStudyStarts(uid);
+  if (
+    !backup &&
+    !archivedCosmos &&
+    archivedRecords.length === 0 &&
+    archivedStarts.length === 0
+  ) {
+    return false;
+  }
   const current = pickCloudStateFromStore();
   const cosmos = mergeCosmosProgressPreferMax(
     current.cosmos,
@@ -102,9 +115,15 @@ export function applyLocalProgressBackup(uid: string): boolean {
     backup?.dailyRecords,
     archivedRecords
   );
-  useAppStore.setState({ cosmos, dailyRecords });
+  const studyStarts = mergeStudyStartsById(
+    current.studyStarts,
+    backup?.studyStarts,
+    archivedStarts
+  );
+  useAppStore.setState({ cosmos, dailyRecords, studyStarts });
   archiveCosmosProgress(uid, cosmos);
   archiveDailyRecords(uid, dailyRecords);
+  archiveStudyStarts(uid, studyStarts);
   return true;
 }
 

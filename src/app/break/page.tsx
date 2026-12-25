@@ -23,6 +23,9 @@ import { RewardTimerView } from "@/components/RewardTimerView";
 import { SessionFlowChip } from "@/components/SessionFlowChip";
 import {
   BREAK_AFTER_TASKS_SYNC_EVENT,
+  fillOtherSubjectWhenEmpty,
+  hasAfterTaskBody,
+  hasBookableAfterTaskRows,
   hasCompleteAfterTaskRow,
   readAfterTaskRows,
 } from "@/lib/breakAfterTasks";
@@ -31,6 +34,11 @@ import { recoverRestFirstFreeTimeAwaitingIfNeeded } from "@/lib/restFirstRecover
 import { isStudyPickupAwaitingFlow } from "@/lib/studyPickup";
 import { useAppStore } from "@/store/useAppStore";
 import { persistSessionSnapshot } from "@/lib/sessionRestore";
+import {
+  buildStudyStart,
+  firstStudyStartContent,
+} from "@/lib/studyStarts";
+import { HOME_PATH } from "@/lib/onboardingGate";
 
 const PRESET_MINUTES = [5, 10, 20] as const;
 
@@ -65,6 +73,12 @@ export default function BreakPage() {
   const freeTimeContinueMode = useAppStore((s) => s.freeTimeContinueMode);
   const freeTimeCompletedMinutes = useAppStore((s) => s.freeTimeCompletedMinutes);
   const studyPickup = useAppStore((s) => s.studyPickup);
+  const subjectsEmpty = useAppStore((s) => s.profile.subjects.length === 0);
+  const recordStudyStart = useAppStore((s) => s.recordStudyStart);
+  const studyPickupTasks = useAppStore((s) => s.studyPickupTasks);
+  const proceedAfterFreeTimeComplete = useAppStore(
+    (s) => s.proceedAfterFreeTimeComplete
+  );
   const studyPickupAwaitingContinue = useAppStore(
     (s) => s.studyPickupAwaitingContinue
   );
@@ -87,6 +101,8 @@ export default function BreakPage() {
   const [showAfterTasksHint, setShowAfterTasksHint] = useState(false);
   const [showMinBreakHint, setShowMinBreakHint] = useState(false);
   const openedExtendFromQuery = useRef(false);
+  const startedLockRef = useRef(false);
+  const restStartIdRef = useRef("");
 
   useEffect(() => {
     if (selection && !isBelowMinBreakMinutes(selection.minutes)) {
@@ -114,19 +130,18 @@ export default function BreakPage() {
     }
   }, [loading, appReady, isGuest, user, canUseApp, router]);
 
-  // 勉強中の自由時間は /session。誤って /break に来たら戻す
-  // 経過時間／勉強タイマー稼働中も同様（休憩完了待ちの誤復活で落とさない）
+  // 勉強セッション画面は廃止。勉強中の名残で /break に来たらホームへ戻す
   useEffect(() => {
     if (loading || !appReady) return;
     if (isStudying && studyingStartedAt != null) {
-      router.replace("/session");
+      router.replace("/home");
       return;
     }
     if (
       freeTimeAwaitingContinue &&
       freeTimeContinueMode === "resume-study"
     ) {
-      router.replace("/session");
+      router.replace("/home");
       return;
     }
     if (
@@ -136,7 +151,7 @@ export default function BreakPage() {
       !restFirstSpecialFreeTimeOnly &&
       !restFirstExtensionActive
     ) {
-      router.replace("/session");
+      router.replace("/home");
     }
   }, [
     loading,
@@ -226,10 +241,9 @@ export default function BreakPage() {
 
     openedExtendFromQuery.current = true;
 
-    // 稼働中の勉強中に休憩通知を踏んでも勉強を継続
     const live = useAppStore.getState();
     if (live.isStudying && live.studyingStartedAt != null) {
-      router.replace("/session");
+      router.replace("/home");
       return;
     }
 
@@ -258,7 +272,11 @@ export default function BreakPage() {
 
   useEffect(() => {
     const clearHintIfReady = () => {
-      if (hasCompleteAfterTaskRow(readAfterTaskRows())) {
+      const rows = readAfterTaskRows();
+      if (
+        hasCompleteAfterTaskRow(rows) ||
+        hasBookableAfterTaskRows(rows, subjectsEmpty)
+      ) {
         setShowAfterTasksHint(false);
       }
     };
@@ -267,7 +285,7 @@ export default function BreakPage() {
     return () => {
       window.removeEventListener(BREAK_AFTER_TASKS_SYNC_EVENT, clearHintIfReady);
     };
-  }, []);
+  }, [subjectsEmpty]);
 
   if (loading || !appReady || (!isGuest && !canUseApp)) {
     return <LoadingScreen />;
@@ -296,9 +314,17 @@ export default function BreakPage() {
     }
     setShowMinBreakHint(false);
 
-    if (!hasCompleteAfterTaskRow()) {
+    const rows = fillOtherSubjectWhenEmpty(readAfterTaskRows(), subjectsEmpty);
+    if (!hasBookableAfterTaskRows(rows, subjectsEmpty) && !hasAfterTaskBody(rows)) {
       setShowAfterTasksHint(true);
       return;
+    }
+    if (!hasBookableAfterTaskRows(rows, subjectsEmpty)) {
+      setShowAfterTasksHint(true);
+      return;
+    }
+    if (subjectsEmpty) {
+      useAppStore.getState().setStudyPickupTasks(rows);
     }
     setShowAfterTasksHint(false);
 
@@ -317,13 +343,35 @@ export default function BreakPage() {
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
+  const handleStarted = () => {
+    if (startedLockRef.current) return;
+    startedLockRef.current = true;
+    if (!restStartIdRef.current) {
+      restStartIdRef.current =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? `break:${crypto.randomUUID()}`
+          : `break:${Date.now().toString(36)}`;
+    }
+    const { content, subjectId } = firstStudyStartContent(studyPickupTasks);
+    recordStudyStart(
+      buildStudyStart({
+        id: restStartIdRef.current,
+        content,
+        subjectId,
+      })
+    );
+    proceedAfterFreeTimeComplete();
+    if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
+    router.replace(HOME_PATH);
+  };
+
   const handleExtendCommit = (minutes: number) => {
     emitV4Event("free_time_start", { freeTimeMinutes: minutes });
     extendFreeTimeAfterComplete(minutes);
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
   };
 
-  // 勉強セッション側の自由時間タイマーは /session へ（完了待ちは下で左上ホーム）
+  // 勉強セッション側の自由時間タイマーは出さない。ホームへ戻す
   if (
     currentBlock?.type === "reward" &&
     isStudying &&
@@ -349,6 +397,7 @@ export default function BreakPage() {
       <>
         <RestFirstBreakCompleteView
           completedMinutes={freeTimeCompletedMinutes}
+          onStarted={handleStarted}
           onExtend={() => setExtendSheetOpen(true)}
         />
         <FreeTimeDurationSheet

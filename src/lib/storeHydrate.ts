@@ -21,6 +21,11 @@ import {
   normalizeStudyBookingMemory,
 } from "@/lib/studyBookingMemory";
 import {
+  archiveStudyStarts,
+  loadArchivedStudyStarts,
+} from "@/lib/studyStartsArchive";
+import { mergeStudyStartsById, normalizeStudyStarts } from "@/lib/studyStarts";
+import {
   mergeCosmosProgressPreferMax,
   mergeDailyRecordsPreferMax,
 } from "@/lib/progressPersist";
@@ -101,6 +106,14 @@ export function applyCloudStateToStore(state: CloudAppState): void {
   );
   if (uid) archiveDailyRecords(uid, dailyRecords);
 
+  const archivedStarts = uid ? loadArchivedStudyStarts(uid) : [];
+  const studyStarts = mergeStudyStartsById(
+    current.studyStarts,
+    normalizeStudyStarts(locked.studyStarts),
+    archivedStarts
+  );
+  if (uid) archiveStudyStarts(uid, studyStarts);
+
   const sessionReflections = mergeSessionReflectionsPreferNewest(
     current.sessionReflections,
     normalizeSessionReflections(locked.sessionReflections)
@@ -121,6 +134,7 @@ export function applyCloudStateToStore(state: CloudAppState): void {
     subjectsDeferred,
     plan: keepLocalFreeTime ? current.plan ?? plan : plan,
     dailyRecords,
+    studyStarts,
     sessionReflections,
     studyBookingMemory,
     currentBlock: keepLocalFreeTime ? current.currentBlock : locked.currentBlock,

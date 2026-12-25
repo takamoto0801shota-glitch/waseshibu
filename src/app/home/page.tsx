@@ -10,10 +10,6 @@ import { HomeChoiceCard } from "@/components/HomeChoiceCard";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { useTranslation } from "@/components/LocaleProvider";
 import { useAppAccess } from "@/hooks/useAppAccess";
-import {
-  COSMOS_UI_ENABLED,
-  RECORDS_COSMOS_ENABLED,
-} from "@/lib/cosmos/uiEnabled";
 import { SETUP_PUSH_PATH, resolvePreSetupPath } from "@/lib/onboardingGate";
 import { isOpenEndedPlan } from "@/lib/openEndedPlan";
 import { isRouteFinished } from "@/lib/routeComplete";
@@ -60,18 +56,6 @@ export default function HomePage() {
       state.freeTimeAwaitingContinue ||
       state.restFirstPath
     ) {
-      return;
-    }
-    // 未消費リワードがあるならクロージング／宇宙記録へ
-    if (
-      state.pendingStudyCompletionReward &&
-      !state.pendingStudyCompletionReward.consumed
-    ) {
-      router.replace(
-        !COSMOS_UI_ENABLED && RECORDS_COSMOS_ENABLED
-          ? "/records/voyage"
-          : "/complete"
-      );
       return;
     }
     const activePlan = state.plan;

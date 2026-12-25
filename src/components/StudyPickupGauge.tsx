@@ -1,9 +1,18 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { HomeMemoScreen } from "@/components/HomeMemoScreen";
 import { StudyPickupContentSheet } from "@/components/StudyPickupContentSheet";
 import { StudyPickupScheduleSheet } from "@/components/StudyPickupScheduleSheet";
+import { useAuth } from "@/components/AuthProvider";
 import { useTranslation } from "@/components/LocaleProvider";
+import { useAppRouter } from "@/hooks/useAppRouter";
 import { useStudyPickupBooking } from "@/hooks/useStudyPickupBooking";
+import { SETUP_PUSH_PATH } from "@/lib/onboardingGate";
+import {
+  hasExistingPushSubscription,
+  isWebPushSupported,
+} from "@/lib/push/client";
 
 function ChevronIcon() {
   return (
@@ -27,7 +36,72 @@ function ChevronIcon() {
  */
 export function StudyPickupGauge() {
   const { t } = useTranslation();
+  const router = useAppRouter();
+  const { user, isGuest } = useAuth();
   const booking = useStudyPickupBooking();
+  const [canPromiseNotify, setCanPromiseNotify] = useState(false);
+  const [memoOpen, setMemoOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = async () => {
+      if (isGuest || !user) {
+        if (!cancelled) setCanPromiseNotify(false);
+        return;
+      }
+      if (
+        typeof Notification === "undefined" ||
+        Notification.permission !== "granted" ||
+        !isWebPushSupported()
+      ) {
+        if (!cancelled) setCanPromiseNotify(false);
+        return;
+      }
+      const subscribed = await hasExistingPushSubscription();
+      if (!cancelled) setCanPromiseNotify(subscribed);
+    };
+    void check();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [isGuest, user]);
+
+  const incompleteLines: string[] = [];
+  if (booking.showIncomplete) {
+    if (booking.incomplete.includes("day")) {
+      incompleteLines.push(t("studyPickup.dayRequired"));
+    }
+    if (booking.incomplete.includes("time")) {
+      incompleteLines.push(t("studyPickup.timeRequired"));
+    }
+    if (booking.incomplete.includes("content")) {
+      incompleteLines.push(t("studyPickup.contentRequired"));
+    }
+    if (booking.incomplete.includes("subject")) {
+      incompleteLines.push(t("studyPickup.subjectRequired"));
+    }
+    if (booking.isDraftPast && booking.hasTime && booking.hasDay) {
+      incompleteLines.push(t("studyPickup.pastTimeError"));
+    }
+  }
+
+  let note: string | null = t("studyPickup.notifyUnavailable");
+  if (booking.showMinBreakHint) {
+    note = t("break.minDurationHint");
+  } else if (incompleteLines.length > 0) {
+    note = incompleteLines.join("\n");
+  } else if (canPromiseNotify) {
+    note = t("studyPickup.notifyHint");
+  } else if (isGuest || !user) {
+    note = null;
+  } else {
+    note = t("studyPickup.notifyUnavailable");
+  }
 
   return (
     <>
@@ -64,36 +138,8 @@ export function StudyPickupGauge() {
               </svg>
             </span>
             <h2 className="pickup-card__title">{t("studyPickup.chip")}</h2>
-            {!(booking.isBooked && booking.remainingLabel) ? (
-              <p className="pickup-card__motto">{t("studyPickup.cardMotto")}</p>
-            ) : null}
+            <p className="pickup-card__motto">{t("studyPickup.cardMotto")}</p>
           </div>
-
-          {booking.isBooked && booking.remainingLabel ? (
-            <div className="pickup-card__countdown" aria-live="polite">
-              <span className="pickup-card__countdown-icon" aria-hidden>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="8"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                  />
-                  <path
-                    d="M12 8v4.2l2.6 1.6"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <span className="pickup-card__countdown-text">
-                {booking.remainingLabel}
-              </span>
-            </div>
-          ) : null}
         </div>
 
         <div
@@ -129,6 +175,14 @@ export function StudyPickupGauge() {
               </button>
             );
           })}
+          <button
+            type="button"
+            className="pickup-card__tab v4-btn-tap"
+            aria-label={t("studyPickup.memoOpenAria")}
+            onClick={() => setMemoOpen(true)}
+          >
+            {t("studyPickup.memoButton")}
+          </button>
         </div>
 
         <div className="pickup-card__rows">
@@ -180,7 +234,9 @@ export function StudyPickupGauge() {
             className={`pickup-card__row v4-btn-tap${
               booking.hasTasks ? " pickup-card__row--complete" : ""
             }${
-              booking.showIncomplete && booking.incomplete.includes("tasks")
+              booking.showIncomplete &&
+              (booking.incomplete.includes("content") ||
+                booking.incomplete.includes("subject"))
                 ? " pickup-card__field--invalid"
                 : ""
             }`}
@@ -199,7 +255,7 @@ export function StudyPickupGauge() {
             </span>
             <span className="pickup-card__row-main">
               <span className="pickup-card__row-text">
-                {t("studyPickup.setupButton")}
+                {booking.contentSummary || t("studyPickup.setupButton")}
               </span>
             </span>
             <ChevronIcon />
@@ -226,14 +282,8 @@ export function StudyPickupGauge() {
             }`}
             onClick={() => booking.bookReservation()}
           >
-            <span className="pickup-card__start-play" aria-hidden>
-              ▶
-            </span>
             <span className="pickup-card__start-label">
-              {t("studyPickup.startButton")}
-            </span>
-            <span className="pickup-card__start-arrow" aria-hidden>
-              →
+              {t("studyPickup.bookButton")}
             </span>
           </button>
         )}
@@ -244,13 +294,29 @@ export function StudyPickupGauge() {
           </p>
         ) : null}
 
-        <p className="pickup-card__note">
-          {booking.showIncomplete && booking.isDraftPast
-            ? t("studyPickup.pastTimeError")
-            : booking.showIncomplete && booking.incomplete.includes("time")
-              ? t("studyPickup.timeRequired")
-              : t("studyPickup.notifyHint")}
-        </p>
+        {note ? (
+          <p className="pickup-card__note whitespace-pre-line">{note}</p>
+        ) : null}
+
+        {!canPromiseNotify && !isGuest && user ? (
+          <button
+            type="button"
+            className="mt-2 w-full text-center text-xs text-muted underline-offset-2 hover:underline"
+            onClick={() => router.push(SETUP_PUSH_PATH)}
+          >
+            {t("studyPickup.notifySetupCta")}
+          </button>
+        ) : null}
+
+        {!canPromiseNotify && (isGuest || !user) ? (
+          <button
+            type="button"
+            className="mt-2 w-full text-center text-xs text-muted underline-offset-2 hover:underline"
+            onClick={() => router.push("/login")}
+          >
+            {t("studyPickup.notifyLoginCta")}
+          </button>
+        ) : null}
 
         {booking.isBooked ? (
           <button
@@ -267,6 +333,7 @@ export function StudyPickupGauge() {
         open={booking.scheduleOpen}
         onClose={() => booking.setScheduleOpen(false)}
         reservation={booking.draftForSheet}
+        isBooked={booking.isBooked}
         dayChoice={booking.dayChoice ?? "today"}
         onCommit={booking.commitSchedule}
       />
@@ -277,6 +344,7 @@ export function StudyPickupGauge() {
           booking.setShowIncomplete(false);
         }}
       />
+      <HomeMemoScreen open={memoOpen} onClose={() => setMemoOpen(false)} />
     </>
   );
 }

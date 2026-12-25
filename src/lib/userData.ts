@@ -27,6 +27,10 @@ import {
   normalizeSessionReflections,
 } from "@/lib/sessionReflection";
 import {
+  mergeStudyStartsById,
+  normalizeStudyStarts,
+} from "@/lib/studyStarts";
+import {
   mergeStudyBookingMemoryPreferNewest,
   normalizeStudyBookingMemory,
 } from "@/lib/studyBookingMemory";
@@ -67,6 +71,7 @@ export function defaultCloudState(): CloudAppState {
     todaySubjectIds: [],
     plan: null,
     dailyRecords: [],
+    studyStarts: [],
     sessionReflections: [],
     studyBookingMemory: null,
     currentBlock: null,
@@ -245,6 +250,7 @@ export function normalizeCloudState(raw: CloudAppState): CloudAppState {
         }
       : null,
     dailyRecords: raw.dailyRecords ?? [],
+    studyStarts: normalizeStudyStarts(raw.studyStarts),
     sessionReflections: normalizeSessionReflections(raw.sessionReflections),
     studyBookingMemory: normalizeStudyBookingMemory(raw.studyBookingMemory),
     currentBlock: raw.currentBlock ?? null,
@@ -370,6 +376,7 @@ export async function saveUserData(
       ...defaultCloudState(),
       todayMinutes: toSave.todayMinutes,
       dailyRecords: toSave.dailyRecords,
+      studyStarts: toSave.studyStarts,
       profile: defaultProfile(),
       setupLockedAt: null,
     };
@@ -390,6 +397,7 @@ export async function saveUserData(
         prev.dailyRecords,
         toSave.dailyRecords
       ),
+      studyStarts: mergeStudyStartsById(prev.studyStarts, toSave.studyStarts),
       sessionReflections: mergeSessionReflectionsPreferNewest(
         prev.sessionReflections,
         toSave.sessionReflections

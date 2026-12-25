@@ -657,7 +657,7 @@ export const ja: MessageTree = {
     thirtySecondsBody: "準備ができている人は机に向かい、\n勉強モードに切り替えよう",
     endTitle: "時間になりました！",
     endBodyAction: "さぁ、勉強を始めよう",
-    // ラダー共通キー（予約・普通）
+    // お迎え予約ラダー
     ladder5minTitle: "あと5分で、今日の勉強です",
     /** 休憩 <7分で5分枠が T−3:30 に載るときのタイトル */
     ladder5minShortTitle: "あと3分で、今日の勉強です",
@@ -676,6 +676,22 @@ export const ja: MessageTree = {
     ladderStartBody: "スマホを放り投げて、勉強開始！",
     ladderStartSoftTitle: "スマホを放り投げて、勉強開始！",
     ladderStartSoftBody: "今すぐ始めよう",
+    // ホーム「勉強中にひと休憩」ラダー（予約 ladder* とは別。初期文言はコピー）
+    breakLadder5minTitle: "あと5分で、今日の勉強です",
+    breakLadder5minShortTitle: "あと3分で、今日の勉強です",
+    breakLadder5minBody: "まずは、椅子に座りましょう",
+    breakLadder5minBackupTitle: "まずは、椅子に座りましょう",
+    breakLadder5minBackupBody: "スマホを見ながらでいいので",
+    breakLadder3minTitle: "椅子に座りましたか？",
+    breakLadder3minBody: "次は、勉強道具を取りに行きましょう。",
+    breakLadder3minSoftTitle: "勉強道具を準備しましょう",
+    breakLadder3minSoftBody: "そして、ページを開いてあとはやるだけの状態にします",
+    breakLadder30sTitle: "あとはやるだけにしましたか？",
+    breakLadder30sBody: "残り1分です！席に座っておいてください",
+    breakLadderStartTitle: "時間になりました！",
+    breakLadderStartBody: "スマホを放り投げて、勉強開始！",
+    breakLadderStartSoftTitle: "スマホを放り投げて、勉強開始！",
+    breakLadderStartSoftBody: "今すぐ始めよう",
     crisisTitleWithPlan: "⚠️勉強{plan}⚠️",
     // ステージ1（+3分）
     crisisS1v1Title: "⚠️もし、このまま動かなかったら、⚠️",

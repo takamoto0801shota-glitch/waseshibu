@@ -72,7 +72,11 @@ export default function RootLayout({
       className={`${notoSansJp.variable} ${spaceGrotesk.variable}`}
       suppressHydrationWarning
     >
-      <body className={notoSansJp.className}>
+      <body
+        className={notoSansJp.className}
+        style={{ backgroundColor: "#0a1424" }}
+        suppressHydrationWarning
+      >
         <Script
           id="af-early-boot-recovery"
           strategy="beforeInteractive"

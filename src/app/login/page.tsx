@@ -27,8 +27,10 @@ export default function LoginPage() {
     appName: string | null;
   }>({ isInApp: false, appName: null });
   const [urlCopied, setUrlCopied] = useState(false);
+  const [clientReady, setClientReady] = useState(false);
 
   useEffect(() => {
+    setClientReady(true);
     setInAppBrowser(detectInAppBrowser());
   }, []);
 
@@ -60,9 +62,14 @@ export default function LoginPage() {
     router.replace("/home");
   };
 
-  if (loading || (user && !hydrateComplete)) {
+  if (
+    !clientReady ||
+    loading ||
+    (user && !hydrateComplete)
+  ) {
     return (
       <LoginShell>
+        <h1 className="text-2xl font-bold mb-10">AstroFocus</h1>
         <p className="text-sm text-muted">{t("common.loading")}</p>
       </LoginShell>
     );

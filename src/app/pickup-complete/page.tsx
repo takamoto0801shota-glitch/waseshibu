@@ -22,6 +22,7 @@ import {
   firstStudyStartContent,
   pickupStudyStartId,
 } from "@/lib/studyStarts";
+import { allowIntentionalHomeNavigation } from "@/lib/homeNavigation";
 import { HOME_PATH, ONBOARDING_PATH } from "@/lib/onboardingGate";
 import { persistSessionSnapshot } from "@/lib/sessionRestore";
 import {
@@ -135,6 +136,7 @@ export default function PickupCompletePage() {
       reason: "pickup-complete-clear",
     });
     if (user && shouldPersistAppData()) persistSessionSnapshot(user.uid);
+    allowIntentionalHomeNavigation();
     router.replace(HOME_PATH);
   };
 

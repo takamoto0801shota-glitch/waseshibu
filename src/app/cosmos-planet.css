@@ -1198,8 +1198,63 @@
 
 .pickup-card__tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
+}
+
+.home-memo-entry {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-bottom: 0.65rem;
+  min-height: 2.55rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid rgba(125, 200, 255, 0.32);
+  background: rgba(12, 22, 42, 0.55);
+  color: rgba(220, 235, 255, 0.92);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home-memo-entry__icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.home-started-landing {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(125, 200, 255, 0.22);
+  background: rgba(10, 18, 36, 0.65);
+}
+
+.home-started-landing__title {
+  margin: 0 0 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(180, 198, 225, 0.85);
+}
+
+.home-started-landing__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-started-landing__item {
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #ffe566;
+  text-shadow: 0 0 8px rgba(255, 214, 10, 0.25);
 }
 
 .pickup-card__tab {

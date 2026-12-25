@@ -61,9 +61,7 @@ export function RewardTimerView({
     endsAt: freeTimeTimerActive ? timerEndsAt : null,
     enabled: freeTimeTimerActive,
     sessionKey: block.id,
-    shortFreeTimeLadder: shouldUseShortFreeTimeLadder(
-      block.durationMinutes * 60_000
-    ),
+    breakLadderPlan: true,
     onFiveMinutes: () =>
       deliverFreeTimeFiveMinuteAlert({
         shortFreeTime: shouldUseShortFreeTimeLadder(

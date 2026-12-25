@@ -3,7 +3,7 @@ import type { Locale } from "@/lib/i18n/types";
 import { formatCrisisPlanLines } from "./crisisMessages";
 
 /**
- * 予約・普通の休憩で共通の「勉強開始前ラダー」
+ * お迎え予約の「勉強開始前ラダー」（ホーム一旦休憩は breakStartLadderMessages）
  * 5分(5:00+backup) → 3分(3:30+soft+7s) → 1:00 → 開始(+soft)
  * （旧 1分半枠は廃止）
  */

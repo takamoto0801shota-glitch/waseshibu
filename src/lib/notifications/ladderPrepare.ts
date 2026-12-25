@@ -11,6 +11,7 @@ import {
   EVENT_END_BACKUP_MS,
   LADDER_CATCH_UP_JOIN_MS,
 } from "./leadWarningTiming";
+import { listSchedulableBreakLadderFires } from "./breakStartLadderPlan";
 import { listSchedulableStudyStartLadderFires } from "./studyStartLadderPlan";
 
 /** 未準備のうちの再試行間隔 */
@@ -62,6 +63,35 @@ export function resolveNextLadderFireAt(
   let next = Number.POSITIVE_INFINITY;
   for (const row of fires) {
     // わずかに過ぎた定時本命だけ「直前」扱い（late-join／初回 catch-up）
+    if (row.intendedAt >= now - 5_000) {
+      next = Math.min(next, row.fires.primary);
+    }
+  }
+  return Number.isFinite(next) ? next : null;
+}
+
+/** 休憩自由時間ラダー用（3分枠なし・5分枠は T−3:30 固定） */
+export function resolveFirstBreakLadderFireAt(
+  endsAt: number,
+  options?: { now?: number; catchUpAt?: number }
+): number | null {
+  const fires = listSchedulableBreakLadderFires(endsAt, options);
+  if (fires.length === 0) return null;
+  let min = Number.POSITIVE_INFINITY;
+  for (const row of fires) {
+    min = Math.min(min, row.fires.primary);
+  }
+  return Number.isFinite(min) ? min : null;
+}
+
+export function resolveNextBreakLadderFireAt(
+  endsAt: number,
+  options?: { now?: number; catchUpAt?: number }
+): number | null {
+  const now = options?.now ?? Date.now();
+  const fires = listSchedulableBreakLadderFires(endsAt, options);
+  let next = Number.POSITIVE_INFINITY;
+  for (const row of fires) {
     if (row.intendedAt >= now - 5_000) {
       next = Math.min(next, row.fires.primary);
     }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser, unauthorized } from "@/lib/supabase/api-auth";
 import { createServiceClient } from "@/lib/supabase/service";
+import { selectStaleSameDeviceSubscriptionIds } from "@/lib/push/sameDeviceSubscriptions";
 
 type Body = {
   endpoint?: string;
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
   const endpoint = body.endpoint?.trim();
   const p256dh = body.keys?.p256dh?.trim();
   const authKey = body.keys?.auth?.trim();
+  const userAgent = body.userAgent?.slice(0, 500) ?? null;
   if (!endpoint || !p256dh || !authKey) {
     return NextResponse.json(
       { error: "endpoint / keys.p256dh / keys.auth が必要です" },
@@ -47,7 +49,7 @@ export async function POST(request: Request) {
       endpoint,
       p256dh,
       auth: authKey,
-      user_agent: body.userAgent?.slice(0, 500) ?? null,
+      user_agent: userAgent,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "endpoint" }
@@ -55,6 +57,32 @@ export async function POST(request: Request) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  // 同じ端末系統の古い endpoint は残さない。今 upsert した行と、別端末（iPhone と Mac など）は残す。
+  const { data: ownRows, error: listError } = await supabase
+    .from("push_subscriptions")
+    .select("id, endpoint, user_agent")
+    .eq("user_id", user.id);
+  if (listError) {
+    console.warn("[push/subscribe] list own subscriptions failed", listError.message);
+  } else {
+    const staleIds = selectStaleSameDeviceSubscriptionIds({
+      rows: ownRows ?? [],
+      currentEndpoint: endpoint,
+      currentUserAgent: userAgent,
+    });
+    if (staleIds.length > 0) {
+      const { error: pruneError } = await supabase
+        .from("push_subscriptions")
+        .delete()
+        .eq("user_id", user.id)
+        .in("id", staleIds)
+        .neq("endpoint", endpoint);
+      if (pruneError) {
+        console.warn("[push/subscribe] prune stale subscriptions failed", pruneError.message);
+      }
+    }
   }
 
   return NextResponse.json({ ok: true });
